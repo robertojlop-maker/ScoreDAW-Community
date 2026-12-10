@@ -65,6 +65,7 @@
     Cumbia:    { cells: 'latin', scoop: 0.15, melisma: 0.1, lift: 3, above: true, choir: ['call', 'harmony'] },
     'Bossa Nova': { cells: 'ballad', scoop: 0.1, melisma: 0.1, lift: 2, choir: ['oohs'] }
   };
+  V.CELLS = CELLS;                     // shared with the Maestro singer (maestro-hooks.js)
   // a style may bring its own singer (style.vocal: band profiles of bands.js): cells = { verse, chorus, pre, bridge }
   const styleVocal = genre => { const st = (SDAW.STYLES || {})[genre]; return st && st.vocal ? st.vocal : null; };
   V.supports = (genre) => !!(V.FLAVOR[genre] || styleVocal(genre));  // Jazz: instrumental only

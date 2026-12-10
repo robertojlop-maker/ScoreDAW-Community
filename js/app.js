@@ -106,10 +106,11 @@
     A.play(0);
     app.syncTransport(); syncMini();
   };
-  app.stopViewPattern = function () {
+  app.stopViewPattern = function (flush) {
     const A = SDAW.audio;
     if (A.playing || A.preparing) A.stop();
     if (app.patPreview) { app.patPreview = false; A.patternMode = false; A.stopTick = songTickBeforePreview; }
+    if (flush) A.flushEffectTails();
     app.syncTransport(); syncMini();
   };
   app.rewindViewPattern = function () {
@@ -123,7 +124,7 @@
     return el('div', { class: 'mini-transport', 'data-help': 'Plays ONLY this pattern in a loop, to try it before adding it to the song (Shift+Space). The big Play button at the top plays the whole song.' }, [
       el('button', { class: 'mt-btn', 'data-help': 'Back to the start of the pattern', onclick: () => app.rewindViewPattern() }, '⏮'),
       el('button', { class: 'mt-btn play' + (playing ? ' playing' : ''), id: 'mtPlay', 'data-help': 'Play / pause this pattern only (Shift+Space)', onclick: () => app.playViewPattern() }, playing ? '❚❚' : '▶'),
-      el('button', { class: 'mt-btn', 'data-help': 'Stop the pattern', onclick: () => app.stopViewPattern() }, '■'),
+      el('button', { class: 'mt-btn', 'data-help': 'Stop the pattern', onclick: () => app.stopViewPattern(true) }, '■'),
       el('span', { class: 'mt-label' }, p ? '⟳ ' + p.name : 'no pattern')
     ]);
   }
@@ -148,6 +149,7 @@
 
   /* ==================================================== TRANSPORT ===== */
   app.cueSong = function (tick) {
+    if (SDAW.liveRecording?.session) return SDAW.toast('Finish recording before changing the playhead.');
     const A = SDAW.audio;
     if (app.patPreview) app.stopViewPattern();
     if (A.patternMode) {
@@ -161,7 +163,18 @@
     }
     A.seek(tick);
   };
+  app.rewindSong = function () {
+    app.cueSong(0);
+    // A paused transport does not auto-scroll, so reveal the start explicitly.
+    const scroll = $('#arrScroll');
+    if (scroll) scroll.scrollLeft = 0;
+    SDAW.arrange.updatePlayhead(0);
+    updateLcd(0);
+    if (['score', 'tab', 'scoretab'].includes(app.view)) SDAW.notation.updatePlayhead(0);
+    if (app.view === 'pattern') SDAW.pattern.updatePlayhead(0);
+  };
   app.togglePlay = function () {
+    if (SDAW.trackFreeze?.busy || SDAW.guidedExport?.busy) return SDAW.toast('Wait for rendering or export to finish.');
     if (app.patPreview) app.stopViewPattern();
     if (SDAW.audio.playing || SDAW.audio.preparing) app.pause();
     else SDAW.audio.play(Math.floor(SDAW.audio.stopTick || 0));
@@ -171,14 +184,16 @@
     else if (SDAW.audio.playing || SDAW.audio.preparing) SDAW.audio.stop();
   };
   app.stop = function () {
-    if (app.patPreview) { app.stopViewPattern(); return; }
-    if (SDAW.audio.playing || SDAW.audio.preparing) SDAW.audio.stop();
+    if (app.patPreview) { app.stopViewPattern(true); return; }
+    SDAW.audio.stop({ flush: true });
     SDAW.audio.stopTick = 0;
     app.recording = false;
     app.syncTransport();
     SDAW.bus.emit('transport', { playing: false });
   };
   app.toggleRecord = async function () {
+    if (SDAW.trackFreeze?.busy || SDAW.guidedExport?.busy) return SDAW.toast('Wait for rendering or export to finish.');
+    if (SDAW.liveRecording?.busy()) { await SDAW.liveRecording.stop(); return; }
     app.recording = !app.recording;
     const armed = SDAW.recorder.armedTrack();
     if (app.recording && armed) {
@@ -196,6 +211,7 @@
     SDAW.toast(app.recording ? 'Recording on the selected track — play the PC keys, piano, fretboard or MIDI keyboard' : 'Recording stopped');
   };
   app.toggleLoop = function () {
+    if (SDAW.liveRecording?.session) return SDAW.toast('Finish live recording before changing the loop.');
     SDAW.audio.loop = { on: !SDAW.audio.loop.on, start: 0, end: null };
     app.syncTransport();
     SDAW.arrange.render();
@@ -214,6 +230,7 @@
     pm.classList.toggle('pat', SDAW.audio.patternMode);
   };
   app.togglePatternMode = function () {
+    if (SDAW.liveRecording?.session) return SDAW.toast('Finish live recording before changing playback mode.');
     SDAW.audio.setPatternMode(!SDAW.audio.patternMode);
     app.syncTransport();
     const p = SDAW.store.selPattern();
@@ -364,6 +381,10 @@
     f.text().then(text => app.openProjectText(text, f.name)).catch(err => SDAW.toast('⚠ Could not open ' + f.name + ': ' + err.message + ' — the current project is still open'));
   }
   app.loadSong = function (song, keepUndo) {
+    if (SDAW.liveRecording?.busy() || SDAW.recorder.take || SDAW.recStudio?.rec || app.recording || SDAW.recorder.failedTake) {
+      SDAW.toast('Finish recording, importing or saving your take before opening another song.');
+      return false;
+    }
     if (app.patPreview) app.stopViewPattern();
     if (SDAW.audio.playing || SDAW.audio.preparing) SDAW.audio.stop();
     if (!keepUndo) app.fileHandle = null;            // Ctrl+S of another project asks for a file again
@@ -392,11 +413,11 @@
     const isLead = t => specOf(t)?.lead || (specs ? false : /lead/i.test(t.name));
     // chamber music: the lead instrument chosen in the Classical panel
     let chamberLead = song.gen?.opts?.chamber?.lead || null;
-    if (song.gen?.opts?.genre === 'Classical' && SDAW.classical) {
-      const options = song.gen.opts, style = SDAW.songgen.styleOf(options);
-      chamberLead = style.profile?.romantic
-        ? SDAW.romantic.settings(options, style).lead
-        : SDAW.classical.settings(options, style).lead;
+    if (SDAW.STYLES[song.gen?.opts?.genre]?.classical && SDAW.classical) {
+      // chamber / orchestral styles: the lead of the arranger (Romantic, Symphonic) or of the Classical panel
+      const options = SDAW.deepCopy(song.gen.opts), style = SDAW.songgen.styleOf(options), engine = SDAW.songgen.chamberEngine(style);
+      if (engine) engine.prepare(options, style);
+      chamberLead = engine ? engine.settings(options, style).lead : SDAW.classical.settings(options, style).lead;
     }
     return tracks.find(t => t.type === 'guitar' && isLead(t))
       || tracks.find(t => t.type === 'guitar' && /lead guitar/i.test(t.name))
@@ -448,6 +469,7 @@
     const KEY = CONFIG.app.storageKey;
     const done = (ok, err) => {
       app.autosaveState = { ok, at: Date.now(), err: err ? String(err.message || err) : '' };
+      SDAW.bus.emit('autosave', app.autosaveState);
       if (!ok && !autosaveFailWarned) { autosaveFailWarned = true; SDAW.toast('⚠ Autosave failed (' + app.autosaveState.err + '): the last autosaved copy is kept — save the project with Ctrl+S'); }
       if (ok) autosaveFailWarned = false;
       return ok;
@@ -471,6 +493,8 @@
   /* ======================================================== MENUS ===== */
   const MENUS = {
     File: [['New project…', 'Ctrl+N', () => app.showWelcome()], ['Open…', 'Ctrl+O', () => app.openFile()], ['Save', 'Ctrl+S', () => app.saveFile()], ['Save as…', 'Ctrl+Shift+S', () => app.saveFile(true)], null, ['⇪ Export…', 'Ctrl+E', () => SDAW.exporter.open()], ['Export audio (WAV / MP3)…', '', () => SDAW.exporter.open('audio')], ['Export MIDI…', '', () => SDAW.exporter.open('midi')], ['Export MusicXML (Guitar Pro / MuseScore)…', '', () => SDAW.exporter.open('xml')], ['Print / Save as PDF…', 'Ctrl+P', () => SDAW.exporter.open('print')], null,
+      ['Import audio…', '', () => SDAW.liveRecording.pickFile('audio', SDAW.store.sel.cursor)],
+      ['Import MIDI…', '', () => SDAW.liveRecording.pickFile('midi', SDAW.store.sel.cursor)], null,
       ['Settings…', 'Ctrl+,', () => SDAW.settings.open()], ['Audio devices…', '', () => SDAW.settings.open('audio')], ['MIDI devices…', '', () => SDAW.settings.open('midi')], ['Library folders…', '', () => SDAW.settings.open('folders')], null, ['Song title…', '', () => app.renameSong()]],
     Edit: [['Undo', 'Ctrl+Z', () => SDAW.store.undo()], ['Redo', 'Ctrl+Y', () => SDAW.store.redo()], null, ['Delete selected notes', 'Del', () => SDAW.store.deleteSelectedNotes()], ['Select all notes of track', 'Ctrl+A', () => selectAll()]],
     Track: [['Add track…', '', (e) => $('#btnAddTrack').click()], ['Duplicate selected track', '', () => dupTrack()], ['Delete selected track', '', () => delTrack()], null,
@@ -702,6 +726,9 @@
     if (e.target.matches('input[type=text], input[type=number], input[type=search], select, textarea')) return;
     if ($('#modalRoot').children.length) { if (e.key === 'Escape') $('#modalRoot').innerHTML = ''; return; }
     const k = e.key, ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && SDAW.liveRecording?.busy() && ['z', 'y'].includes(k.toLowerCase())) {
+      e.preventDefault(); SDAW.toast('Finish live recording before undo or redo.'); return;
+    }
     // global with Ctrl
     if (ctrl) {
       const map = { ',': () => SDAW.settings.open(), g: () => (e.shiftKey ? SDAW.songgen.open() : SDAW.autogen.open()), e: () => SDAW.exporter.open(), p: () => SDAW.exporter.open('print'), z: () => SDAW.store.undo(), y: () => SDAW.store.redo(), s: () => app.saveFile(e.shiftKey), o: () => app.openFile(), n: () => app.showWelcome(), a: selectAll, '=': () => app.changeScale(1), '+': () => app.changeScale(1), '-': () => app.changeScale(-1), '0': () => app.changeScale(0) };
@@ -714,8 +741,8 @@
     if (k === ' ') { e.preventDefault(); app.togglePlay(); return; }
     const fkeys = { F1: () => app.showHelp(), F2: () => app.showView('pattern'), F3: () => app.showView('pianoroll'), F4: () => app.showView('score'), F5: () => app.showView('tab'), F6: () => app.showView('scoretab'), F7: () => app.showView('mixer'), F8: () => app.showView('instrument') };
     if (fkeys[k]) { e.preventDefault(); fkeys[k](); return; }
-    if (k === 'Escape') { SDAW.store.selectNotes([]); return; }
-    if (k === 'Home') { SDAW.audio.seek(0); return; }
+    if (k === 'Escape') { if (SDAW.arrange.clearRange) SDAW.arrange.clearRange(); SDAW.store.selectNotes([]); return; }
+    if (k === 'Home') { app.rewindSong(); return; }
     // focus zones
     if (app.focusZone === 'arrange' && SDAW.arrange.handleKey(e)) { e.preventDefault(); return; }
     if (app.focusZone === 'notation' && (app.view === 'score' || app.view === 'tab' || app.view === 'scoretab')) {
@@ -800,8 +827,9 @@
     $('#btnPlay').onclick = () => app.togglePlay();
     $('#btnPause').onclick = () => app.pause();
     $('#btnStop').onclick = () => app.stop();
-    $('#btnHome').onclick = () => SDAW.audio.seek(0);
+    $('#btnHome').onclick = () => app.rewindSong();
     $('#btnRec').onclick = () => app.toggleRecord();
+    SDAW.liveRecording.init();
     $('#btnLoop').onclick = () => app.toggleLoop();
     $('#btnPatMode').onclick = () => app.togglePatternMode();
     $('#btnMetronome').onclick = () => toggleMetronome();

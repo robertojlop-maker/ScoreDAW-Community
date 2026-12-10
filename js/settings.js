@@ -30,7 +30,7 @@
     CONFIG.audio.metronomeVolume = ST.data.metronomeVolume;
     CONFIG.audio.latency = ST.data.latency;
     const A = SDAW.audio;
-    if (A.ctx) {
+    if (A.ctx && !A.offline) {
       if (A.master) A.master.gain.value = ST.data.masterVolume;
       if (SDAW.desktop && SDAW.desktop.masterChanged) SDAW.desktop.masterChanged();
       if (ST.data.outputId && A.ctx.setSinkId) { try { await A.ctx.setSinkId(ST.data.outputId === 'default' ? '' : ST.data.outputId); } catch (e) { /* device gone */ } }
@@ -91,10 +91,10 @@
     const meter = el('div', { class: 'st-meter' }, [el('i')]);
     box.appendChild(row('Input level test', el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flex: 1 } }, [
       el('button', { class: 'btn small', onclick: () => testInput(meter) }, '▶ Test 6 s'), meter])));
-    box.appendChild(note('Recording audio from the input onto a track is the next step of the engine; the device chosen here will be used.'));
+    box.appendChild(note('Live Recording uses this input to capture audio into a new track. Test the input level before recording.'));
 
     box.appendChild(el('h3', {}, 'Engine'));
-    box.appendChild(row('Recording offset (ms)', el('input', { type: 'number', min: -500, max: 500, step: 1, value: ST.data.recOffsetMs || 0, style: { width: '80px' },
+    box.appendChild(row('Recording offset (ms)', el('input', { type: 'number', min: -500, max: 500, step: 1, value: ST.data.recOffsetMs || 0, 'aria-label':'Recording alignment in milliseconds', style: { width: '80px' },
       onchange: e => { ST.data.recOffsetMs = SDAW.clamp(+e.target.value || 0, -500, 500); save(); } }),
       'Audio takes are moved earlier by the latency the browser reports. If your recordings still land late (or early), add (or subtract) milliseconds here.'));
     box.appendChild(row('Latency mode', el('select', { onchange: e => { ST.data.latency = e.target.value; save(); SDAW.toast('Latency mode changes after reloading the program (F5)'); } },
@@ -111,10 +111,11 @@
     box.appendChild(vol('metronomeVolume', 'Metronome volume'));
   }
 
-  async function testInput(meter) {
+  ST.testInput = testInput;
+  async function testInput(meter, inputId) {
     try {
       const A = SDAW.audio;
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: ST.data.inputId ? { deviceId: { exact: ST.data.inputId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } : true });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: (inputId === undefined ? ST.data.inputId : inputId) ? { deviceId: { exact: inputId === undefined ? ST.data.inputId : inputId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } : true });
       const src = A.ctx.createMediaStreamSource(stream), an = A.ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
       const buf = new Float32Array(1024), t0 = performance.now();
       const loop = () => {

@@ -580,16 +580,18 @@
     const tonicSpan = (bar, start, end) => isRoot(bar, start, key) && isRoot(bar, end - 1, key);
     const nearest = notes => notes.sort((a, b) => Math.abs(a - ctx.center) - Math.abs(b - ctx.center))[0];
     const [lo, hi] = ctx.range;
-    const roots = [];
+    const roots = [], used = new Set();
     for (let p = lo; p <= hi; p++) if (mod12(p) === key) roots.push(p);
 
     function replace(k, start, end, phrase) {
       const bar = bars[k];
-      if (!bar?.notes.length || !phrase.length || phrase.some(n => !n)) return;
+      if (!bar?.notes.length || !phrase.length || phrase.some(n => !n)) return false;
       bar.notes = bar.notes.filter(n => n.start < start || n.start >= end);
       bar.notes.forEach(n => { if (n.start < start) n.dur = Math.min(n.dur, start - n.start); });
       bar.notes.push(...phrase);
       bar.notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+      used.add(k);
+      return true;
     }
 
     function note(start, dur, pitch, tech = {}, position = SDAW.autoFret(pitch, new Set(), 7)) {
@@ -598,15 +600,25 @@
         vel: Math.round(clamp((ctx.baseVel || 90) + (start % 4 === 0 ? 5 : -3), 35, 122)) };
     }
     const fixed = (start, dur, string, fret, tech) =>
-      note(start, dur, tun[string] + fret, tech, { string, fret });
+      fret >= 0 && fret <= frets ? note(start, dur, tun[string] + fret, tech, { string, fret }) : null;
 
-    // A blue third (the second degree of the minor pentatonic) answers on I.
+    // Find an actual fret in this tuning, preferring the register of the lead.
+    function rootFret(string, minFret, maxFret, center = ctx.center) {
+      const first = minFret + mod12(key - tun[string] - minFret);
+      const candidates = [];
+      for (let f = first; f <= Math.min(maxFret, frets); f += 12) candidates.push(f);
+      return candidates.sort((a, b) => Math.abs(tun[string] + a - center) - Math.abs(tun[string] + b - center))[0];
+    }
+
+    // Curl the minor-pentatonic second note (b3) on string 3, then answer
+    // on the tonic on string 4. In A: G5 with a quarter-tone bend → D7.
     const curlBar = sec.length >= 8 ? 2 : 1;
     if (tonicSpan(curlBar, 8, BAR)) {
-      const root = nearest(roots.filter(p => p + 3 <= hi));
-      if (root !== undefined) {
+      const offset = 3 + tun[2] - tun[3];
+      const fret = rootFret(2, Math.max(0, 1 - offset), Math.min(frets, frets - offset));
+      if (fret !== undefined) {
         const bend = ctx.mel?.bends === false ? {} : { bend: 0.5, bendType: 'up' };
-        replace(curlBar, 8, BAR, [note(8, 2, root + 3, bend), note(10, 5, root)]);
+        replace(curlBar, 8, BAR, [fixed(8, 2, 3, fret + offset, bend), fixed(10, 5, 2, fret)]);
       }
     }
 
@@ -630,7 +642,8 @@
     }
 
     const allowsDownbeat = ctx.play !== 'answers' && ctx.level !== 0.5;
-    const turnRoot = nearest(roots.filter(p => p - 5 >= Math.max(lo, tun[0])));
+    const turnFret = rootFret(2, 5, frets);
+    const turnRoot = turnFret === undefined ? undefined : tun[2] + turnFret;
     if (turnRoot === undefined || sec.length < 2) return;
     const final = sec.length - 1, penultimate = final - 1;
     const closing = isLastSection && isRoot(final, 0, key) && isRoot(final, 15, key);
@@ -639,22 +652,67 @@
     // of the last bar, or use IV at the end of the penultimate bar.
     const turnBar = !closing && tonicSpan(final, 0, 8) && isRoot(final, 8, dominant) ? final : penultimate;
     const halfBar = turnBar === final || !tonicSpan(turnBar, 0, BAR);
+    function turn(k, half) {
+      const starts = half ? [0, 2, 3, 4, 6] : [8, 10, 11, 12, 14];
+      const offsets = [0, -2, -3, -4, -5];
+      replace(k, starts[0], starts[0] + 8, starts.map((t, i) =>
+        fixed(t, Math.min(1.75, (starts[i + 1] ?? t + 2) - t), 2, turnFret + offsets[i])));
+    }
+    // Longer solos can include more than one complete twelve-bar cycle.
+    for (let end = 11; end < final; end += 12) {
+      if (tonicSpan(end - 1, 8, BAR) && isRoot(end, 0, dominant) && isRoot(end + 1, 0, key)) turn(end - 1, false);
+    }
     if (tonicSpan(turnBar, 0, halfBar ? 8 : BAR) &&
         (closing || isRoot(final, halfBar ? 8 : 0, dominant) || isRoot(final, 0, dominant))) {
-      const offsets = [0, -2, -3, -4, -5];
-      const starts = halfBar ? [0, 2, 3, 4, 6] : [8, 10, 11, 12, 14];
-      if (!halfBar || allowsDownbeat) {
-        const phrase = starts.map((t, i) => note(t, i === 4 ? 1.75 : Math.min(1.75, starts[i + 1] - t), turnRoot + offsets[i]));
-        replace(turnBar, starts[0], starts[0] + 8, phrase);
-      }
+      if (!halfBar || allowsDownbeat) turn(turnBar, halfBar);
     }
     if (closing && allowsDownbeat) {
-      replace(final, 0, BAR, [note(0, BAR, turnRoot, ctx.mel?.vibrato === false ? { ring: true } : { ring: true, vib: true })]);
+      replace(final, 0, BAR, [fixed(0, BAR, 2, turnFret, ctx.mel?.vibrato === false ? { ring: true } : { ring: true, vib: true })]);
     } else if (sec.start >= 2 && allowsDownbeat && isRoot(0, 0, key) && isRoot(-1, 15, dominant)
       && (isRoot(-1, 0, key) || isRoot(-2, 0, key))) {
       const next = bars[0].notes.find(n => n.start > 0)?.start ?? 4;
-      replace(0, 0, Math.min(next, 4), [note(0, Math.min(next, 4), turnRoot)]);
+      replace(0, 0, Math.min(next, 4), [fixed(0, Math.min(next, 4), 2, turnFret)]);
     }
+
+    // Change gestures between sections; leave space for the generated lead and the singer.
+    const top = rootFret(5, 1, frets - 3);
+    const octave = [2, 3, 4, 1, 5, 0].map(string => ({ string, fret: rootFret(string, 0, frets - 12) }))
+      .find(position => position.fret !== undefined);
+    const slides = ctx.mel?.slides !== false;
+    const bends = ctx.mel?.bends !== false;
+    const dyad = (t, dur, offset, tech) => [
+      fixed(t, dur, 4, top + offset, tech),
+      fixed(t, dur, 5, top + offset, tech)
+    ];
+    const octaveSlide = { slide: 'legato', slideInterval: 12, slideTime: 0.065 };
+    const doubleSlide = { slide: 'legato', slideInterval: -3, slideTime: 0.080 };
+    const figures = [];
+    if (top !== undefined && tun[5] - tun[4] === 5 && tun[5] - tun[3] === 9) {
+      // Whole-step bend of IV toward V on string 3; answer with strings 2 and 1.
+      if (bends) figures.push(() => [8, 12].flatMap(t => [
+        fixed(t, 2, 3, top + 2, { bend: 2, bendType: 'up' }),
+        ...dyad(t + 2, 1.75, 0)
+      ]));
+      figures.push(() => [
+        ...dyad(8, 2, 3),
+        ...dyad(10, 2, 0, slides ? doubleSlide : {}),
+        ...dyad(12, 1.5, 0)
+      ]);
+    }
+    if (slides && octave) figures.push(() => [
+      fixed(8, 1, octave.string, octave.fret),
+      fixed(9, 6, octave.string, octave.fret + 12, octaveSlide)
+    ]);
+    if (!figures.length) return;
+    const available = bars.map((_, i) => i).filter(i => i > 0 && i < final && !used.has(i)
+      && bars[i]?.notes.length && tonicSpan(i, 8, BAR));
+    // Feature more gestures in solos. Elsewhere only add one response per section.
+    const count = sec.type === 'solo' ? figures.length : 1;
+    const rotation = sec.type === 'solo' ? 0 : (sec.start + (sec.occ || 0)) % figures.length;
+    for (let i = 0; i < Math.min(count, available.length); i++) {
+      replace(available[i], 8, BAR, figures[(rotation + i) % figures.length]());
+    }
+
   }
 
 
@@ -983,6 +1041,16 @@
     if (ctx.style && ctx.style.melody && ctx.style.melody.licks === 'jazz' && (ctx.mel || {}).licks !== false) {
       if (ctx.role === 'melody') return jazzLeadSection(ctx, sec, isLastSection);
       if (ctx.role === 'counter' && ctx.style.melody.octaves) return jazzCounterSection(ctx, sec);
+    }
+    // the Maestro composer (maestro-hooks.js): phrases, cadences, a contour and themes that come back
+    if (SDAW.maestro && SDAW.maestro.autoMelody) {
+      let mb = null;
+      try { mb = SDAW.maestro.autoMelody(ctx, sec, isLastSection); } catch (e) { console.error('Maestro melody', e); mb = null; }
+      if (mb) {
+        if (ctx.track.type === 'guitar' || ctx.track.type === 'bass') { const st0 = { hand: 5 }; mb.forEach(b => assignFrets(ctx, b.notes, st0)); }
+        if ((ctx.mel && ctx.mel.any) || (ctx.opts.techniques && ctx.track.type === 'guitar')) mb.forEach(b => leadTechniques(ctx, b, sec));
+        return mb;
+      }
     }
     const { an, opts } = ctx;
     const prof = C.profiles[sec.type] || C.profiles.part;
@@ -1740,9 +1808,12 @@
       const results = [];
       list.forEach(sec => {
         if (!chosen.has(sec.key)) return;
+        const isLast = sec === lastSec;
+        // Part Director: this section played "like" another section of the style (a chorus groove in a verse, a sung intro…)
+        const asType = opts.sectionAs && opts.sectionAs[sec.key];
+        if (asType && asType !== sec.type) sec = Object.assign({}, sec, { type: asType, as: true });
         const prof = C.profiles[sec.type] || C.profiles.part;
         ctx.baseVel = Math.round(58 + prof.energy * 44);
-        const isLast = sec === lastSec;
         ctx.level = opts.levels ? (opts.levels[sec.type] !== undefined ? opts.levels[sec.type] : (opts.levels.part !== undefined ? opts.levels.part : 1)) : 1;
         // LEAD PLAN (Full Song panel): what the lead plays in this section. "solo" builds the section with the
         // engine of the solos (its own phrases: the seed of a section of another type), "melody" a theme,
@@ -1835,10 +1906,16 @@
   AG.last = { style: null, play: '', melody: {}, role: 'auto', seed: 1, density: 1, complexity: 1, register: 0, mode: 'replace', link: true, varyRepeats: false, techniques: true, writeChords: true, writeSections: true, addOutro: false, addIntro: false, introRest: false };
 
   /** The Auto Generate dialog: analysis on the left, options on the right */
-  AG.open = function () {
+  AG.open = function (how) {
     const { el, $ } = SDAW;
     const s = SDAW.store;
     if (!s.song.tracks.length) return SDAW.toast('Add a track first');
+    // Detailed mode = the Part Director for one track (every section, or just the bars selected with Shift + drag)
+    if (!(how && how.quick) && SDAW.director && SDAW.director.openTrack) {
+      const r = SDAW.arrange && SDAW.arrange.range;
+      if (r && s.track(r.trackId)) return SDAW.director.openTrack({ trackId: r.trackId, range: r });
+      if (AG.lastMode === 'detailed') return SDAW.director.openTrack({ trackId: s.sel.trackId || s.song.tracks[0].id });
+    }
     const meter = AG.meterSupport(s.song);
     if (!meter.ok) return SDAW.toast(meter.text);
     // the last options, but a NEW idea every time the dialog opens (↺ brings the last one back)
@@ -1963,6 +2040,11 @@
       el('div', { class: 'modal ag-modal' }, [
         el('button', { class: 'close', onclick: close }, '×'),
         el('h2', { style: { margin: '0 0 4px' } }, '✨ Auto Generate Track'),
+        SDAW.director && SDAW.director.openTrack ? el('div', { class: 'pd-tabs ag-modes' }, [
+          el('button', { class: 'pd-tab active', 'data-help': 'The genre engine: one set of options for the whole track' }, '⚡ Quick — genre engine'),
+          el('button', { class: 'pd-tab', 'data-help': 'Decide what the track does in every section (or in the bars you selected): function, rhythm, techniques, complexity, expression — like the Part Director',
+            onclick: () => { AG.lastMode = 'detailed'; close(); SDAW.director.openTrack({ trackId: o.trackId, sections: [...chosen] }); } }, '🎛 Detailed — every section / selected bars')
+        ]) : null,
         el('div', { class: 'st-note', style: { marginTop: 0 } }, 'The song is analyzed (key, chords, groove, form) and a new part is written for the chosen track, bar by bar, as patterns you can edit in Pattern, Piano Roll, Score and Tab.'),
         el('div', { class: 'ag-body' }, [left, right]),
         el('div', { class: 'ag-foot' }, [
@@ -1970,6 +2052,7 @@
           el('span', { class: 'spacer' }),
           el('button', { class: 'btn', onclick: close }, 'Cancel'),
           el('button', { class: 'btn primary ag-go', onclick: () => {
+            AG.lastMode = 'quick';
             Object.assign(AG.last, o); delete AG.last.trackId;
             close();
             AG.generate(Object.assign({}, o, { sections: [...chosen], style: o.style === 'Generic' ? null : o.style, play: o.play || null, melody: Object.keys(o.melody).some(k => o.melody[k]) ? o.melody : null }));

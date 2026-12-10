@@ -219,3 +219,26 @@
 .rig-gen-model { display: flex; gap: 10px; align-items: center; }
 .rig-gen-model small { display: block; color: var(--text-dim); font-size: 11.5px; line-height: 1.35; }
 .ch-btn.rig { color: #ff4fd8; border-color: rgba(255, 79, 216, .45); }
+
+/* ===== 🎙 Record my guitar (guitarrig-panel.js openRecorder) ===== */
+.grec { position: fixed; inset: 0; z-index: 9000; background: rgba(4, 5, 16, .72); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; }
+.grec-box { width: min(1180px, 94vw); max-height: 92vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: 18px;
+  background: linear-gradient(160deg, rgba(22, 24, 58, .96), rgba(10, 11, 30, .97)); border: 1px solid var(--line-strong); box-shadow: 0 0 40px rgba(255, 59, 92, .18), 0 20px 60px rgba(0, 0, 0, .6); }
+.grec-head { display: flex; align-items: baseline; gap: 14px; }
+.grec-head b { font-size: 15px; letter-spacing: .16em; color: #ff6b8a; text-shadow: 0 0 14px rgba(255, 59, 92, .6); }
+.grec-head small { color: var(--text-faint); }
+.grec-head .spacer, .grec-foot .spacer { flex: 1; }
+.grec-meter { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, .06); overflow: hidden; border: 1px solid var(--line); }
+.grec-meter-in { height: 100%; width: 0; background: linear-gradient(90deg, #2bff88, #ffd23f 75%, #ff3b5c); transition: width .05s linear; }
+.grec-meter-in.hot { box-shadow: 0 0 12px #ff3b5c; }
+.grec-status { font-size: 14px; font-weight: 700; color: #ffd23f; min-height: 20px; }
+.grec-err { color: #ff7a8f; }
+.grec-chk { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--text-dim, #a9acd8); }
+.grec-grid { display: grid; gap: 4px; }
+.grec-h { font-size: 11px; color: var(--text-faint); align-self: center; text-align: center; letter-spacing: .06em; }
+.grec-cell { height: 34px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--text-faint); font: 600 11.5px/1 inherit; cursor: pointer; }
+.grec-cell:hover { border-color: #22e0ff; color: #cfefff; }
+.grec-cell.done { background: rgba(43, 255, 136, .14); border-color: rgba(43, 255, 136, .5); color: #2bff88; font-size: 15px; }
+.grec-cell.off { background: rgba(255, 159, 46, .16); border-color: #ff9f2e; color: #ffb56b; }
+.grec-cell.sel { border-color: #ff3b5c; box-shadow: 0 0 0 2px rgba(255, 59, 92, .55), 0 0 18px rgba(255, 59, 92, .45); color: #fff; }
+.rig-libinfo a { color: #22e0ff; word-break: break-all; }

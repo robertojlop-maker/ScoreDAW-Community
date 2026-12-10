@@ -32,6 +32,7 @@
 
   /** Called by every input source when a note is played */
   inp.playNote = function (pitch, pos, opts) {
+    if (SDAW.liveRecording?.session?.mode === 'midi') return;
     const s = SDAW.store, t = s.selTrack();
     opts = opts || {};
     if (t) SDAW.audio.previewNote(t, pitch);
@@ -380,20 +381,38 @@
   SDAW.bus.on('selection', e => { if (e && e.type === 'track') inp.followTrack(); });
 
   /* ============================================================ MIDI == */
-  function initMidi() {
-    if (!navigator.requestMIDIAccess) return;
-    navigator.requestMIDIAccess().then(acc => {
+  inp.connectMidi = async function () {
+    if (inp.midiAccess) return inp.midiAccess;
+    if (!navigator.requestMIDIAccess) throw new Error('Web MIDI is not available in this browser.');
+    if (!inp.midiPromise) inp.midiPromise = navigator.requestMIDIAccess().then(acc => {
+      inp.midiAccess = acc;
       const bind = () => acc.inputs.forEach(input => {
         inp.midiName = input.name;
         input.onmidimessage = (m) => {
           if (SDAW.settings && !SDAW.settings.midiEnabled(input.id)) return;   // disabled in Settings → MIDI
+          if (SDAW.liveRecording?.handleMidi(m, input)) return;
           const [st, note, vel] = m.data;
           if ((st & 0xf0) === 0x90 && vel > 0) inp.playNote(note, null, { chord: false });
         };
       });
-      bind(); acc.onstatechange = () => { bind(); renderOptions(); };
+      const portsChanged = () => {
+        bind(); renderOptions();
+        const session = SDAW.liveRecording?.session;
+        if (session?.mode === 'midi' && ![...acc.inputs.values()].some(port => port.id === session.inputId && port.state !== 'disconnected')) {
+          SDAW.toast('MIDI input disconnected · finishing the take');
+          SDAW.liveRecording.stop();
+        }
+      };
+      bind();
+      if (acc.addEventListener) acc.addEventListener('statechange', portsChanged);
+      else acc.onstatechange = portsChanged;
       renderOptions();
-    }).catch(() => { /* MIDI not allowed */ });
+      return acc;
+    }).catch(err => { inp.midiPromise = null; throw err; });
+    return inp.midiPromise;
+  };
+  function initMidi() {
+    inp.connectMidi().catch(() => { /* MIDI not allowed */ });
   }
 
   /* ============================================================ INIT == */

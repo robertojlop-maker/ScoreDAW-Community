@@ -122,9 +122,10 @@
       }
     } finally { keep.forEach(k => { k.t.solo = k.solo; k.t.mute = k.mute; }); }
     if (progress) progress('Packing ZIP…', 1);
+    if (o.manifest) files.push({name:'README.txt',blob:new Blob(['ScoreDAW stems\nProject: '+song.title+'\nTempo: '+song.tempo+' BPM\nAll WAV tracks begin at time zero and include their effects. Import at the same start position.\nMuted tracks were excluded.\n'+playing.map((t,i)=>(i+1)+'. '+t.name).join('\n')],{type:'text/plain'})});
     const zip = await EX.zip(files);
-    download(zip, fileBase() + ' (stems).zip');
-    return { count: files.length, size: zip.size };
+    download(zip, (o.fileName || fileBase()) + ' (stems).zip');
+    return { count: playing.length, size: zip.size };
   };
   EX.exportAudio = async function (o, progress) {
     if (o.stems) return EX.exportStems(o, progress);
@@ -135,7 +136,7 @@
     let blob;
     if (o.format === 'mp3') blob = await EX.encodeMp3(buf, o.kbps || 256, gain, p => progress && progress('Encoding MP3…', p));
     else { if (progress) progress('Writing WAV…', 1); blob = EX.encodeWav(buf, o.bits || 16, gain); }
-    download(blob, fileBase() + '.' + (o.format === 'mp3' ? 'mp3' : 'wav'));
+    download(blob, (o.fileName || fileBase()) + '.' + (o.format === 'mp3' ? 'mp3' : 'wav'));
     return { seconds: buf.duration, size: blob.size };
   };
 
@@ -143,13 +144,17 @@
   /** General MIDI program (0-based) of a track */
   EX.gmProgram = function (t) {
     const n = ((t.instrument || '') + ' ' + t.name).toLowerCase();
-    const table = [[/electric piano|\bep\b/, 4], [/clavinet/, 7], [/vibraphone/, 11], [/organ/, 16], [/accordion/, 21], [/harmonica|melodica/, 22], [/piano/, 0],
+    if (t.engine === 'vozviva') return 52;   // Voz Viva singers: GM Choir Aahs (their names contain "Bass", "Tenor"…)
+    const table = [
+      // the orchestra (checked first: "bassoon" and "contrabass" contain "bass")
+      [/glockenspiel/, 9], [/chamber organ/, 19], [/bassoon/, 70], [/contrabass|double bass/, 43], [/oboe/, 68], [/clarinet/, 71], [/french horn|\bhorn\b/, 60], [/tuba/, 58], [/timpani|orchestral percussion/, 47], [/cello/, 42],
+      [/electric piano|\bep\b/, 4], [/clavinet/, 7], [/vibraphone/, 11], [/organ/, 16], [/accordion/, 21], [/harmonica|melodica/, 22], [/piano/, 0],
       [/nylon|classical|requinto|bossa/, 24], [/steel|acoustic|12-string/, 25], [/lead guitar|electric guitar - lead|overdrive/, 29], [/guitar|telecaster|skank|segunda/, 27],
       [/upright bass|baby bass/, 32], [/808|synth bass/, 38], [/pick|slap/, 34], [/bass/, 33],
       [/harp/, 46], [/fiddle|violin/, 40], [/viola/, 41], [/string/, 48], [/pad/, 89], [/trumpet/, 56], [/trombone/, 57], [/alto sax/, 65], [/tenor sax|sax/, 66], [/flute/, 73],
       [/saw lead|hook/, 81], [/square lead/, 80], [/pluck/, 84]];
     for (const [re, p] of table) if (re.test(n)) return p;
-    return { guitar: 25, bass: 33, keys: 0, strings: 48, synth: 81 }[t.type] || 0;
+    return { guitar: 25, bass: 33, keys: 0, strings: 48, synth: 81, vocal: 52 }[t.type] || 0;
   };
   /** General MIDI drum notes of each pad for each kind of percussion track */
   const DRUM_GM = {
@@ -199,6 +204,7 @@
     const tracks = [];
     // tempo / meta track
     const meta = [textEv(0, 0x03, song.title || 'Song')];
+    (song.markers || []).forEach(m => { order.forEach((bar,index) => { if (bar===Math.floor(m.tick/BAR())) meta.push(textEv((index*BAR()+m.tick%BAR())*T16,0x06,m.name)); }); });
     const us = Math.round(60000000 / song.tempo);
     meta.push({ t: 0, o: 0, d: [0xFF, 0x51, 0x03, (us >> 16) & 255, (us >> 8) & 255, us & 255] });
     { const ts = SDAW.timeSig(); meta.push({ t: 0, o: 0, d: [0xFF, 0x58, 0x04, ts.num, Math.round(Math.log2(ts.den)), SDAW.beatTicks() * 6, 8] }); }   // time signature
@@ -236,6 +242,12 @@
       } else {
         // bend range ±2 semitones
         ev.push({ t: 0, o: 1, d: [0xB0 | ch, 101, 0] }, { t: 0, o: 1, d: [0xB0 | ch, 100, 0] }, { t: 0, o: 1, d: [0xB0 | ch, 6, 2] }, { t: 0, o: 1, d: [0xB0 | ch, 38, 0] });
+        for (const kind of ['bend','mod','sustain']) for (const point of t.midiExpr?.[kind] || []) {
+          const sourceBar=Math.floor(point.t/BAR()); order.forEach((bar,index)=>{if(bar!==sourceBar)return;const at=(index*BAR()+point.t%BAR())*T16;
+            if(kind==='bend'){const value=Math.max(0,Math.min(16383,Math.round(8192+point.v/2*8192)));ev.push({t:at,o:1,d:[0xE0|ch,value&127,(value>>7)&127]});}
+            else ev.push({t:at,o:1,d:[0xB0|ch,kind==='mod'?1:64,Math.round(point.v)]});
+          });
+        }
         const DYN = { ppp: 30, pp: 45, p: 60, mp: 75, mf: 90, f: 105, ff: 118, fff: 127 };
         const notes = unfolded(t, order, o.unfold).sort((a, b) => a.start - b.start);
         const ends = {};
@@ -254,7 +266,7 @@
           if (tech.accent) vel += 20; if (tech.ghost) vel *= 0.45;
           vel = Math.max(1, Math.min(127, Math.round(vel)));
           const on = (n.start + swingTicks(n.start)) * T16;
-          let len = n.dur * T16; if (tech.stacc) len *= 0.5;
+          let len = (t.midiExpr?.sustain && Number.isFinite(n.keyDur) ? n.keyDur : n.dur) * T16; if (tech.stacc) len *= 0.5;
           const off = { t: on + Math.max(10, len - 4), o: 2, d: [0x80 | ch, n.pitch, 0] };
           ev.push({ t: on, o: 3, d: [0x90 | ch, n.pitch, vel] }, off);
           ends[voicePitch] = { ev: off, end: on + n.dur * T16 };

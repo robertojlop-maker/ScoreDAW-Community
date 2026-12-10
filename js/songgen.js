@@ -295,7 +295,11 @@
   };
   const GENERIC = { major: { verse: 'I V vi IV', chorus: 'I V vi IV', pre: 'IV V IV V', bridge: 'vi IV I V', solo: 'I IV V IV' }, minor: { verse: 'i bVI bIII bVII', chorus: 'i bVI bIII bVII', pre: 'bVI bVII bVI bVII', bridge: 'iv bVI bVII bVII', solo: 'i bVII bVI bVII' } };
   /** Choose the progression (roman string) of every group */
-  SG.chooseProgs = function (style, mode, chosen, seed, lens) {
+  /** the arranger of a chamber / orchestral style with its own engine (Romantic, Symphonic), or null */
+  SG.chamberEngine = style => style?.profile?.romantic ? SDAW.romantic : style?.profile?.symphonic ? SDAW.symphonic : style?.profile?.christmas ? SDAW.christmas : null;
+  SG.chooseProgs = function (style, mode, chosen, seed, lens, chamber) {
+    const engine = SG.chamberEngine(style);
+    if (engine) return engine.chooseHarmony(style, mode, chosen, seed, lens, chamber);
     const R = U().makeRand(seed ^ 0x51ED);
     const out = {};
     // a progression must fit the section: its bars divide the section length
@@ -844,7 +848,8 @@
     const options = { genre, songType: st.type || 'auto', key: SDAW.noteIndex(st.key[mode]), mode, tempo: st.tempo[2], structure: 'Standard', complexity: 1, density: 1, seed, progs: {}, tracks,
       vocals: 'instrumental', voice: 'auto', choir: 'auto', leadPlan: {},
       melody: Object.assign({ complex: false, fast: false, triplets: false, modes: false, slides: false, harmonics: false, bends: false, vibrato: true, hero: 'auto' }, lead.mel || {}) };
-    return st.profile?.romantic ? SDAW.romantic.prepare(options, st, true) : options;
+    const engine = SG.chamberEngine(st);
+    return engine ? engine.prepare(options, st, true) : options;
   };
 
 
@@ -962,6 +967,9 @@
     o.key = ((o.key + R.pick(offs)) % 12 + 12) % 12;
     const [lo, hi, mid] = st.tempo;
     o.tempo = Math.round(Math.max(lo, Math.min(hi, mid + (R.next() * 2 - 1) * Math.min(mid - lo, hi - mid, mid * 0.08))));
+    // an engine with its own idea pools (Symphonic: key, mode, tempo and form per character)
+    const engine = SG.chamberEngine(st);
+    if (engine?.varyDefaults) engine.varyDefaults(o, st);
     return o;
   };
 
@@ -1228,7 +1236,7 @@
       opts = Object.assign({}, opts, { songType: d.songType, tracks: d.tracks, tempo: d.tempo, key: d.key, mode: d.mode, leadPlan: SG.planActive(opts.leadPlan) ? opts.leadPlan : d.leadPlan, autoType: true });
     }
     let st = SG.styleOf(opts);
-    if (st.profile?.romantic) opts = SDAW.romantic.prepare(SDAW.deepCopy(opts), st);
+    if (SG.chamberEngine(st)) opts = SG.chamberEngine(st).prepare(SDAW.deepCopy(opts), st);
     // extra instruments of the panel join the band of the genre (only for this song)
     const extras = (st.classical ? [] : opts.extras || []).map((x, i) => SG.extraSpec(x, st, i)).filter(Boolean);
     const trackOpts = Object.assign({}, opts.tracks);
@@ -1241,7 +1249,7 @@
     if (SDAW.legends) SDAW.legends.lastHero = null;
     const keyRoot = opts.key, mode = opts.mode;
     song.title = st.classical ? st.typeName.split(' · ')[1] : opts.genre + ' Song';
-    if (st.classical) song.timeSig = SDAW.classical.settings(opts, st).meter.split('/').map(Number);
+    if (st.classical) song.timeSig = (SG.chamberEngine(st)?.meterOf ? SG.chamberEngine(st).meterOf(opts, st) : SDAW.classical.settings(opts, st).meter).split('/').map(Number);
     const barLength = st.classical ? SDAW.barTicks(song) : BAR;
     song.style = opts.genre;
     // the recipe of the song: the same options + seed rebuild the same composition ("Reuse this song's idea")
@@ -1260,7 +1268,8 @@
     // 2. harmony
     const lens = {};
     secs.forEach(x => { const g = SG.groupOf(x.type); lens[g] = Math.max(lens[g] || 0, x.length); });
-    const progs = SG.chooseProgs(st, mode, opts.progs, opts.seed || 1, lens);
+    const progs = SG.chooseProgs(st, mode, opts.progs, opts.seed || 1, lens, opts.chamber);
+    if (SG.chamberEngine(st)) song.gen.harmony = { family: SG.chamberEngine(st).harmonicFamily(opts.seed || 1, opts.chamber?.harmony, st.profile?.character), progressions: SDAW.deepCopy(progs) };
     const flats = SG.prefersFlats(keyRoot, mode);
     song.chords = [];
     let last = null;
@@ -1287,6 +1296,8 @@
         });
       }
     });
+    // Part Director (maestro-hooks.js): progressions, harmonic rhythm and chord colours chosen per section
+    if (SDAW.maestro && SDAW.maestro.beforeParts) SDAW.maestro.beforeParts(song, opts, st, secs);
     // 3. band + 4. parts (the store temporarily points to the new song)
     const prev = s.song;
     s.song = song;
@@ -1305,6 +1316,8 @@
         SDAW.classical.arrange(song, opts, st, secs);
         sustainEnding(song, specs, barLength);
         SDAW.classical.phrase(song);
+        // Part Director cells, expression, resolution, key change (maestro-hooks.js)
+        if (SDAW.maestro && SDAW.maestro.afterParts) SDAW.maestro.afterParts(song, opts, st, secs);
         return song;
       }
       const vox = plan ? song.tracks.find(x => x.styleTrack === 'vox') : null;
@@ -1327,6 +1340,8 @@
         });
       });
       sustainEnding(song, specs);
+      // Part Director cells, expression, resolution, key change (maestro-hooks.js)
+      if (SDAW.maestro && SDAW.maestro.afterParts) SDAW.maestro.afterParts(song, opts, st, secs);
     } finally { s.song = prev; }
     return song;
   };
@@ -1369,14 +1384,16 @@
     const PICK_KINDS = [['genre', 'Genre'], ['band', 'Band'], ['guitarist', 'Guitarist']];
     let pickKind = SG.groupOfStyle(o.genre);
     let leadOpen = false;          // "Lead options" block (closed by default)
+    let keepDirector = o.director || null;   // the Part Director settings survive a change of genre / idea
 
     function render() { renderPanel(); SDAW.sortSelects(body); }
     function renderPanel() {
+      if (o.director) keepDirector = o.director; else if (keepDirector) o.director = keepDirector;
       if (o.ref && !(SDAW.styleData && SDAW.styleData.artists[o.ref])) o.ref = '';
       const base = SDAW.STYLES[o.genre];
       if (base.band) o.ref = '';
       const st = SG.styleOf(o);
-      if (st.profile?.romantic) SDAW.romantic.prepare(o, st);
+      if (SG.chamberEngine(st)) SG.chamberEngine(st).prepare(o, st);
       body.innerHTML = '';
       /* ---- column 1: genre, key, form ---- */
       const c1 = el('div', { class: 'sg-col' });
@@ -1407,7 +1424,7 @@
           const next = SG.genrePreset(o.genre, o.seed, v === 'auto' ? SG.typeOf(base, { seed: o.seed }) : v);
           if (st.classical) {
             next.structure = o.structure;
-            if (!st.profile?.romantic && !SG.styleOf(next).profile?.romantic) next.tracks = o.tracks;
+            if (!SG.chamberEngine(st) && !SG.chamberEngine(SG.styleOf(next))) next.tracks = o.tracks;
           }
           o = next;
           render(); } },
@@ -1467,29 +1484,34 @@
       }
       c1.appendChild(row('Complexity', slider('complexity', v => v < 0.3 ? 'Simple' : v < 0.7 ? 'Normal' : 'Advanced')));
       c1.appendChild(row('Density', slider('density', v => v < 0.3 ? 'Sparse' : v < 0.7 ? 'Medium' : 'Busy')));
-      const seedIn = el('input', { type: 'number', min: 1, value: o.seed, style: { width: '80px' }, onchange: e => { o.seed = +e.target.value || 1; if (st.profile?.romantic) render(); } });
+      const seedIn = el('input', { type: 'number', min: 1, value: o.seed, style: { width: '80px' }, onchange: e => { o.seed = +e.target.value || 1; if (SG.chamberEngine(st)) render(); } });
       c1.appendChild(row('Idea', el('div', { class: 'sg-inline', 'data-help': 'Every new song is a new idea. The idea number is saved in the song: the same options with the same idea rebuild the same song.' }, [seedIn,
-        el('button', { class: 'btn small', 'data-help': 'A new composition with the same options', onclick: () => { o.seed = SG.newSeed(); seedIn.value = o.seed; if (st.profile?.romantic) { render(); return; } if (base.types && !(o.songType && base.types[o.songType])) { o = SG.startDefaults(Object.assign(SG.variedDefaults(o.genre, o.seed), { songType: 'auto', complexity: o.complexity, density: o.density, structure: o.structure, extras: o.extras, ending: o.ending })); render(); } } }, '🎲 New idea'),
-        SG.last && SG.last.seed ? el('button', { class: 'btn small', 'data-help': 'Use again the idea (seed) of the last generated song: same options + same idea = the same song', onclick: () => { o.seed = SG.last.seed; seedIn.value = o.seed; if (st.profile?.romantic) render(); } }, '↺ Last #' + SG.last.seed) : null,
+        el('button', { class: 'btn small', 'data-help': 'A new composition with the same options', onclick: () => { o.seed = SG.newSeed(); seedIn.value = o.seed; if (SG.chamberEngine(st)) { SG.chamberEngine(st).varyDefaults?.(o, st); render(); return; } if (base.types && !(o.songType && base.types[o.songType])) { o = SG.startDefaults(Object.assign(SG.variedDefaults(o.genre, o.seed), { songType: 'auto', complexity: o.complexity, density: o.density, structure: o.structure, extras: o.extras, ending: o.ending })); render(); } } }, '🎲 New idea'),
+        SG.last && SG.last.seed ? el('button', { class: 'btn small', 'data-help': 'Use again the idea (seed) of the last generated song: same options + same idea = the same song', onclick: () => { o.seed = SG.last.seed; seedIn.value = o.seed; if (SG.chamberEngine(st)) render(); } }, '↺ Last #' + SG.last.seed) : null,
         songGen ? el('button', { class: 'btn small', 'data-help': 'Load every option and the idea saved in the current song (to rebuild it or make a variation)', onclick: () => { o = Object.assign(SG.defaults(songGen.opts.genre, songGen.seed), SDAW.deepCopy(songGen.opts)); render(); } }, '📄 This song #' + songGen.seed) : null])));
 
       /* ---- column 2: progressions ---- */
       const c2 = el('div', { class: 'sg-col' });
       const chamberSections = st.classical ? el('div', {}) : null;
       if (chamberSections) SDAW.classical.controls(c2, chamberSections, o, st, secs, row, render);
-      c2.appendChild(el('div', { class: 'ag-sub', 'data-help': 'Intro and Outro take their own progressions (turnarounds, endings) or reuse the chorus and end on the tonic.' + (o.genre === 'Blues' ? ' Blues uses few progressions: the 12-bar form is the genre.' : '') },
+      if (!st.profile?.christmas) c2.appendChild(el('div', { class: 'ag-sub', 'data-help': 'Intro and Outro take their own progressions (turnarounds, endings) or reuse the chorus and end on the tonic.' + (o.genre === 'Blues' ? ' Blues uses few progressions: the 12-bar form is the genre.' : '') },
         'Progressions (' + st.progs.length + ' in the ' + o.genre + ' library)'));
-      const groups = [...new Set(secs.map(x => SG.groupOf(x.type)))].filter(g => st.profile?.romantic || (g !== 'intro' && g !== 'outro'));
+      const groups = [...new Set(secs.map(x => SG.groupOf(x.type)))].filter(g => !st.profile?.christmas && (SG.chamberEngine(st) || (g !== 'intro' && g !== 'outro')));
+      const previewLens = Object.fromEntries(groups.map(g =>
+        [g, Math.max(...secs.filter(sec => SG.groupOf(sec.type) === g).map(sec => sec.length))]));
+      const harmonyPreview = SG.chamberEngine(st)
+        ? SG.chooseProgs(st, o.mode, o.progs, o.seed || 1, previewLens, o.chamber) : null;
       const flats = SG.prefersFlats(o.key, o.mode);
       groups.forEach(g => {
         const list = SG.progsFor(st, g, o.mode);
         const sel = el('select', { 'data-help': list.length ? list.length + ' progressions of the genre for this section' : 'Generic progression (none tagged for this section)', onchange: e => { o.progs[g] = e.target.value; render(); } },
           [el('option', { value: 'auto' }, 'Auto — the program chooses')].concat(list.map(p => el('option', { value: p.c, selected: o.progs[g] === p.c ? true : null }, p.n))));
         const cur = o.progs[g] && o.progs[g] !== 'auto' ? o.progs[g] : null;
+        const shown = cur || harmonyPreview?.[g];
         // one line per section; the chords appear only when a progression is chosen
         c2.appendChild(el('div', { class: 'sg-prog' + (cur ? ' chosen' : '') }, [
           el('b', {}, (st.classical ? { intro: 'Introduction', verse: 'Exposition', chorus: 'Return', pre: 'Answer', bridge: 'Development', solo: 'Episode / Cadenza', outro: 'Coda' } : { verse: 'Verse', chorus: 'Chorus', pre: 'Pre-Chorus', bridge: 'Bridge', solo: 'Solo / Mambo / Jaleo' })[g] || g), sel,
-          cur ? el('div', { class: 'sg-chords' }, cur.split(' ').map(t => el('span', {}, t + ' → ' + t.split('-').map(h => SG.romanToName(h, o.key, flats)).join('·')))) : null]));
+          shown ? el('div', { class: 'sg-chords', title: cur ? 'Your chosen progression' : 'Automatic progression for this idea' }, shown.split(' ').map(t => el('span', {}, t + ' → ' + t.split('-').map(h => SG.romanToName(h, o.key, flats)).join('·')))) : null]));
       });
       if (!st.classical) {
         // Lead options: melody techniques, the guitarist style and what the lead plays per section — folded by default
@@ -1525,6 +1547,8 @@
 
       /* ---- column 3: band ---- */
       const c3 = el('div', { class: 'sg-col sg-band' });
+      // Part Director (partdirector.js): every instrument in every section, harmony and climate
+      if (SDAW.director) c3.appendChild(SDAW.director.panelButton(o, st, secs, render));
       c3.appendChild(el('div', { class: 'ag-sub' }, st.classical ? 'Chamber instruments and effects' : 'Band — instruments, how they play, effects'));
       if (st.tracks.some(sp => SG.rigModelFor(o.tracks[sp.id] ? o.tracks[sp.id].inst : sp.inst, sp.fx))) {
         const rigOk = SG.rigAvailable();
@@ -1545,6 +1569,7 @@
           el('label', { class: 'sg-tname' }, [el('input', { type: 'checkbox', checked: tr.on ? true : null, onchange: e => {
             tr.on = e.target.checked;
             if (st.profile?.romantic) o.chamber.ensemble = 'manual';
+            if (st.profile?.symphonic) o.chamber.orchestra = 'custom';
             render();
           } }), el('span', {}, ico + ' ' + sp.name)]),
           el('select', { title: 'Instrument', disabled: sp.role === 'drums' ? true : null, onchange: e => { tr.inst = e.target.value; } }, insts.map(n => el('option', { value: n, selected: tr.inst === n ? true : null }, n))),

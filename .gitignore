@@ -44,3 +44,13 @@ __pycache__/
 # Guitar Pro reference library (copyrighted transcriptions — analysed locally, never uploaded)
 Canciones re derefencias/
 tools/style-analysis/out/
+
+# Local backups, analysis dependencies and user exports
+_respaldos/
+_respaldo*/
+outputs/
+.wrangler/
+tools/style-analysis/dependencies/
+.env
+.env.*
+!.env.example

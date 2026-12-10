@@ -110,7 +110,7 @@
     const rig = SDAW.isRigEngine(inst.engine);   // Guitar / Piano / Wind Rig: own amp + effects
     const t = {
       id: SDAW.uid('trk'),
-      name: name || inst.name,
+      name: name || inst.trackName || inst.name,          // trackName: a shorter name (Guitar Rig engine items)
       type: inst.type, engine: inst.engine, instrument: inst.name, source: inst.source || 'Built-in',
       params: SDAW.deepCopy(inst.params || {}),
       color: CONFIG.colors[inst.type] || CONFIG.colors.accent,
@@ -121,6 +121,8 @@
     };
     // a new Guitar Rig track starts from your Guitar Lab reference (★) when you saved one
     if (inst.engine === 'rig' && SDAW.guitarRig && SDAW.guitarRig.ok() && !t.params.rigS) t.params.rigS = SDAW.guitarRig.seed(t.params.rig);
+    // a Library item of a guitar ENGINE (Gretsch recordings, string model, your download …) sets it
+    if (inst.engine === 'rig' && SDAW.guitarRig && SDAW.guitarRig.applyItem) SDAW.guitarRig.applyItem(t, inst);
     // a new Piano Rig track: Piano Lab reference (⭐) + the starting sound of the library item
     if (inst.engine === 'pianorig' && SDAW.pianoRig && SDAW.pianoRig.ok() && !t.params.prigS) t.params.prigS = SDAW.pianoRig.seed(t.params.prig, SDAW.pianoRig.itemSound(inst));
     // a new Wind Rig track: Wind Lab reference (⭐) + the starting sound of the library item
@@ -261,6 +263,8 @@
           }));
           song.chords = song.chords.filter(c => { const j = map(c.tick); if (j === null) return false; c.tick = j; return true; });
           song.tracks.forEach(t => { if (!t.auto) return; Object.keys(t.auto).forEach(k => { t.auto[k].forEach(pt => { const j = map(pt.t); pt.t = j === null ? Math.floor(pt.t / oldB) * newB + newB - 1 : j; }); }); });
+          (song.markers || []).forEach(m => { const j=map(m.tick); m.tick=j===null?Math.floor(m.tick/oldB)*newB+newB-1:j; });
+          song.tracks.forEach(t => Object.values(t.midiExpr||{}).forEach(points=>{points.forEach(p=>{const j=map(p.t);p.t=j===null?Math.floor(p.t/oldB)*newB+newB-1:j;});points.sort((a,b)=>a.t-b.t);}));
           // song length / sections / repeats keep their bar numbers
         } else {
           const total = song.bars * oldB;
@@ -306,6 +310,7 @@
     },
 
     mutate(label, fn, opts) {
+      if ((SDAW.trackFreeze?.busy || SDAW.guidedExport?.busy) && !opts?.internalTask) return SDAW.toast('Wait for the current render or export to finish.');
       // an export is rendering a fixed copy of the project: edits wait until it is finished
       if (this.rendering) { if (SDAW.toast) SDAW.toast('⏳ An export is rendering — wait until it has finished to edit (' + label + ' not done)'); return; }
       this.undoStack.push(JSON.stringify(this.song));
@@ -320,6 +325,7 @@
     endEdit(label) { this.fitSongLength(); SDAW.bus.emit('change', { type: 'mutate', label }); },
 
     undo() {
+      if (this.rendering || SDAW.liveRecording?.busy()) return SDAW.toast('Finish recording or rendering before undo.');
       if (!this.undoStack.length) return SDAW.toast('Nothing to undo');
       this.redoStack.push(JSON.stringify(this.song));
       this.song = JSON.parse(this.undoStack.pop());
@@ -327,6 +333,7 @@
       SDAW.bus.emit('change', { type: 'undo' });
     },
     redo() {
+      if (this.rendering || SDAW.liveRecording?.busy()) return SDAW.toast('Finish recording or rendering before redo.');
       if (!this.redoStack.length) return SDAW.toast('Nothing to redo');
       this.undoStack.push(JSON.stringify(this.song));
       this.song = JSON.parse(this.redoStack.pop());
@@ -970,6 +977,8 @@
       t.clips.push(...add); t.clips.sort((a, b) => a.start - b.start);
       if (t.auto) Object.keys(t.auto).forEach(k => t.auto[k].forEach(p => { if (p.t >= at) p.t += d; }));
     });
+    (song.markers || []).forEach(m => { if (m.tick >= at) m.tick += d; });
+    song.tracks.forEach(t => { Object.values(t.midiExpr || {}).forEach(points => points.forEach(p => { if (p.t >= at) p.t += d; })); if(t.recordTake) { if(t.recordTake.start>=at)t.recordTake.start+=d; if(t.recordTake.end>=at)t.recordTake.end+=d; } });
     (song.chords || []).forEach(c => { if (c.tick >= at) c.tick += d; });
     (song.sections || []).forEach(sc => { if (sc.start >= atBar) sc.start += n; else if (sc.start + sc.length > atBar) sc.length += n; });
     const marks = {};

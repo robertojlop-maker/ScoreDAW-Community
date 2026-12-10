@@ -774,3 +774,13 @@ body.resizing.row { cursor: row-resize; }
 .sg-fold-arrow { width: 14px; display: inline-block; }
 .sg-fold-body { padding: 2px 2px 4px; }
 .sg-fold-body.hidden { display: none; }
+
+/* Romantic panel (Full Song · Classical · Romantic): instrument toggles and two selects per row */
+.rm-instruments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; margin: 6px 0 2px; }
+.rm-inst { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text-dim); font-size: 12.5px; cursor: pointer; }
+.rm-inst.on { color: #fff; border-color: var(--accent-3); box-shadow: 0 0 8px rgba(255, 79, 216, .25); }
+.rm-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; min-width: 0; }
+.rm-pair select { min-width: 0; width: 100%; }
+/* Symphonic panel: the instruments grouped by orchestra family */
+.sy-fam { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px; align-items: start; margin: 4px 0; }
+.sy-fam-name { font-size: 11px; opacity: .7; padding-top: 5px; text-transform: uppercase; letter-spacing: .04em; }

@@ -10,6 +10,8 @@
  *    right-click block      make unique, rename, duplicate, delete…
  *    Delete / Ctrl+D        delete / duplicate the selected block
  *    double-click empty     new block here (drum track: current beat; melodic: new pattern)
+ *    Shift + click / drag   select bars of one track (Shift+click again extends, Esc clears);
+ *                           Ctrl+G or right-click → generate just those bars (Part Director)
  *  Drops: pattern / rhythm / progression / sample / audio files from Windows go
  *  where you drop them; instrument / preset / effect go to that track.
  * ============================================================================= */
@@ -22,7 +24,7 @@
   const snapBeat = (t, round) => { const q = SDAW.timeSig().den === 8 ? 2 : 4; return (round ? Math.round(t / q) : Math.floor(t / q)) * q; };
   const ICONS = { guitar: '🎸', bass: '🎸', keys: '🎹', strings: '🎻', synth: '🎛️', drums: '🥁' };
   SDAW.TRACK_ICONS = ICONS;
-  const RULER_H = 46;
+  const RULER_H = 68;
 
   const arr = { tickW: CONFIG.ui.arrangeTickWidth, auto: {} };   // auto: trackId -> 'vol' | 'pan' (automation lane shown)
   SDAW.arrange = arr;
@@ -47,12 +49,13 @@
     ruler.addEventListener('mousedown', e => {
       if (e.button !== 0) return;
       const tick = Math.floor(e.offsetX / arr.tickW);
+      if (e.offsetY >= 46) { const marker=(SDAW.store.song.markers||[]).filter(m=>m.tick<=tick).pop();if(marker&&Math.abs(tick-marker.tick)*arr.tickW<150)SDAW.navigation.jump(marker.tick);else SDAW.app.cueSong(snapBeat(tick,true));return; }
       if (e.offsetY > 22) {
         const sec = secAt(tick);
         if (sec && e.shiftKey) { SDAW.audio.loop = { on: true, start: sec.start * BAR(), end: (sec.start + sec.length) * BAR() }; SDAW.app.syncTransport(); arr.render(); SDAW.toast('Looping section: ' + sec.name); return; }
-        if (sec) { SDAW.audio.seek(sec.start * BAR()); return; }
+        if (sec) { SDAW.app.cueSong(sec.start * BAR()); return; }
       }
-      SDAW.audio.seek(e.altKey ? tick : snapBeat(tick, true));
+      SDAW.app.cueSong(e.altKey ? tick : snapBeat(tick, true));
     });
     ruler.addEventListener('contextmenu', e => {
       e.preventDefault();
@@ -70,6 +73,7 @@
       ]);
     });
     ruler.addEventListener('dblclick', e => {
+      if (e.offsetY >= 46) return SDAW.navigation.open();
       if (e.offsetY <= 22) return;
       const tick = Math.floor(e.offsetX / arr.tickW);
       const sec = secAt(tick);
@@ -89,7 +93,8 @@
     const rows = el('div', { class: 'arr-rows' });
     song.tracks.forEach((t, i) => rows.appendChild(trackRow(t, i)));
     const H = Math.max(1, song.tracks.length * trackH());
-    const lanes = el('canvas', { class: 'arr-lanes', 'data-help': 'Click a block to set where the song plays from. Alt+click selects the exact step. Drag to move, Ctrl+drag to copy, or drag the right edge to resize. Double-click to edit.' });
+    if (arr.range && !song.tracks.some(t => t.id === arr.range.trackId)) arr.range = null;
+    const lanes = el('canvas', { class: 'arr-lanes', 'data-help': 'Click a block to set where the song plays from. Alt+click selects the exact step. Drag to move, Ctrl+drag to copy, or drag the right edge to resize. Double-click to edit. Shift+drag selects bars of a track: Ctrl+G or right-click generates just that part.' });
     lanes.width = W; lanes.height = H;
     lanes.style.left = headW() + 'px'; lanes.style.width = W + 'px'; lanes.style.height = H + 'px';
     arr.lanes = lanes;
@@ -174,13 +179,16 @@
     const pos = posFromEvent(e);
     const t = pos.track; if (!t) return;
     if (arr.auto[t.id]) { autoDown(e, t, pos); return; }
+    // Shift + click / drag: select bars of this track (generate just that part: Ctrl+G or right-click)
+    if (e.shiftKey) { rangeDown(e, t, pos); return; }
+    if (arr.range) arr.range = null;
     const hit = clipHit(t, pos.x);
     if (!hit) {
       s.sel.clipId = null;
       s.selectTrack(t.id);
       const tick = e.altKey ? pos.tick : snapBeat(pos.tick);
       s.setCursor(tick);
-      if (!SDAW.audio.playing && !SDAW.audio.patternMode) SDAW.audio.seek(tick);
+      if (!SDAW.audio.patternMode && !e.ctrlKey && !e.metaKey) SDAW.app.cueSong(tick);
       showTrackEditor(t);
       return;
     }
@@ -222,8 +230,8 @@
       window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up);
       if (!moved) {                     // plain click on a block: the cursor goes there (split point)
         s.sel.cursor = e.altKey ? pos.tick : snapBeat(pos.tick);
-        if (!SDAW.audio.playing && !SDAW.audio.patternMode) {
-          SDAW.audio.seek(SDAW.clamp(s.sel.cursor, hit.start, hit.start + hit.len - 1));
+        if (!SDAW.audio.patternMode && !e.ctrlKey && !e.metaKey) {
+          SDAW.app.cueSong(SDAW.clamp(s.sel.cursor, hit.start, hit.start + hit.len - 1));
         }
         showTrackEditor(t);
         if (t.type !== 'drums') SDAW.notation.scrollToTick(s.sel.cursor);
@@ -236,6 +244,38 @@
       s.endEdit(resize ? 'Resize block' : copy ? 'Copy block' : 'Move block');
     };
     window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  }
+
+  /** Shift + drag on a lane: a range of whole bars on one track (arr.range = { trackId, start, end } in bars, end excluded) */
+  function rangeDown(e, t, pos) {
+    const s = SDAW.store, bar = Math.max(0, Math.floor(pos.tick / BAR()));
+    const prev = arr.range && arr.range.trackId === t.id ? arr.range : null;
+    const anchor = prev ? (bar >= prev.start ? prev.start : prev.end - 1) : bar;       // Shift+click again extends the selection
+    const set = b => { arr.range = { trackId: t.id, start: Math.min(anchor, b), end: Math.max(anchor, b) + 1 }; drawLanes(); };
+    s.sel.trackId = t.id; s.sel.clipId = null;
+    set(bar);
+    const mv = ev => { const q = posFromEvent(ev); set(Math.max(0, Math.floor(q.tick / BAR()))); };
+    const up = () => {
+      window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up);
+      const r = arr.range;
+      SDAW.bus.emit('selection', { type: 'track' });
+      SDAW.toast('Bars ' + (r.start + 1) + (r.end - r.start > 1 ? '–' + r.end : '') + ' of "' + t.name + '" selected — Ctrl+G or right-click → ✨ Generate · Esc clears');
+    };
+    window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  }
+  /** the "✨ Generate…" items of the lane menu (the selected bars, the block, the bar, the section) */
+  function generateItems(t, pos, hit) {
+    if (!SDAW.director || !SDAW.director.openTrack) return [];
+    const B = BAR(), bar = Math.floor(pos.tick / B), R = arr.range;
+    const inR = R && R.trackId === t.id && bar >= R.start && bar < R.end ? R : null;
+    const gen = (start, end, label) => ['✨ ' + label, () => { arr.range = { trackId: t.id, start, end }; drawLanes(); SDAW.director.openTrack({ trackId: t.id, range: arr.range }); }];
+    const sec = secAt(pos.tick);
+    return [
+      inR ? gen(inR.start, inR.end, 'Generate the selected bars ' + (inR.start + 1) + (inR.end - inR.start > 1 ? '–' + inR.end : '') + '…') : null,
+      hit ? gen(Math.floor(hit.start / B), Math.ceil((hit.start + hit.len) / B), 'Generate this block (bars ' + (Math.floor(hit.start / B) + 1) + '–' + Math.ceil((hit.start + hit.len) / B) + ')…') : gen(bar, bar + 1, 'Generate bar ' + (bar + 1) + '…'),
+      sec ? gen(sec.start, sec.start + sec.length, 'Generate the ' + sec.name + ' of this track…') : null,
+      null
+    ].filter((x, i, a) => x !== null || (i === a.length - 1));
   }
 
   function onLaneDbl(e) {
@@ -266,7 +306,7 @@
   function openClip(t, c) {
     const s = SDAW.store;
     s.selectClip(t.id, c.id);
-    if (c.kind === 'audio') return SDAW.toast('Audio block — drag the right edge to shorten it, right-click for options');
+    if (c.kind === 'audio') return SDAW.audioClipEditor.open(c.id);
     s.sel.cursor = c.start;
     showTrackEditor(t);
     if (t.type !== 'drums') SDAW.notation.scrollToTick(c.start);
@@ -277,17 +317,18 @@
     const s = SDAW.store, pos = posFromEvent(e), t = pos.track; if (!t) return;
     if (arr.auto[t.id]) { autoMenu(e, t, pos); return; }
     const hit = clipHit(t, pos.x);
+    const genItems = generateItems(t, pos, hit);
     if (!hit) {
-      SDAW.contextMenu(e, [
+      SDAW.contextMenu(e, genItems.concat([
         ['＋ New block here', () => onLaneDbl(e)],
         s.selPattern() ? ['Place pattern "' + s.selPattern().name + '" here', () => SDAW.placePatternAtCursor(s.sel.patternId, t.id, pos.tick)] : null,
         ['Paste last copied block', () => pasteClip(t, pos.tick)]
-      ].filter(x => x !== null));
+      ].filter(x => x !== null)));
       return;
     }
     s.selectClip(t.id, hit.id);
     const p = hit.kind === 'pattern' ? s.pattern(hit.patternId) : null;
-    const items = [['✎ Edit', () => openClip(t, hit)]];
+    const items = genItems.concat([['✎ Edit', () => openClip(t, hit)]]);
     if (p) {
       items.push(['Make unique (edit only this block)', () => s.makeUnique(hit.id)]);
       items.push(['✎ Rename pattern…', () => SDAW.patternActions.rename(p)]);
@@ -401,6 +442,7 @@
       g.save(); g.beginPath(); g.rect(x, 24, w, 20); g.clip();
       g.fillText(sc.name, x + w / 2 - g.measureText(sc.name).width / 2, 38); g.restore();
     });
+    SDAW.navigation?.draw(g);
   }
 
   function drawLanes() {
@@ -419,8 +461,22 @@
     });
     const si = song.tracks.findIndex(t => t.id === s.sel.trackId);
     if (si >= 0) { g.fillStyle = '#ffd23f'; g.fillRect(s.sel.cursor * tw, si * th, 2, th); }
+    // the selected bars (Shift + drag): an amber frame on the track
+    const R = arr.range, ri = R ? song.tracks.findIndex(t => t.id === R.trackId) : -1;
+    if (ri >= 0) {
+      const x = R.start * BAR() * tw, w = (R.end - R.start) * BAR() * tw, y = ri * th;
+      g.save();
+      g.fillStyle = 'rgba(255,176,46,.16)'; g.fillRect(x, y + 1, w, th - 2);
+      g.setLineDash([6, 4]); g.strokeStyle = '#ffb02e'; g.lineWidth = 2; g.shadowColor = '#ffb02e'; g.shadowBlur = 8;
+      g.strokeRect(x + 1, y + 2, w - 2, th - 4);
+      g.setLineDash([]); g.shadowBlur = 0; g.fillStyle = '#ffd27a'; g.font = '600 11px Segoe UI, sans-serif';
+      g.fillText('✨ ' + (R.end - R.start > 1 ? 'bars ' + (R.start + 1) + '–' + R.end : 'bar ' + (R.start + 1)), x + 6, y + th - 7);
+      g.restore();
+    }
   }
   arr.drawLanes = drawLanes;
+  /** clear the bars selected with Shift + drag (Esc) — true when there was a selection */
+  arr.clearRange = function () { if (!arr.range) return false; arr.range = null; drawLanes(); return true; };
 
   function drawClip(g, t, c, y, th, tw) {
     const s = SDAW.store;
@@ -590,6 +646,7 @@
   /** Keys when the arrange has focus */
   arr.handleKey = function (e) {
     const s = SDAW.store;
+    if (e.key === 'Escape' && arr.range) { arr.range = null; drawLanes(); return true; }
     if (!s.sel.clipId) return false;
     if (e.key === 'Delete' || e.key === 'Backspace') { s.deleteClip(s.sel.clipId); return true; }
     if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 's') {

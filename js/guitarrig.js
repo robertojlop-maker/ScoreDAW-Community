@@ -45,6 +45,15 @@
  *      status(track)              text + state for the panel and the inspector
  *      demo(track, demoId) / stopDemo(track)   Guitar Lab test phrases
  *      presets(model) · savePreset · deletePreset · importLabFile · labReference
+ *      libraryGroups()            instrument Library items: every guitar × sound engine
+ *      applyItem(track, inst)     a Library item's engine / library (params.rigSet) → the track
+ *      storeUserLibrary(model, files, libId) · saveRecordings(model, takes)   your own sounds
+ *
+ *  SOUND ENGINES OF A GUITAR (tools/guitar-lab/presets.js GL.LIBS)
+ *      Real samples · Layered (samples + string model) · Physical model, and for
+ *      "Real samples" WHICH recording: the best one ("Built-in"), alternatives,
+ *      the libraries you download (Quartertone, Pianobook, IDMT), a folder of
+ *      yours, or your own guitar recorded with 🎙 Record my guitar.
  * ============================================================================= */
 
 (function (SDAW) {
@@ -130,7 +139,7 @@
     writeLS(REF_KEY, out);
     // settings travel in the file, recordings do not: a reference that uses "My library (folder)"
     // needs that folder loaded again in this program (each program / browser keeps its own libraries)
-    got.needsLibrary = got.filter(m => out[m] && out[m].sampleLib === 'My library (folder)');
+    got.needsLibrary = got.filter(m => { const id = out[m] && GL.libOf(m, GL.sanitize(m, out[m])); return !!(id && GL.LIBS[id] && GL.LIBS[id].user); });
     return got;
   };
   /** built-in starting points (diffs over the factory sound of each guitar) */
@@ -178,27 +187,29 @@
   /** id of the recordings a model + settings want (null = physical model) */
   R.wantedLib = function (model, s) {
     if (s.engine === 'Physical model') return null;
-    const T = GL.TYPES[model];
-    if (s.sampleLib === 'My library (folder)') return 'user:' + model;
-    if (s.sampleLib === 'Built-in (alternative)' && T.libAlt) return T.libAlt;
-    return T.lib || null;
+    const id = GL.libOf(model, s);
+    return id ? GL.libKey(model, id) : null;
   };
-  // libraries you loaded in Guitar Lab ("📂 Load library…") live in its IndexedDB (same origin)
-  const IDB = {
-    db() { return new Promise((res, rej) => { const r = indexedDB.open('scoredaw-guitarlab', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
-    async get(k) { const db = await this.db(); return new Promise(res => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }); },
-    async set(k, v) { const db = await this.db(); return new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); }); }
+  /** the GL.LIBS entry a stored id belongs to ('user:hollow' → mylib, 'user:dl-idmt' → dl-idmt …) */
+  R.libEntry = function (key) {
+    if (!key) return null;
+    if (key.startsWith('rec:')) return Object.assign({ id: 'myrec' }, GL.LIBS.myrec);
+    if (key.startsWith('user:')) { const k = key.slice(5); return GL.LIBS[k] ? Object.assign({ id: k }, GL.LIBS[k]) : Object.assign({ id: 'mylib' }, GL.LIBS.mylib); }
+    return GL.LIBS[key] ? Object.assign({ id: key }, GL.LIBS[key]) : null;
   };
+  // libraries of your own ("📂 Load library…", your recordings) live in the browser's IndexedDB (GL.udb)
+  const IDB = GL.udb;
   const fileLike = x => ({ name: x.path.split('/').pop(), webkitRelativePath: x.path, arrayBuffer: () => x.blob.arrayBuffer(), text: () => x.blob.text() });
   /** decoded libraries are shared by every track and every render (one promise per id) */
   function loadLib(id) {
     if (R.libs[id]) return R.libs[id];
     const prog = f => { R.libProg[id] = f; emitAll(); };
     const p = (async () => {
-      if (id.startsWith('user:')) {
+      if (id.startsWith('user:') || id.startsWith('rec:')) {
         const files = await IDB.get('lib:' + id);
-        if (!files) throw new Error('nouser');
-        return GL.libraryFromFiles(files.map(fileLike), prog);
+        if (!files || !files.length) throw new Error('nouser');
+        const E = R.libEntry(id) || {};
+        return GL.libraryFromFiles(files.map(fileLike), prog, { kind: E.kind === 'di' || E.kind === 'mic' ? E.kind : 'auto', name: E.user && E.id !== 'mylib' && E.id !== 'myrec' ? E.name.replace(/^Download · /, '') : undefined });
       }
       return GL.loadBundledLibrary(id, prog);
     })();
@@ -206,13 +217,113 @@
     p.catch(() => { if (R.libs[id] === p) delete R.libs[id]; });
     return p;
   }
-  /** store a folder of recordings (SFZ / WAV) as "My library" of a model */
-  R.storeUserLibrary = async function (model, files) {
-    const id = 'user:' + model;
-    await IDB.set('lib:' + id, files.map(f => ({ path: f.webkitRelativePath || f.name, blob: f })));
-    delete R.libs[id];
-    live.forEach(r => { if (r.libId === id) r.libId = undefined; });
+  /** store a folder of recordings (SFZ / Decent Sampler / IDMT / WAV) as a library of yours.
+   *  libId: 'mylib' (default: "My library" of this guitar) or a download slot ('dl-quartertone' …) */
+  R.storeUserLibrary = async function (model, files, libId) {
+    const id = GL.libKey(model, libId || 'mylib');
+    const ok = await IDB.set('lib:' + id, files.map(f => ({ path: f.webkitRelativePath || f.name, blob: f })));
+    if (!ok) throw new Error('the browser storage refused the files (disk full?)');
+    forgetLib(id);
+    return id;
   };
+  function forgetLib(id) { delete R.libs[id]; live.forEach(r => { if (r.libId === id) r.libId = undefined; }); }
+  /** is a library of yours stored? (for the panel) */
+  R.hasUserLibrary = async function (model, libId) { const v = await IDB.get('lib:' + GL.libKey(model, libId)); return !!(v && v.length); };
+
+  /* ------------------------------------------------ YOUR RECORDINGS (🎙) */
+  /**
+   * takes: [{ midi, vel ('soft'|'hard'), str (0 = low E), buffer: AudioBuffer }]
+   * → WAV files + a generated SFZ (each note covers the keys up to its neighbours,
+   *   soft / hard = two velocity layers) stored as "My recordings" of the guitar.
+   */
+  R.saveRecordings = async function (model, takes) {
+    if (!takes.length) throw new Error('nothing recorded yet');
+    const files = [], lines = ['// My recordings — ' + GL.TYPES[model].name + ' (ScoreDAW Guitar Rig recorder)',
+      '// string=N (0 = low E) is a ScoreDAW opcode: the note is played with the recording of its own string', '<control> default_path=samples/'];
+    const two = new Set(takes.map(t => t.vel)).size > 1;
+    // per string and dynamic: each note covers the keys half-way to its neighbours on that string,
+    // the lowest 2 semitones down, the highest 4 up (beyond that another string's recording is closer)
+    const groups = {};
+    takes.forEach(t => { const k = t.str + '|' + t.vel; (groups[k] = groups[k] || []).push(t); });
+    Object.keys(groups).sort().forEach(k => {
+      const list = groups[k].sort((a, b) => a.midi - b.midi), v = list[0].vel;
+      const lv = two && v === 'hard' ? 81 : 1, hv = two && v === 'soft' ? 80 : 127;
+      lines.push('<group> lovel=' + lv + ' hivel=' + hv + ' string=' + list[0].str);
+      list.forEach((t, i) => {
+        const lo = i ? Math.floor((list[i - 1].midi + t.midi) / 2) + 1 : t.midi - 2, hi = i < list.length - 1 ? Math.floor((t.midi + list[i + 1].midi) / 2) : t.midi + 4;
+        const name = 's' + (t.str + 1) + '_n' + t.midi + '_' + v + '.wav';
+        files.push({ path: 'my-recordings/samples/' + name, blob: new Blob([GL.encodeWAV(t.buffer)], { type: 'audio/wav' }) });
+        lines.push('<region> sample=' + name + ' lokey=' + lo + ' hikey=' + hi + ' pitch_keycenter=' + t.midi);
+      });
+    });
+    files.push({ path: 'my-recordings/my-recordings.sfz', blob: new Blob([lines.join('\n') + '\n'], { type: 'text/plain' }) });
+    const id = GL.libKey(model, 'myrec');
+    const ok = await IDB.set('lib:' + id, files);
+    if (!ok) throw new Error('the browser storage refused the recordings');
+    forgetLib(id);
+    return id;
+  };
+  /** your recordings of a guitar, as takes (to continue a session) */
+  R.loadRecordings = async function (model) {
+    const files = await IDB.get('lib:' + GL.libKey(model, 'myrec'));
+    if (!files) return [];
+    const c = SDAW.audio.ctx, out = [];
+    for (const f of files) {
+      const m = /s(\d)_n(\d+)_(soft|hard)\.wav$/.exec(f.path); if (!m) continue;
+      try { out.push({ str: +m[1] - 1, midi: +m[2], vel: m[3], buffer: await c.decodeAudioData(await f.blob.arrayBuffer()) }); } catch (e) { /* skip */ }
+    }
+    return out;
+  };
+
+  /* ------------------------------------------------ INSTRUMENT LIBRARY */
+  /** engine of a Library item → what it sets on the guitar */
+  const ENGINE_ITEMS = [
+    ['layered', 'Layered (samples + string model)', { engine: 'Layered (samples + model)', sampleLib: 'Built-in' },
+      'The best recordings of this guitar with the physical string model on top (its level: Model layer).'],
+    ['model', 'String model (physical modelling)', { engine: 'Physical model' },
+      'Synthesized strings, no recordings: every Strings / Pluck / Body setting acts, light on memory.']
+  ];
+  const SHORT = { nylon: 'Nylon', steel: 'Steel Acoustic', strat: 'Stratocaster', lespaul: 'Les Paul', hollow: 'Hollow Body' };
+  /**
+   * One group per guitar in the instrument Library: every recording of that guitar
+   * (the best one marked ★ and used by default), the layered / string-model engines,
+   * the libraries you download and your own folder / recordings.
+   */
+  R.libraryGroups = function () {
+    if (!GL || !GL.TYPES || !GL.LIBS) return [];
+    return GL.TYPE_IDS.map(type => {
+      const T = GL.TYPES[type], items = [];
+      T.libs.forEach(id => {
+        const L = GL.LIBS[id]; if (!L) return;
+        const best = id === T.lib;
+        const label = L.user ? L.name.replace(/^Download · /, '') + (id === 'mylib' || id === 'myrec' ? '' : ' (your download)') : L.name;
+        items.push({ name: SHORT[type] + ' · ' + (best ? '★ ' : '') + label, trackName: SHORT[type] + ' – ' + label.replace(/ \([^)]*\)$/, ''), engine: 'rig', type: 'guitar', source: 'Guitar Rig',
+          help: (L.note || '') + (L.user ? ' — needs your files: open 🎸 Guitar Rig → "📂 Load library…"' + (L.url ? ' (' + L.url + ')' : '') : ''),
+          params: { rig: type, rigSet: Object.assign({ engine: 'Real samples', sampleLib: GL.libValue(type, id) }, L.set || {}) } });
+      });
+      ENGINE_ITEMS.forEach(([k, label, set, help]) => items.push({ name: SHORT[type] + ' · ' + label, trackName: SHORT[type] + ' – ' + label.replace(/ \([^)]*\)$/, ''), engine: 'rig', type: 'guitar', source: 'Guitar Rig', help, params: { rig: type, rigSet: Object.assign({}, set) } }));
+      return { group: 'Guitar Rig · ' + T.name + ' — engines', icon: T.icon || '🎸', rigEngines: true, items };
+    });
+  };
+  /** put the Library item's engine / library on the track (keeps your other tweaks of that guitar) */
+  R.applyItem = function (t, inst) {
+    const set = inst && inst.params && inst.params.rigSet;
+    if (t.params) delete t.params.rigSet;
+    if (!set) return;
+    const model = R.model(t);
+    t.params.rigS = t.params.rigS || {};
+    const full = Object.assign(R.settings(t, model), set);
+    // an engine item without its own library choice keeps the library you had
+    t.params.rigS[model] = R.toDiff(model, GL.sanitize(model, full));
+  };
+  /** add the engine groups to the instrument Library (once, after the Realistic Guitars group) */
+  R.installLibrary = function () {
+    const lib = typeof CONFIG !== 'undefined' && CONFIG.library && CONFIG.library.instruments;
+    if (!lib || lib.some(g => g.rigEngines)) return;
+    const at = lib.findIndex(g => g.items.some(it => it.engine === 'rig'));
+    lib.splice(at >= 0 ? at + 1 : 0, 0, ...R.libraryGroups());
+  };
+  if (GL && GL.LIBS && typeof CONFIG !== 'undefined') R.installLibrary();
 
   /* ===================================================== THE ENGINES == */
   const perCtx = new WeakMap();      // AudioContext → Map(trackId → rig)
@@ -260,6 +371,8 @@
     r.eng.apply(r.model, r.s, { immediate: force || r.offline, noWorklet: r.offline });
     ensureLib(r);
   }
+  /** a file of yours (amp / pedal capture, cabinet IR) was loaded: every engine reloads it */
+  R.refreshUserFiles = function () { live.forEach(r => { if (r.eng) { r.eng.apply(r.model, r.s, { noWorklet: true }); emit(r.id); } }); };
   function ensureLib(r) {
     const id = R.wantedLib(r.model, r.s), eng = r.eng;
     if (id === r.libId) return;
@@ -385,7 +498,7 @@
     else if (tech.pinch) { harm = true; midi = pitch + C.pinchHarmonic; }
     else if (tech.aharm) { harm = true; midi = pitch + 12; }          // artificial / tapped harmonic: 12 frets above the fretted note
     const on = {
-      type: 'on', t, s: st, midi, vel, id: ++r.nid, pm: !!tech.pm, dead: !!tech.mute,
+      type: 'on', t, s: st, midi, vel, id: ++r.nid, pm: !!tech.pm, dead: !!tech.mute, stac: !!tech.stacc,
       vib: !!(tech.vib || tech.wvib), vibMul: tech.wvib ? C.wideVibrato : 1, legato: false, glide: 0, harm
     };
     const before = due.slice(), after = [];
@@ -532,12 +645,18 @@
     if (!id) text = 'Physical model (synthesized strings)';
     else if (r.libState === 'loading') { level = 'busy'; text = '⏳ Loading the real recordings ' + Math.round((R.libProg[id] || 0) * 100) + '% — the string model plays meanwhile'; }
     else if (r.libState === 'file') { level = 'warn'; text = '⚠ Opened from disk without the packs folder: the string model plays (see tools/guitar-lab/build_packs.py)'; }
-    else if (r.libState === 'nouser') { level = 'warn'; text = '⚠ No library of your own for this guitar yet — "📂 Load library…"'; }
+    else if (r.libState === 'nouser') {
+      level = 'warn';
+      const E = R.libEntry(id) || {};
+      text = E.id === 'myrec' ? '⚠ No recordings of your guitar yet — "🎙 Record my guitar…" (the string model plays meanwhile)'
+        : E.user && E.id !== 'mylib' ? '⚠ ' + E.name.replace(/^Download · /, '') + ' is not loaded yet — download it (' + E.url + ') and use "📂 Load library…"'
+        : '⚠ No library of your own for this guitar yet — "📂 Load library…"';
+    }
     else if (r.libState === 'error') { level = 'warn'; text = '⚠ Recordings: ' + r.err; }
     else text = (s.engine === 'Layered (samples + model)' ? 'Real recordings + string model: ' : 'Real recordings: ') + (r.libName || id);
     // which amp / cabinet really sounds (a capture that is loading or failed is replaced by the built-in one)
     if (el && r.eng) {
-      const want = A.nam && !disk ? A.nam : null;
+      const want = A.nam && !disk ? GL.userKey(A.nam) : null;
       if (r.eng.assetErr) { level = 'warn'; text += ' · ⚠ ' + r.eng.assetErr; }
       else if (want && r.eng.namReady !== want) text += ' · ⏳ loading the real amp (built-in amp meanwhile)';
     }

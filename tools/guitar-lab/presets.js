@@ -23,7 +23,7 @@
 
   /* ============================================================ CONFIG == */
   GL.CONFIG = {
-    version: 9,
+    version: 10,
     storageKey: 'scoredaw.guitarlab.v1',      // localStorage key of the whole lab state
     slots: ['A', 'B', 'C', 'D'],               // variants per guitar for A/B comparison
     sampleRate: 48000,                         // preferred AudioContext rate
@@ -94,39 +94,161 @@
   /** forget the in-memory copy of a big pack once it has been decoded */
   GL.releaseAsset = path => { delete GL.ASSETS[path]; };
 
+  /* ======================================================= YOUR FILES == *
+   * Files YOU add (amp / pedal captures .nam, cabinet IRs .wav, sample
+   * folders, your recordings) are kept in this browser's IndexedDB — they are
+   * never part of the project folder, so nothing with a personal or
+   * non-commercial licence is ever published with it.
+   *   database 'scoredaw-guitarlab', store 'kv' (shared with js/guitarrig.js)
+   *   'file:amp' · 'file:pedal' · 'file:cab'      { name, blob }
+   *   'lib:user:<type|libId>' · 'lib:rec:<type>'   [{ path, blob }] (folders)
+   * --------------------------------------------------------------------- */
+  GL.udb = {
+    db() {
+      if (!this._db) this._db = new Promise((res, rej) => {
+        const r = indexedDB.open('scoredaw-guitarlab', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => res(r.result); r.onerror = () => { this._db = null; rej(r.error); };
+      });
+      return this._db;
+    },
+    async get(k) { const db = await this.db(); return new Promise(res => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }); },
+    async set(k, v) { const db = await this.db(); return new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); }); },
+    async del(k) { const db = await this.db(); return new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); }); }
+  };
+  GL.userNames = {};                       // key → file name (for the panels)
+  /** store one of your files: key = 'amp' | 'pedal' | 'cab' */
+  GL.saveUserFile = async function (key, file) {
+    await GL.udb.set('file:' + key, { name: file.name, blob: file });
+    GL.userNames[key] = file.name;
+    GL.userFileVersion = (GL.userFileVersion || 0) + 1;     // engines reload the file
+  };
+  /** read one of your files: as = 'text' | 'buffer' */
+  GL.userFile = async function (key, as) {
+    const v = await GL.udb.get('file:' + key);
+    if (!v || !v.blob) throw new Error('no file loaded yet — use the 📂 button next to the menu');
+    GL.userNames[key] = v.name;
+    return as === 'text' ? v.blob.text() : v.blob.arrayBuffer();
+  };
+  /** name of a stored file (or '' when none) — fills GL.userNames */
+  GL.userFileName = async function (key) {
+    try { const v = await GL.udb.get('file:' + key); GL.userNames[key] = v ? v.name : ''; } catch (e) { GL.userNames[key] = ''; }
+    return GL.userNames[key];
+  };
+
   /* ======================================================= GUITAR TYPES == */
   // body modes: [frequency Hz, Q, gain dB]  (mode 0 = air / Helmholtz, mode 1 = main top plate mode)
   GL.TYPES = {
     nylon: {
       id: 'nylon', name: 'Classical (Nylon)', short: 'Nylon', cat: 'acoustic', icon: '🎼', scale: 650, lib: 'nylon-mic',
+      libs: ['nylon-mic', 'spanish-mic', 'dl-quartertone', 'dl-mdm-classical', 'dl-idmt'],
       desc: 'Spanish / classical guitar: nylon trebles, silver-wound basses, fingers and nails, warm cedar/spruce body.',
       modes: [[98, 14, 9], [205, 12, 7], [245, 10, 3], [390, 8, -2], [520, 9, 3], [780, 6, -3], [1100, 5, 2], [2200, 3, -5], [4500, 1.5, -6]]
     },
     steel: {
-      id: 'steel', name: 'Acoustic (Steel strings)', short: 'Steel', cat: 'acoustic', icon: '🪕', scale: 645, lib: 'martin-mic',
+      id: 'steel', name: 'Acoustic (Steel strings)', short: 'Steel', cat: 'acoustic', icon: '🪕', scale: 645, lib: 'fss-steel',
+      libs: ['fss-steel', 'martin-mic', 'shiny-mic', 'dl-mdm-acoustic', 'dl-idmt'],
       desc: 'Dreadnought flat-top: phosphor-bronze strings, pick or fingers, deep bass and sparkling highs.',
       modes: [[102, 14, 8], [188, 12, 6], [230, 10, 2], [410, 8, -3], [580, 8, 3], [900, 5, 1], [1500, 4, 2], [3200, 2, -2], [6000, 1.2, -4]]
     },
     strat: {
-      id: 'strat', name: 'Electric — Stratocaster', short: 'Strat', cat: 'electric', icon: '⚡', scale: 648, lib: 'fsbs-di', libAlt: 'strat-di',
+      id: 'strat', name: 'Electric — Stratocaster', short: 'Strat', cat: 'electric', icon: '⚡', scale: 648, lib: 'fsbs-full', libAlt: 'strat-di',
+      libs: ['fsbs-full', 'fsbs-di', 'strat-di', 'dl-idmt'],
       desc: 'Solid body, three single-coil pickups, 5-way selector: glassy, bell-like, "quack" in positions 2 and 4.',
       pickups: ['Neck', 'Neck + Middle', 'Middle', 'Middle + Bridge', 'Bridge'],
       modes: [[160, 3, 1], [450, 3, -1], [1200, 2, 1]]
     },
     lespaul: {
       id: 'lespaul', name: 'Electric — Les Paul', short: 'Les Paul', cat: 'electric', icon: '🔥', scale: 628, lib: 'emily-di',
+      libs: ['emily-di', 'dl-idmt'],
       desc: 'Mahogany/maple solid body, two humbuckers: thick, long sustain, warm neck and biting bridge.',
       pickups: ['Neck', 'Both', 'Bridge'],
       modes: [[140, 3, 1], [380, 3, 1], [1000, 2, -1]]
     },
     hollow: {
-      id: 'hollow', name: 'Electric — Hollow Body', short: 'Hollow', cat: 'electric', hollow: true, icon: '🎷', scale: 628, lib: 'shiny-di',
+      id: 'hollow', name: 'Electric — Hollow Body', short: 'Hollow', cat: 'electric', hollow: true, icon: '🎷', scale: 628, lib: 'bng-green',
+      libs: ['bng-green', 'bng-black', 'shiny-full', 'shiny-di', 'shiny-mic', 'dl-idmt'],
       desc: 'Archtop jazz box (ES-175 style): flatwound strings, neck humbucker, airy body — the jazz guitar sound.',
       pickups: ['Neck', 'Both', 'Bridge'],
       modes: [[118, 10, 5], [235, 8, 4], [460, 6, -2], [900, 4, 2], [1800, 3, -2], [3200, 2, -4]]
     }
   };
   GL.TYPE_IDS = Object.keys(GL.TYPES);
+
+  /* ======================================================== LIBRARIES == *
+   * Every real-recording library a guitar can use ("sound engines" in the
+   * instrument Library). The FIRST id of T.libs is the best one: it is what
+   * "Built-in" plays and what a new track starts with.
+   *   name    shown in the menus AND stored in the settings (sampleLib)
+   *   kind    'di' = recorded from the pickups (goes through the amp + cab)
+   *           'mic' = recorded with a microphone (goes straight to the mix)
+   *   mb      download size of the pack · ram = memory once decoded (MB)
+   *   arts    recorded articulations besides normal notes (stac = staccato /
+   *           palm mute, hammer = hammer-on / legato, release = finger lift)
+   *   set     settings that suit this library (applied by its Library item)
+   *   user    a library YOU download (licence / login): it lives only in your
+   *           browser (IndexedDB), loaded once with "📂 Load library…"
+   * --------------------------------------------------------------------- */
+  GL.LIBS = {
+    'fsbs-full':   { name: 'FreePats Strat — long sustain', kind: 'di', mb: 4.1, ram: 121, license: 'CC0', credit: 'FreePats project (FSBS Electric Guitar Direct)',
+      note: 'Fender-style Strat, bridge pickup, recorded direct. Every note rings up to 9 s (the light version stops at 5 s).' },
+    'fsbs-di':     { name: 'FreePats Strat — light', kind: 'di', mb: 3, ram: 76, license: 'CC0', credit: 'FreePats project', note: 'Same guitar, notes cut at 5 s (less memory).' },
+    'strat-di':    { name: 'Strat — American Deluxe (darker)', kind: 'di', mb: 8, ram: 115, license: 'MIT', credit: 'Gestalt LUR / nyanshell.strat',
+      note: 'Older, darker recording (line input): "DI brightness restore" gives back the highs.', set: { sampleRestore: 0.8, samplePunch: 0.5 } },
+    'emily-di':    { name: 'Emily — Epiphone humbuckers', kind: 'di', mb: 6, ram: 101, license: 'CC0', credit: 'Karoryfer Samples (Emilyguitar)', arts: ['release'],
+      note: 'Les Paul-style humbucker guitar with flatwounds, recorded direct, with release noises.' },
+    'bng-green':   { name: 'Gretsch Anniversary (Black And Green)', kind: 'di', mb: 20.4, ram: 244, license: 'CC0', credit: 'Karoryfer Samples — Black And Green Guitars (recorded by Brian Wood)', arts: ['stac', 'hammer', 'release'],
+      note: 'Green Gretsch Anniversary hollow body: normal notes in 4 dynamics, recorded STACCATO (used for palm mute / short notes), recorded HAMMER-ONS (legato) and finger releases.' },
+    'bng-black':   { name: 'Höfner Club (Black And Green)', kind: 'di', mb: 12.2, ram: 152, license: 'CC0', credit: 'Karoryfer Samples — Black And Green Guitars (recorded by Brian Wood)', arts: ['stac', 'release'],
+      note: 'Black Höfner Club semi-hollow: normal notes, recorded staccato and releases. Warmer and woodier than the Gretsch.' },
+    'shiny-full':  { name: 'Archtop — Shinyguitar full (4 takes)', kind: 'di', mb: 7.9, ram: 157, license: 'CC0', credit: 'Karoryfer Samples (Shinyguitar)', arts: ['release'],
+      note: 'ES-175-style archtop, neck pickup: 4 different takes of every note (never the same twice), release and fret noises.' },
+    'shiny-di':    { name: 'Archtop — Shinyguitar light', kind: 'di', mb: 3, ram: 68, license: 'CC0', credit: 'Karoryfer Samples (Shinyguitar)', arts: ['release'], note: 'Same guitar, fewer takes (less memory).' },
+    'shiny-mic':   { name: 'Archtop unplugged — microphone (Shinyguitar)', kind: 'mic', mb: 10.9, ram: 155, license: 'CC0', credit: 'Karoryfer Samples (Shinyguitar)', arts: ['release'],
+      note: 'The archtop played acoustically and recorded with a microphone: an airy, woody jazz acoustic.' },
+    'nylon-mic':   { name: 'Yamaha Eterna nylon (quartertone, edited)', kind: 'mic', mb: 0.4, ram: 12, license: 'CC BY 3.0', credit: 'quartertone (Freesound pack 11573), edited by N. Brosowsky',
+      note: '29 notes, one dynamic. Download the FULL pack (5 dynamics, every fret) for the best nylon — see "Download · Quartertone".' },
+    'spanish-mic': { name: 'FreePats Spanish classical', kind: 'mic', mb: 1.3, ram: 23, license: 'CC0', credit: 'FreePats project (Spanish Classical Guitar)', note: 'A second classical guitar, chromatic, darker and rounder.' },
+    'fss-steel':   { name: 'Seagull steel-string (FreePats, 2 dynamics)', kind: 'mic', mb: 2.1, ram: 34, license: 'GPL-3.0+ with sample exception', credit: 'FreePats project, samples by Gary Campion (FlameStudios)',
+      note: 'Seagull steel-string acoustic, soft and hard layers, microphone.' },
+    'martin-mic':  { name: 'Martin HD-28 dreadnought', kind: 'mic', mb: 1, ram: 10, license: 'CC0', credit: 'Jeff Learman (Discord SFZ GM bank)', note: '15 looped notes: bright dreadnought, very light.' },
+    // ---- libraries you download yourself (login / licence): never published with the project
+    'dl-quartertone':   { name: 'Download · Quartertone Yamaha nylon (full)', kind: 'mic', user: true, license: 'CC BY 4.0', credit: 'quartertone (Freesound)',
+      url: 'https://freesound.org/people/quartertone/packs/11573/', how: 'Freesound (free account) → Download pack → unzip → 📂 Load library… → choose the folder.',
+      note: 'The complete Yamaha Eterna pack: every fret position, 5 dynamics, sustain loops, fret noises.' },
+    'dl-mdm-classical': { name: 'Download · MDM Classical (Pianobook)', kind: 'mic', user: true, license: 'Pianobook (personal use)', credit: 'MDM — Pianobook',
+      url: 'https://pianobook.co.uk/packs/mdm-classical-guitar-v1-01', how: 'Pianobook (free account) → download the SFZ version → unzip → 📂 Load library…', note: 'Classical / flamenco guitar in SFZ format.' },
+    'dl-mdm-acoustic':  { name: 'Download · MDM Acoustic (Pianobook)', kind: 'mic', user: true, license: 'Pianobook (personal use)', credit: 'MDM — Pianobook',
+      url: 'https://www.pianobook.co.uk/packs/mdm-acoustic-guitar-v10-f/', how: 'Pianobook (free account) → download → unzip → 📂 Load library…', note: 'Steel-string acoustic in SFZ format.' },
+    'dl-idmt':          { name: 'Download · IDMT techniques (Fraunhofer)', kind: 'di', user: true, license: 'CC BY-NC-ND 4.0 (local use only)', credit: 'Fraunhofer IDMT — IDMT-SMT-GUITAR',
+      url: 'https://zenodo.org/records/7544110', how: 'Zenodo → IDMT-SMT-GUITAR_V2.zip (1.3 GB) → unzip → 📂 Load library… → choose the dataset1 folder of ONE guitar.',
+      note: 'Research recordings of single notes WITH techniques: muted, dead notes, harmonics, vibrato, bends, slides. Non-commercial: stays in your browser only.' },
+    'mylib':            { name: 'My library (folder)', kind: 'auto', user: true, note: 'Any SFZ, Decent Sampler (.dspreset) or WAV folder you choose.' },
+    'myrec':            { name: 'My recordings', kind: 'auto', user: true, note: 'Your own guitar, recorded note by note with 🎙 Record my guitar.' }
+  };
+  GL.LIB_IDS = Object.keys(GL.LIBS);
+  // every guitar can also use your own folder and your own recordings
+  GL.TYPE_IDS.forEach(t => { const T = GL.TYPES[t]; T.libs = (T.libs || [T.lib]).concat(['mylib', 'myrec']); });
+  /** library id → its id in storage ('user:…' / 'rec:…' for your own, the pack id otherwise) */
+  GL.libKey = function (type, id) {
+    if (id === 'mylib') return 'user:' + type;                // one folder per guitar (as before)
+    if (id === 'myrec') return 'rec:' + type;
+    if (GL.LIBS[id] && GL.LIBS[id].user) return 'user:' + id;  // downloads: one per library
+    return id;
+  };
+  /** which library a guitar + settings play (null = string model only) */
+  GL.libOf = function (type, s) {
+    const T = GL.TYPES[type];
+    if (!T) return null;
+    const v = s.sampleLib;
+    if (v === 'My library (folder)') return 'mylib';
+    if (v === 'My recordings') return 'myrec';
+    if (v === 'Built-in (alternative)' && T.libAlt) return T.libAlt;
+    const id = GL.LIB_IDS.find(k => GL.LIBS[k].name === v);
+    return id && T.libs.includes(id) ? id : T.lib;
+  };
+  /** the name to store in the settings for a library id ('Built-in' for the best one) */
+  GL.libValue = (type, id) => (id === GL.TYPES[type].lib ? 'Built-in' : GL.LIBS[id] ? GL.LIBS[id].name : 'Built-in');
 
   /** Is a parameter shown / used for this guitar type? */
   GL.paramFor = function (p, type) {
@@ -182,16 +304,35 @@
   // Real amplifiers captured with Neural Amp Modeler (TONE3000, MIT) — nam/models/*.nam
   GL.NAM_MODELS = {
     'NAM · Fender Deluxe Reverb': 'deluxe-a2.nam', 'NAM · Roland JC-120': 'jc.nam', 'NAM · Vox AC10': 'ac10.nam',
-    'NAM · Marshall JCM800': 'jcm.nam', 'NAM · Dumble ODS': 'dumble.nam', 'NAM · EVH 5153 (high gain)': '5153.nam'
+    'NAM · Marshall JCM800': 'jcm.nam', 'NAM · Dumble ODS': 'dumble.nam', 'NAM · EVH 5153 (high gain)': '5153.nam',
+    // a capture YOU downloaded (TONE3000 …): stored in this browser, loaded with "📂 Load .nam…"
+    'NAM · My amp capture (.nam)': 'user:amp'
   };
   // the built-in amp that stands in for a capture while it loads (or when it cannot be loaded)
   GL.NAM_FALLBACK = {
     'NAM · Fender Deluxe Reverb': 'Clean (Twin)', 'NAM · Roland JC-120': 'Jazz (JC)', 'NAM · Vox AC10': 'Tweed (Bluesy)',
-    'NAM · Marshall JCM800': 'British Crunch', 'NAM · Dumble ODS': 'Tweed (Bluesy)', 'NAM · EVH 5153 (high gain)': 'Hi-Gain'
+    'NAM · Marshall JCM800': 'British Crunch', 'NAM · Dumble ODS': 'Tweed (Bluesy)', 'NAM · EVH 5153 (high gain)': 'Hi-Gain',
+    'NAM · My amp capture (.nam)': 'Clean (Twin)'
   };
   Object.keys(GL.NAM_MODELS).forEach(k => { GL.AMPS[k] = { nam: GL.NAM_MODELS[k], k: 0, kr: 0, k2: 0, k2r: 0, bias: 0, mid: 650, midQ: 0.7, hp: 30, bright: 0, level: 1 }; });
   // Real speaker cabinets / reverbs (impulse responses) — nam/irs/*.wav
-  GL.CAB_IRS = { 'IR · Celestion (real cab)': 'celestion.wav', 'IR · Eminence (real cab)': 'eminence.wav', 'IR · Mesa 4x12 (real cab)': 'mesa.wav' };
+  GL.CAB_IRS = { 'IR · Celestion (real cab)': 'celestion.wav', 'IR · Eminence (real cab)': 'eminence.wav', 'IR · Mesa 4x12 (real cab)': 'mesa.wav',
+    'IR · My cabinet (.wav)': 'user:cab' };        // a cabinet impulse response YOU loaded ("📂 Load IR…")
+  // drive pedals before the amp: Airwindows ports (airwindows.js) or a NAM capture of a real pedal
+  GL.PEDALS = {
+    'Off': null,
+    'Airwindows Drive (overdrive)': { aw: 'aw-drive', comp: g => -4 - 14 * g },
+    'Airwindows Density (fuzz)': { aw: 'aw-density', comp: g => -5 - 13 * g },
+    'NAM · My pedal capture (.nam)': { nam: 'user:pedal', comp: () => 0 }
+  };
+  // modulation (series, before delay + reverb) — 'Classic chorus' = the built-in two-voice chorus
+  GL.MODS = {
+    'Classic chorus': null,
+    'Airwindows Chorus': { aw: 'aw-chorus', map: 'chorus', makeup: 3 },
+    'Airwindows Ensemble': { aw: 'aw-ensemble', map: 'ensemble', makeup: 9 },
+    'Airwindows Flanger': { aw: 'aw-chorus', map: 'flanger', makeup: 2 },
+    'Airwindows Vibrato': { aw: 'aw-vibrato', map: 'vibrato', makeup: 0 }
+  };
   GL.REVERB_IRS = { 'Real plate (IR)': 'plate.wav', 'Real spring (IR)': 'spring.wav' };
   // hp/lp Hz, two resonances [f, Q, dB]
   GL.CABS = {
@@ -222,14 +363,15 @@
   GL.SECTIONS = [
     ['source', '🎙 Sound source (real recordings)'], ['attacklab', '🔬 Attack lab (isolate & remove)'], ['strings', '🧵 Strings'], ['pluck', '👆 Pluck / Attack'], ['eq', '🎚 Tone EQ (warm ↔ bright)'],
     ['real', '🧬 Realism / anti-synthetic'], ['body', '🪵 Body'], ['capture', '🎙 Acoustic capture'],
-    ['pickups', '🧲 Pickups & knobs'], ['amp', '🔊 Amp & cabinet'], ['fx', '🌫 Space & effects'], ['play', '🤘 Playing / Human feel']
+    ['pickups', '🧲 Pickups & knobs'], ['pedal', '🦶 Drive pedal (before the amp)'], ['amp', '🔊 Amp & cabinet'], ['fx', '🌫 Space & effects'], ['play', '🤘 Playing / Human feel']
   ];
 
   GL.PARAMS = [
     // ------------------------------------------------------------- source
     O('engine', 'source', 'Sound engine', ['Real samples', 'Layered (samples + model)', 'Physical model'], 'all',
       'Real samples = recordings of a real guitar (most realistic). Physical model = synthesized strings (fully adjustable). Layered = both together.'),
-    O('sampleLib', 'source', 'Sample library', ['Built-in', 'Built-in (alternative)', 'My library (folder)'], 'all', 'Built-in library of this guitar, an alternative recording (Strat: the older, darker one), or a sample library (SFZ / WAV folder) you loaded with "📂 Load library".'),
+    O('sampleLib', 'source', 'Sample library', ['Built-in', 'Built-in (alternative)'].concat(GL.LIB_IDS.filter(k => k !== 'mylib' && k !== 'myrec').map(k => GL.LIBS[k].name), ['My library (folder)', 'My recordings']), 'all',
+      '"Built-in" = the best recording of this guitar. The others: alternative guitars and recordings, the libraries you download (Quartertone, Pianobook, IDMT), a folder of yours (SFZ / Decent Sampler / WAV) or your own recorded guitar.'),
     S('sampleLevel', 'source', 'Samples level', -18, 12, 0.5, 'dB', 'all', ''),
     S('layerMix', 'source', 'Model layer level', 0, 1, 0.01, '', 'all', 'In "Layered" mode: how much of the physical model is added under the recordings.'),
     S('sampleVelCurve', 'source', 'Dynamics range', 0, 1, 0.01, '', 'all', 'How much softer the soft notes are.'),
@@ -330,6 +472,12 @@
     S('toneKnob', 'pickups', 'Tone knob', 0, 10, 0.1, '', 'electric', '10 = open; lower = darker, woman tone at 0–2.'),
     S('volumeKnob', 'pickups', 'Volume knob', 0, 10, 0.1, '', 'electric', 'Guitar volume: also cleans up the amp distortion.'),
     S('trebleBleed', 'pickups', 'Treble bleed', 0, 1, 1, '', 'electric', '1 = keeps the highs when the volume knob is lowered.'),
+    // -------------------------------------------------------------- pedal
+    O('pedalType', 'pedal', 'Drive pedal', Object.keys(GL.PEDALS), 'electric',
+      'A stomp box between the guitar and the amp. Airwindows = ports of the Airwindows Drive / Density plugins. "NAM · My pedal capture" = a neural capture of a REAL pedal you downloaded (TONE3000).'),
+    S('pedalGain', 'pedal', 'Pedal drive', 0, 1, 0.01, '', 'electric', 'Amount of drive / fuzz (not used by NAM captures: they are fixed at their knob settings).'),
+    S('pedalTone', 'pedal', 'Pedal tone', 0, 1, 0.01, '', 'electric', 'Left = darker, right = brighter.'),
+    S('pedalLevel', 'pedal', 'Pedal level', -18, 18, 0.5, 'dB', 'electric', 'Above 0 dB the pedal pushes the amp harder (more break-up), like a real boost.'),
     // ---------------------------------------------------------------- amp
     O('ampModel', 'amp', 'Amp model', Object.keys(GL.NAM_MODELS).concat(Object.keys(GL.AMPS).filter(k => !GL.AMPS[k].nam)), 'electric',
       '"NAM ·" = neural captures of REAL amplifiers (needs the local server). The others are simple built-in amp simulations.'),
@@ -343,16 +491,21 @@
     O('cab', 'amp', 'Cabinet', Object.keys(GL.CAB_IRS).concat(Object.keys(GL.CABS).filter(k => !GL.CABS[k].ir)), 'electric', '"IR ·" = impulse responses of real speaker cabinets.'),
     O('cabMic', 'amp', 'Cabinet mic', Object.keys(GL.CAB_MICS), 'electric', 'On-axis = bright, off-axis = warm, ribbon = smooth / dark.'),
     // ----------------------------------------------------------------- fx
-    O('reverbType', 'fx', 'Reverb type', ['Room', 'Studio', 'Hall', 'Plate', 'Spring', 'Real plate (IR)', 'Real spring (IR)'], 'all', '"Real" = impulse responses of real reverb units.'),
+    O('reverbType', 'fx', 'Reverb type', ['Room', 'Studio', 'Hall', 'Plate', 'Spring', 'Real plate (IR)', 'Real spring (IR)', 'Galactic (Airwindows)'], 'all', '"Real" = impulse responses of real reverb units. Galactic = the huge, modulated Airwindows reverb (ambient, pads).'),
     S('reverbSize', 'fx', 'Reverb time', 0.2, 5, 0.05, 's', 'all', ''),
     S('reverbMix', 'fx', 'Reverb mix', 0, 1, 0.01, '', 'all', ''),
     S('predelay', 'fx', 'Reverb pre-delay', 0, 80, 1, 'ms', 'all', ''),
+    O('chorusType', 'fx', 'Modulation type', Object.keys(GL.MODS), 'all', 'Classic = the built-in two-voice chorus. Airwindows Chorus / Ensemble (many voices) / Flanger / Vibrato = ports of the Airwindows plugins. Mix, rate and depth below drive all of them.'),
     S('chorusMix', 'fx', 'Chorus mix', 0, 1, 0.01, '', 'all', 'Also a 12-string / doubled feel at low depth.'),
     S('chorusRate', 'fx', 'Chorus rate', 0.1, 5, 0.01, 'Hz', 'all', ''),
     S('chorusDepth', 'fx', 'Chorus depth', 0, 1, 0.01, '', 'all', ''),
+    S('tremMix', 'fx', 'Tremolo depth', 0, 1, 0.01, '', 'all', 'Airwindows Tremolo: the volume pulses like an amp tremolo. 0 = off.'),
+    S('tremRate', 'fx', 'Tremolo rate', 0.5, 12, 0.05, 'Hz', 'all', ''),
+    O('delayType', 'fx', 'Delay type', ['Digital', 'Tape echo (Airwindows)'], 'all', 'Tape echo = Airwindows TapeDelay2: repeats get darker, softer and slightly wobbly, like a real tape machine.'),
     S('delayMix', 'fx', 'Delay mix', 0, 1, 0.01, '', 'all', ''),
     S('delayTime', 'fx', 'Delay time', 40, 1200, 1, 'ms', 'all', ''),
     S('delayFeedback', 'fx', 'Delay feedback', 0, 0.9, 0.01, '', 'all', ''),
+    S('delayWow', 'fx', 'Tape wow & flutter', 0, 1, 0.01, '', 'all', 'Only the tape echo: how much the tape speed wobbles.'),
     S('comp', 'fx', 'Compressor', 0, 1, 0.01, '', 'all', 'Studio compression (evens dynamics, adds sustain).'),
     S('lowCut', 'fx', 'Low cut', 20, 300, 1, 'Hz', 'all', ''),
     S('highCut', 'fx', 'High cut', 2000, 20000, 10, 'Hz', 'all', 'Real recorded acoustics have little above 9–12 kHz. Lower it if the attack sounds fizzy / digital.'),
@@ -386,6 +539,7 @@
     ampModel: 'Clean (Twin)', gain: 3, bass: 5, mid: 5, treble: 6, presence: 5, master: 6, cab: '2x12 Open', cabMic: 'On-axis',
     reverbType: 'Room', reverbSize: 1.2, reverbMix: 0.18, predelay: 12, chorusMix: 0, chorusRate: 0.8, chorusDepth: 0.4,
     delayMix: 0, delayTime: 380, delayFeedback: 0.3, comp: 0.3, lowCut: 60, highCut: 12000, output: 0,
+    pedalType: 'Off', pedalGain: 0.5, pedalTone: 0.5, pedalLevel: 0, chorusType: 'Classic chorus', tremMix: 0, tremRate: 5, delayType: 'Digital', delayWow: 0.3,
     strumSpeed: 12, humanTime: 8, humanVel: 0.35, palmMute: 0.7, releaseTime: 90, squeak: 0.3, squeakProb: 0.35,
     vibDepth: 22, vibRate: 5.2, vibDelay: 0.25, legatoLevel: 0.45,
     attackSolo: 'Everything', clickDecay: 0.9, clickReso: 0.78, knockTone: 650, knockDecay: 9, attackSoft: 0, attackDamp: 0, attackDampTime: 40, transient: 0,
@@ -473,6 +627,10 @@
       else { v = +v; if (!isFinite(v)) v = f[p.id]; v = Math.min(p.max, Math.max(p.min, v)); }
       out[p.id] = v;
     });
+    // a library of another guitar (e.g. the Gretsch on a nylon guitar) → this guitar's best one
+    const lib = GL.libOf(type, out);
+    if (out.sampleLib !== 'Built-in (alternative)' && GL.libValue(type, lib) !== out.sampleLib && !(lib === 'mylib' || lib === 'myrec')) out.sampleLib = 'Built-in';
+    if (out.sampleLib === 'Built-in (alternative)' && !GL.TYPES[type].libAlt) out.sampleLib = 'Built-in';
     return out;
   };
 

@@ -1,11 +1,45 @@
-/* Recorded violin and viola with dynamic layers and bow / pizzicato articulations. */
+/* Recorded violin, viola and cello with dynamic layers and bow / pizzicato articulations.
+ *
+ * STEADY LOUDNESS (2026-12-08): the recordings differ a lot from note to note (the held tones of
+ * the solo violin vary by 10 dB, its staccato samples by more than 25 dB) and the soft layer of the
+ * violin needs 0.7–2.3 s to reach its level (it fades in). Every recording is now measured once when
+ * it is decoded and played at the level its velocity asks for:
+ *   · each sample is scaled to the bank's own level of its articulation (the median of its loud layer);
+ *   · an arco note follows a gain curve that levels the slow start of the bow and the swells of the
+ *     recording, so a fast note is as present as a long one and a long note does not grow louder;
+ *   · when the soft layer fades in too slowly, arco notes use the loud layer at a lower level with a
+ *     gentle low-pass for soft velocities (a lighter, darker bow).
+ * The percussion, glockenspiel and organ banks keep their recorded balance (see CONFIG.exclude).
+ */
 (function (SDAW) {
   'use strict';
+
+  /* ================================================================ CONFIG == */
+  const CONFIG = {
+    frame: .01,                                   // seconds per loudness measurement
+    exclude: ['timpani', 'orch-percussion', 'glockenspiel', 'organ'],   // played as recorded
+    artGain: { arco: 1, short: 1.25, pizz: 1 },   // on top of each articulation's own level: short notes +2 dB (a 0.1 s note sounds softer than a held one)
+    shortWindow: .12,                             // a short / pizzicato sample is measured over its first 0.12 s (what a fast note lets you hear)
+    speakAt: .25,                                 // a short sample speaks where its tone reaches 25 % of its peak (−12 dB)…
+    preRoll: .015,                                // …and starts 15 ms before that (the attack stays natural)
+    shortToArco: true,                            // short notes sit at the level of the held notes (a fast run is as present as the long notes)
+    softLayerDb: -2,                              // a soft-layer sample sits a little below the loud one at the same velocity
+    levelExp: .85,                                // how much the swells are flattened (1 = completely, 0 = not at all)
+    boostMax: 4,                                  // most the slow start of a bow is raised (×4 = +12 dB)
+    cutMin: .5,                                   // most a swell is lowered (×0.5 = −6 dB)
+    attackFrames: 1,                              // smoothing of the measurement in the first 0.25 s (±1 frame = 30 ms)
+    sustainFrames: 6,                             // smoothing after it (±6 frames = 130 ms: the vibrato keeps its life)
+    step: [.02, .06],                             // gain points every 20 ms at the start of a note, every 60 ms after 0.3 s
+    slowAttack: .4,                               // a soft arco layer that needs more than 0.4 s to speak is not used
+    soft: { below: 100, hz: 3000, oct: 3 },       // loud layer at a soft velocity: low-pass at hz × 2^(oct × vel / 127)
+    violinBoostDb: 6.5                            // the solo violin bank sits this much above its recordings (it leads)
+  };
 
   const base = new URL('../assets/bowed-strings/', document.currentScript.src);
   const packs = new Map(), loads = new Map();
   const decoded = new WeakMap(), iterations = new Map();
   const B = SDAW.bowed = {};
+  B.CONFIG = CONFIG;
 
   B.register = (id, rows) => packs.set(id, rows);
 
@@ -75,6 +109,97 @@
     return 0;
   }
 
+  /* ------------------------------------------------------------ LOUDNESS -- */
+  /** RMS of every frame of a recording (all channels together) */
+  function envelope(buffer) {
+    const n = Math.max(1, Math.round(buffer.sampleRate * CONFIG.frame)), frames = Math.floor(buffer.length / n);
+    const env = new Float32Array(Math.max(1, frames)), chans = buffer.numberOfChannels;
+    for (let c = 0; c < chans; c++) {
+      const d = buffer.getChannelData(c);
+      for (let f = 0; f < frames; f++) { let e = 0; for (let i = f * n, end = i + n; i < end; i += 2) e += d[i] * d[i]; env[f] += e; }
+    }
+    const div = chans * Math.ceil(n / 2);
+    for (let f = 0; f < env.length; f++) env[f] = Math.sqrt(env[f] / div);
+    return env;
+  }
+  /** the RMS of the frames around i (±w) */
+  function around(env, i, w) {
+    i = Math.max(0, Math.min(env.length - 1, Math.round(i)));
+    let e = 0, k = 0;
+    for (let j = Math.max(0, i - w); j <= Math.min(env.length - 1, i + w); j++) { e += env[j] * env[j]; k++; }
+    return Math.sqrt(e / Math.max(1, k));
+  }
+  const median = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
+  /**
+   * Measure every sample of a bank: its steady level (ref), how fast it speaks (t80) and the scale
+   * (norm) that brings it to the bank's level. Banks in CONFIG.exclude are left as recorded.
+   */
+  function measure(id, samples) {
+    const F = CONFIG.frame;
+    samples.forEach(s => {
+      s.env = envelope(s.buffer);
+      const on = Math.floor(s.offset / F);
+      if (s.art === 'arco') {
+        // the held tone: the loop region (the steady body of the note) or 0.5–6 s after the start
+        const a = s.loop ? Math.floor(s.loop[0] / F) : on + 50, b = s.loop ? Math.ceil(s.loop[1] / F) : Math.min(s.env.length, on + 600);
+        const vals = []; for (let i = a; i < b; i++) vals.push(around(s.env, i, CONFIG.sustainFrames));
+        s.ref = median(vals) || around(s.env, on + 20, 3);
+        let k = on; while (k < s.env.length && around(s.env, k, CONFIG.attackFrames) < s.ref * .8) k++;
+        s.t80 = (k - on) * F;
+      } else {
+        // a short note / pizzicato speaks where its tone reaches a quarter of its peak (a flute staccato starts with
+        // 80–150 ms of breath): a fast note starts there, on time, and is measured over its first 0.12 s
+        let mx = 0; for (let i = on; i < s.env.length; i++) mx = Math.max(mx, s.env[i]);
+        let k = on; while (k < s.env.length - 1 && s.env[k] < mx * CONFIG.speakAt) k++;
+        s.speak = Math.max(s.offset, k * F - CONFIG.preRoll);
+        const a = Math.floor(s.speak / F), n = Math.max(1, Math.round(CONFIG.shortWindow / F));
+        let e = 0; for (let i = a; i < Math.min(s.env.length, a + n); i++) e += s.env[i] * s.env[i];
+        s.ref = Math.sqrt(e / n);
+      }
+    });
+    if (CONFIG.exclude.includes(id)) { samples.forEach(s => { s.norm = 1; s.level = false; }); return { target: 0, slowSoft: false }; }
+    // the level of each articulation = the median of its loud layer (the bank's own balance between arco, short and pizz)
+    const levels = {};
+    [...new Set(samples.map(s => s.art))].forEach(a => {
+      const all = samples.filter(s => s.art === a), loud = all.filter(s => s.layer === 1);
+      levels[a] = { ref: median((loud.length ? loud : all).map(s => s.ref)), both: loud.length > 0 && loud.length < all.length };
+    });
+    const arcoLoud = samples.filter(s => s.art === 'arco' && s.layer === 1), soft = samples.filter(s => s.art === 'arco' && s.layer === 0);
+    const slowSoft = !!(soft.length && arcoLoud.length && median(soft.map(s => s.t80)) > CONFIG.slowAttack);
+    samples.forEach(s => {
+      const L = levels[s.art];
+      const base = s.art === 'short' && CONFIG.shortToArco && levels.arco ? levels.arco.ref : L.ref;
+      const want = base * (CONFIG.artGain[s.art] || 1) * (s.layer === 0 && L.both ? 10 ** (CONFIG.softLayerDb / 20) : 1);
+      s.norm = s.ref > 0 && L.ref > 0 ? Math.max(.05, Math.min(20, want / s.ref)) : 1;
+      s.level = s.art === 'arco';
+    });
+    return { target: levels.arco ? levels.arco.ref : 0, slowSoft };
+  }
+  /**
+   * The gain curve of an arco note: a factor every few ms that brings the recording to its steady
+   * level (the slow start of the bow is raised, the swells are lowered). Times are seconds after the
+   * note starts; the buffer time follows the playback rate and the loop.
+   */
+  function levelCurve(s, offset, rate, from, to, loop) {
+    const F = CONFIG.frame, out = [];
+    const bufAt = dt => {
+      let b = offset + dt * rate;
+      if (loop && b > loop[1]) b = loop[0] + (b - loop[0]) % Math.max(.01, loop[1] - loop[0]);
+      return b;
+    };
+    const factor = dt => {
+      const e = around(s.env, bufAt(dt) / F, dt < .25 ? CONFIG.attackFrames : CONFIG.sustainFrames);
+      const f = e > 1e-7 ? Math.pow(s.ref / e, CONFIG.levelExp) : CONFIG.boostMax;
+      return Math.max(CONFIG.cutMin, Math.min(CONFIG.boostMax, f));
+    };
+    out.push([from, factor(from)]);
+    for (let dt = from; dt < to - 1e-4;) {
+      dt = Math.min(to, dt + (dt < .3 ? CONFIG.step[0] : CONFIG.step[1]));
+      out.push([dt, factor(dt)]);
+    }
+    return out;
+  }
+
   function bank(context, id) {
     if (!decoded.has(context)) decoded.set(context, new Map());
     const cache = decoded.get(context);
@@ -92,13 +217,20 @@
           }));
           result.push(...group);
         }
+        Object.assign(entry, measure(id, result));     // steady loudness (see CONFIG)
         entry.samples = result;
       }).catch(error => { cache.delete(id); throw error; });
     }
     return cache.get(id);
   }
 
-  const instrument = track => ['violin-section', 'viola', 'solo-viola'].includes(track.params?.bowed) ? track.params.bowed : 'violin';
+  // every recorded bank of assets/bowed-strings (strings, woodwinds, brass, timpani, orchestral percussion)
+  const BANKS = ['violin', 'violin-section', 'viola', 'solo-viola', 'cello', 'contrabass', 'flute', 'oboe', 'clarinet', 'bassoon',
+    'horn', 'trumpet', 'trombone', 'tuba', 'timpani', 'orch-percussion', 'organ', 'glockenspiel'];
+  // loudness match of the banks (1 = as recorded)
+  const LEVEL = { 'solo-viola': .8, viola: .94, cello: 1, 'violin-section': 1.06, contrabass: 1.05, flute: .9, oboe: .85, clarinet: .9, bassoon: .95,
+    horn: .95, trumpet: .8, trombone: .88, tuba: .95, timpani: 1.1, 'orch-percussion': 1, organ: .55, glockenspiel: .7 };
+  const instrument = track => BANKS.includes(track.params?.bowed) ? track.params.bowed : 'violin';
   B.whenReady = (track, context) => {
     if (track.engine !== 'bowed') return null;
     const entry = bank(context, instrument(track));
@@ -113,9 +245,14 @@
     const legatoIn = slur === 'continue' || slur === 'stop';
     const legatoOut = slur === 'continue' || slur === 'start';
     const art = tech.pizz ? 'pizz' : tech.stacc || (!tech.arco && !opts.heldBow && duration < .16) ? 'short' : 'arco';
-    const layer = Number(velocity >= 87);
+    let layer = Number(velocity >= 87);
     let cost = Infinity, choices = [];
-    const recordedArt = id === 'solo-viola' && art === 'short' ? 'arco' : art;
+    let recordedArt = id === 'solo-viola' && art === 'short' ? 'arco' : art;
+    // a bank without this articulation (woodwinds have no pizzicato, percussion only one-shots) uses the closest one
+    if (!entry.samples.some(s => s.art === recordedArt)) recordedArt = ['arco', 'short', 'pizz'].find(a => entry.samples.some(s => s.art === a)) || recordedArt;
+    // the soft arco layer fades in too slowly (solo violin: 0.7–2.3 s): the loud layer, played softer and darker
+    const lighter = recordedArt === 'arco' && layer === 0 && entry.slowSoft;
+    if (lighter) layer = 1;
     for (const sample of entry.samples) {
       if (sample.art !== recordedArt) continue;
       const score = Math.abs(pitch - sample.root) * 2 + Number(sample.layer !== layer);
@@ -129,28 +266,43 @@
     iterations.set(key, (next + 1) % choices.length);
 
     const src = context.createBufferSource(), gain = context.createGain();
+    // a soft velocity on the loud layer: a gentle low-pass (a lighter bow sounds darker)
+    let tone = null;
+    if ((lighter || (recordedArt === 'arco' && entry.slowSoft)) && velocity < CONFIG.soft.below) {
+      tone = context.createBiquadFilter();
+      tone.type = 'lowpass'; tone.Q.value = .5;
+      tone.frequency.value = Math.min(20000, CONFIG.soft.hz * 2 ** (CONFIG.soft.oct * velocity / 127));
+    }
     src.buffer = sample.buffer;
     const rate = Math.pow(2, (pitch - sample.root) / 12);
     src.playbackRate.value = rate;
     const release = legatoOut ? .026 : art === 'arco' ? .16 : .11;
     const skipAttack = legatoIn ? Math.min(.072, sample.buffer.duration / 8) : 0;
-    const offset = opts.heldBow && sample.loop ? sample.loop[0] : sample.offset + skipAttack;
+    const offset = opts.heldBow && sample.loop ? sample.loop[0] : (sample.speak ?? sample.offset) + skipAttack;
     if (sample.loop && (opts.heldBow || offset + (duration + release) * rate > sample.loop[1])) {
       src.loop = true;
       [src.loopStart, src.loopEnd] = sample.loop;
     }
-    // Bring the quieter solo violin recordings up to the ensemble, with extra room for the lead.
-    const violinBoostDb = 4 + 3 * Math.max(0, Math.min(1, (velocity - 65) / 25));
-    const level = id === 'solo-viola' ? .8 : id === 'viola' ? .94 : id === 'violin-section' ? 1.06 : .85 * 10 ** (violinBoostDb / 20);
-    const peak = (.16 + .84 * (velocity / 127) ** 1.45) * level;
+    // Bring the quieter solo violin recordings up to the ensemble, with room for the lead (the same for every velocity:
+    // a boost that grew with the velocity made the loud notes jump out).
+    const level = LEVEL[id] ?? .85 * 10 ** (CONFIG.violinBoostDb / 20);
+    // the velocity alone decides the loudness: every sample is first brought to the bank's level (norm)
+    const peak = (.16 + .84 * (velocity / 127) ** 1.45) * level * (sample.norm || 1);
     const attack = Math.min(duration * .25, legatoIn ? .016 : art === 'arco' ? .022 : .003);
     gain.gain.setValueAtTime(.0001, time);
-    gain.gain.linearRampToValueAtTime(peak, time + attack);
-    gain.gain.setValueAtTime(peak, time + duration);
+    let endValue = peak;
+    if (sample.level && sample.env && duration > attack + .005) {
+      // arco: follow the recording so its level stays steady (the bow's slow start raised, its swells lowered)
+      const curve = levelCurve(sample, offset, rate, attack, duration, src.loop ? sample.loop : null);
+      gain.gain.linearRampToValueAtTime(Math.max(.0001, peak * curve[0][1]), time + attack);
+      for (let i = 1; i < curve.length; i++) gain.gain.linearRampToValueAtTime(Math.max(.0001, peak * curve[i][1]), time + curve[i][0]);
+      endValue = Math.max(.0001, peak * curve[curve.length - 1][1]);
+    } else gain.gain.linearRampToValueAtTime(peak, time + attack);
+    gain.gain.setValueAtTime(endValue, time + duration);
     if (legatoOut) gain.gain.linearRampToValueAtTime(.0001, time + duration + release);
     else gain.gain.exponentialRampToValueAtTime(.0001, time + duration + release);
-    src.connect(gain).connect(input);
-    src.onended = () => { src.disconnect(); gain.disconnect(); };
+    if (tone) src.connect(tone).connect(gain).connect(input); else src.connect(gain).connect(input);
+    src.onended = () => { src.disconnect(); gain.disconnect(); if (tone) tone.disconnect(); };
     src.start(time, offset);
     src.stop(time + duration + release + .02);
     keep(src, time + duration + release + .02);

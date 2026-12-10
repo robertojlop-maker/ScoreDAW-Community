@@ -11,10 +11,18 @@
  *                     colour (warm ↔ bright), brightness, attack, sustain, level
  *    🧲 Pickups       electric: selector, pickup type, volume + tone knobs
  *    🎙 Microphone    acoustic: mic position + distance, piezo blend, body
- *    🔊 Amp & Cabinet electric: 3D amplifier with every knob, real amp captures
- *                     (NAM), cabinet + microphone (drag the background to turn it)
+ *    🔊 Amp & Cabinet electric: drive pedal (Airwindows / your NAM pedal capture),
+ *                     3D amplifier with every knob, real amp captures (NAM, also
+ *                     your own .nam), cabinet + microphone or your own IR .wav
+ *                     (drag the background to turn it)
  *    🎚 Tone EQ       6 bands + warm/bright tilt, mud / harshness cuts, curve
- *    🌫 Effects       compressor, chorus, delay, reverb, saturation, width
+ *    🌫 Effects       compressor, modulation (classic / Airwindows chorus, ensemble,
+ *                     flanger, vibrato), tremolo, delay (digital / tape echo),
+ *                     reverb (incl. Airwindows Galactic), saturation, width
+ *
+ *  SOUND SOURCE (Guitar tab): which recording plays — the best one (★), other
+ *  guitars / recordings, the libraries you download (Quartertone, Pianobook,
+ *  IDMT), a folder of yours, or YOUR guitar recorded with "🎙 Record my guitar…".
  *    🤘 Playing       strum speed, human feel, palm mute, vibrato, legato
  *    ⚙ Advanced       every Guitar Lab setting of this guitar
  *
@@ -62,7 +70,7 @@
     const m = mode(s);
     if (p.sec === 'source') return id === 'engine' || m !== 'model';
     if (m !== 'samples') return true;
-    return ON_SAMPLES.has(id) || p.sec === 'amp' || p.sec === 'eq' || p.sec === 'fx';
+    return ON_SAMPLES.has(id) || p.sec === 'amp' || p.sec === 'pedal' || p.sec === 'eq' || p.sec === 'fx';
   }
 
   /* ========================================================== FORMATS == */
@@ -149,7 +157,7 @@
     return el('label', { class: 'rk-sel' + (off ? ' off' : ''), 'data-help': (o.label || p.label) + (p.tip ? ' — ' + p.tip : '') }, [
       el('span', {}, o.label || p.label),
       el('select', { onchange: e => { setOnce(id, e.target.value, o.label || p.label); if (o.after) o.after(e.target.value); } },
-        opts.map(x => el('option', { value: x, selected: x === v ? true : null }, x)))
+        opts.map(x => el('option', { value: x, selected: x === v ? true : null }, (o.labels && o.labels[x]) || x)))
     ]);
   }
   /** segmented buttons for an options setting */
@@ -353,14 +361,27 @@
   /* ======================================================= TAB: GUITAR == */
   function tabGuitar(body, t, T) {
     const s = S(), m = mode(s);
-    const libOpts = ['Built-in'].concat(T.libAlt ? ['Built-in (alternative)'] : []).concat(['My library (folder)']);
+    // every recording this guitar can play: the best one first (★), your own last
+    const libIds = T.libs.filter(id => GL.LIBS[id]), libOpts = [], libLabels = {};
+    libIds.forEach(id => {
+      const L = GL.LIBS[id], v = GL.libValue(model(), id);
+      libOpts.push(v);
+      libLabels[v] = (id === T.lib ? '★ ' + L.name + ' (best)' : L.name) + (L.mb ? ' · ' + L.mb + ' MB' : '');
+    });
+    if (s.sampleLib === 'Built-in (alternative)') { libOpts.push(s.sampleLib); libLabels[s.sampleLib] = GL.LIBS[T.libAlt] ? GL.LIBS[T.libAlt].name : s.sampleLib; }
+    const curId = GL.libOf(model(), s), L = GL.LIBS[curId] || {};
+    const info = [L.note || '', L.license ? 'Licence: ' + L.license : '', L.ram ? '≈' + L.ram + ' MB of memory while used' : '',
+      L.arts ? 'Recorded techniques: ' + L.arts.map(a => ({ stac: 'staccato / palm mute', hammer: 'hammer-ons', release: 'finger releases', harm: 'harmonics', dead: 'dead notes' })[a] || a).join(', ') : ''].filter(Boolean).join(' · ');
     body.append(
       el('div', { class: 'rig-col rig-art' }, [guitarArt(t, 'full'), el('div', { class: 'rig-desc' }, [el('b', {}, T.name), el('p', {}, T.desc)])]),
       el('div', { class: 'rig-col rig-cards' }, [
         card('SOUND SOURCE', '#22e0ff', [
           segs('engine', PARAM.engine.options, { labels: { 'Real samples': '🎙 Real recordings', 'Layered (samples + model)': '🎙+🧵 Layered', 'Physical model': '🧵 String model' } }),
-          el('div', { class: 'rig-row' }, [choice('sampleLib', { options: libOpts, label: 'Recordings' }),
-            el('button', { class: 'btn small', 'data-help': 'Use a folder with an SFZ sample library (or WAV files named by note) as "My library" of this guitar', onclick: loadUserLibrary }, '📂 Load library…')]),
+          el('div', { class: 'rig-row' }, [choice('sampleLib', { options: libOpts, labels: libLabels, label: 'Recordings' }),
+            el('button', { class: 'btn small', 'data-help': 'Load the folder of the library selected above (a download: Quartertone, Pianobook, IDMT) — or any SFZ / Decent Sampler / WAV folder as "My library". It stays in this browser only.', onclick: loadUserLibrary }, '📂 Load library…'),
+            el('button', { class: 'btn small', 'data-help': 'Record YOUR guitar note by note (microphone or instrument input) and play it as "My recordings"', onclick: () => openRecorder() }, '🎙 Record my guitar…')]),
+          el('div', { class: 'rig-hint rig-libinfo' }, [info,
+            L.user && L.url ? el('div', {}, ['⬇ ', el('a', { href: L.url, target: '_blank', rel: 'noopener' }, L.url), ' — ', L.how || '']) : null]),
           el('div', { class: 'rig-hint' }, m === 'samples' ? 'Real recordings of a real guitar: the most realistic. Settings marked "model" act on the string model only.' : m === 'layered' ? 'Recordings + the string model on top (its level and range: "Model layer").' : 'Synthesized strings: every setting of the Strings / Pluck / Body sections acts.')
         ], 'wide'),
         card('COLOUR & BRIGHTNESS', '#ffd23f', [knob('tilt', { cls: 'big', label: 'Warm ↔ Bright', color: '#ffd23f' }), knob('eqAir', { label: 'Air', color: '#ffd23f' }), knob('eqPres', { label: 'Presence', color: '#ffd23f' }), knob('thickness', { label: 'Thickness', color: '#ffd23f' }), knob('sampleTone', { label: 'Recordings tone', color: '#ffd23f' }), knob('brightness', { label: 'String brightness', color: '#ffd23f' })]),
@@ -369,18 +390,242 @@
       ])
     );
   }
+  /** "📂 Load library…": the folder goes to the library selected in the menu when it is one you
+   *  download (Quartertone, Pianobook, IDMT), else to "My library (folder)" of this guitar */
+  const LIB_CFG = { maxMB: 1500, warnMB: 400 };
   function loadUserLibrary() {
+    const cur = GL.libOf(model(), S());
+    if (cur === 'myrec') return openRecorder();
+    const slot = GL.LIBS[cur] && GL.LIBS[cur].user ? cur : 'mylib';
     const inp = el('input', { type: 'file' }); inp.setAttribute('webkitdirectory', ''); inp.multiple = true;
     inp.onchange = async () => {
-      const files = Array.from(inp.files || []).filter(f => /\.(sfz|wav|flac|ogg|mp3)$/i.test(f.name));
-      if (!files.length) return SDAW.toast('⚠ No .sfz / audio files in that folder');
-      SDAW.toast('Reading ' + files.length + ' files…');
+      const files = Array.from(inp.files || []).filter(f => /\.(sfz|dspreset|xml|wav|flac|ogg|mp3)$/i.test(f.name));
+      if (!files.length) return SDAW.toast('⚠ No .sfz / .dspreset / audio files in that folder');
+      const mb = files.reduce((a, f) => a + f.size, 0) / 1e6;
+      if (mb > LIB_CFG.maxMB) return SDAW.toast('⚠ ' + Math.round(mb) + ' MB is too much for the browser — choose a sub-folder (IDMT: the folder of ONE guitar)');
+      if (mb > LIB_CFG.warnMB) SDAW.toast('Big library (' + Math.round(mb) + ' MB): storing it can take a minute…');
+      else SDAW.toast('Reading ' + files.length + ' files…');
       try {
-        await RG().storeUserLibrary(model(), files);
-        setMany({ sampleLib: 'My library (folder)', engine: S().engine === 'Physical model' ? 'Real samples' : S().engine }, 'my library');
+        await RG().storeUserLibrary(model(), files, slot);
+        setMany({ sampleLib: GL.libValue(model(), slot), engine: S().engine === 'Physical model' ? 'Real samples' : S().engine }, 'load library');
+        SDAW.toast('✓ ' + GL.LIBS[slot].name.replace(/^Download · /, '') + ' stored in this browser (' + Math.round(mb) + ' MB)');
       } catch (e) { SDAW.toast('⚠ Could not store the library: ' + e.message); }
     };
     inp.click();
+  }
+
+  /** "📂 Load .nam / IR…": one of your files (amp capture, pedal capture, cabinet IR) */
+  function loadUserFile(key, accept, setting, value) {
+    const inp = el('input', { type: 'file', accept });
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      if (f.size > 40e6) return SDAW.toast('⚠ That file is too big for a ' + (key === 'cab' ? 'cabinet IR' : 'capture'));
+      try {
+        if (accept === '.nam') JSON.parse(await f.text());                         // a .nam file is JSON
+        await GL.saveUserFile(key, f);
+        setOnce(setting, value, 'load ' + key);
+        RG().refreshUserFiles();
+        SDAW.toast('✓ ' + f.name + ' loaded (kept in this browser)');
+        render();
+      } catch (e) { SDAW.toast('⚠ Not a valid ' + (accept === '.nam' ? 'NAM capture (.nam)' : 'impulse response (.wav)') + ': ' + e.message); }
+    };
+    inp.click();
+  }
+  const userName = key => GL.userNames[key] ? '“' + GL.userNames[key] + '”' : 'no file loaded yet';
+  function userNames() {
+    if (P.namesAsked) return; P.namesAsked = true;
+    Promise.all(['amp', 'pedal', 'cab'].map(k => GL.userFileName(k))).then(() => render()).catch(() => {});
+  }
+
+  /* ======================================================= 🎙 RECORDER ==
+   * "Record my guitar": YOUR guitar, note by note, becomes "My recordings".
+   *   1. choose the input (instrument input of your audio interface for an
+   *      electric guitar, a microphone ~20 cm from the 12th fret for an acoustic)
+   *   2. click a cell (string × fret) — or let "Auto" walk through them — and
+   *      play that note; the recorder waits for the attack, keeps the note until
+   *      it has faded (or REC.maxSec), checks its pitch and moves on
+   *   3. "💾 Save" stores the notes in this browser and selects them
+   * --------------------------------------------------------------------- */
+  const REC = {
+    frets: { quick: [0, 3, 6, 9, 12, 15], fine: [0, 2, 4, 6, 8, 10, 12, 14, 16] },
+    preRoll: 0.012,          // s kept before the detected attack
+    threshold: 0.02,         // attack: peak above this AND 12 dB above the noise floor
+    endDb: -46,              // the note ends this far below its peak …
+    minSec: 0.7, maxSec: 7,  // … but lasts at least / at most this long
+    fadeSec: 0.03            // fade-out at the cut
+  };
+  function openRecorder() {
+    if (document.querySelector('.grec')) return;
+    const m = model(), T = TYPE(), open = (GL.CONFIG.tunings[S().tuning] || GL.CONFIG.tunings.Standard);
+    const st = { detail: 'quick', layers: 'one', vel: 'hard', auto: true, sel: null, takes: new Map(), armed: false, rec: null, noise: 0.002, level: 0, dev: null, deviceId: '', devices: [] };
+    const key = (s, f, v) => s + '|' + f + '|' + v;
+    const cells = () => { const out = []; for (let s = 0; s < 6; s++) REC.frets[st.detail].forEach(f => (st.layers === 'two' ? ['soft', 'hard'] : ['hard']).forEach(v => out.push({ s, f, v }))); return out; };
+    const nextFree = () => cells().find(c => !st.takes.has(key(c.s, c.f, c.v))) || null;
+    const SN = ['E (6th)', 'A (5th)', 'D (4th)', 'G (3rd)', 'B (2nd)', 'e (1st)'];
+    const box = el('div', { class: 'grec-box' }), ov = el('div', { class: 'grec' }, [box]);
+    document.body.appendChild(ov);
+    // existing recordings of this guitar: continue that session
+    RG().loadRecordings(m).then(list => { list.forEach(t => { const f = t.midi - open[t.str]; st.takes.set(key(t.str, f, t.vel), Object.assign(t, { cents: 0 })); }); draw(); }).catch(() => {});
+
+    /* ---------- audio input */
+    async function startInput() {
+      stopInput();
+      SDAW.audio.init();
+      const c = SDAW.audio.ctx; if (c.state === 'suspended') await c.resume().catch(() => {});
+      const cons = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+      if (st.deviceId) cons.deviceId = { exact: st.deviceId };
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: cons }); }
+      catch (e) { st.err = 'No input: ' + (e.message || e.name) + ' — allow the microphone for this page'; draw(); return; }
+      st.err = '';
+      try { st.devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch (e) { st.devices = []; }
+      const src = c.createMediaStreamSource(stream), sink = c.createGain(); sink.gain.value = 0; sink.connect(c.destination);
+      const d = st.dev = { stream, src, sink, sr: c.sampleRate, ring: new Float32Array(Math.round(c.sampleRate * REC.preRoll) + 8192), ringN: 0 };
+      const RS = SDAW.recStudio;
+      if (RS && RS.workletReady && await RS.workletReady(c)) {
+        d.node = RS.captureNode(c); src.connect(d.node); d.node.connect(sink);
+        d.node.port.onmessage = e => { if (e.data && e.data.L) onBlock(e.data.L); };
+        d.node.port.postMessage({ on: true });
+      } else {
+        d.node = c.createScriptProcessor(2048, 1, 1); src.connect(d.node); d.node.connect(sink);
+        d.node.onaudioprocess = e => onBlock(new Float32Array(e.inputBuffer.getChannelData(0)));
+      }
+      draw();
+    }
+    function stopInput() {
+      const d = st.dev; if (!d) return; st.dev = null;
+      try { if (d.node.port) d.node.port.postMessage({ on: false }); d.src.disconnect(); d.node.disconnect(); d.sink.disconnect(); } catch (e) { /* */ }
+      d.stream.getTracks().forEach(t => t.stop());
+    }
+    /* ---------- one block of input: meter, attack detection, recording */
+    function onBlock(x) {
+      const d = st.dev; if (!d) return;
+      let pk = 0, sq = 0; for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > pk) pk = a; sq += x[i] * x[i]; }
+      const rms = Math.sqrt(sq / x.length);
+      st.level = pk;
+      if (!st.rec) {
+        if (rms < st.noise * 2 || st.noise === 0.002) st.noise = st.noise * 0.9 + rms * 0.1;              // noise floor (quiet blocks)
+        if (st.armed && st.sel && pk > REC.threshold && pk > st.noise * 4) {
+          // attack in this block: start with the pre-roll kept from the previous blocks
+          let at = 0; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > Math.max(REC.threshold * 0.5, st.noise * 3)) { at = i; break; }
+          const pre = Math.round(REC.preRoll * d.sr), keep = new Float32Array(pre);
+          const avail = d.ringN + at; const from = Math.max(0, avail - pre);
+          const joined = new Float32Array(d.ringN + x.length); joined.set(d.ring.subarray(0, d.ringN)); joined.set(x, d.ringN);
+          keep.set(joined.subarray(from, avail), pre - (avail - from));
+          st.rec = { chunks: [keep, x.slice(at)], n: pre + x.length - at, peak: pk, quiet: 0 };
+          drawStatus();
+        }
+        // keep the last few ms for the pre-roll
+        const r = d.ring; if (x.length >= r.length) { r.set(x.subarray(x.length - r.length)); d.ringN = r.length; }
+        else { const keepN = Math.min(d.ringN, r.length - x.length); r.copyWithin(0, d.ringN - keepN, d.ringN); r.set(x, keepN); d.ringN = keepN + x.length; }
+        drawMeter(); return;
+      }
+      const R = st.rec;
+      R.chunks.push(x.slice()); R.n += x.length; R.peak = Math.max(R.peak, pk);
+      const sec = R.n / d.sr, endLvl = R.peak * Math.pow(10, REC.endDb / 20);
+      if (sec > REC.minSec && (rms < Math.max(endLvl, st.noise * 1.5) || sec > REC.maxSec)) finishTake();
+      drawMeter();
+    }
+    function finishTake() {
+      const d = st.dev, R = st.rec; st.rec = null;
+      const all = new Float32Array(R.n); let p = 0; R.chunks.forEach(c => { all.set(c, p); p += c.length; });
+      const fl = Math.round(REC.fadeSec * d.sr); for (let i = 0; i < fl; i++) all[all.length - 1 - i] *= i / fl;
+      const buf = new AudioBuffer({ length: all.length, numberOfChannels: 1, sampleRate: d.sr }); buf.getChannelData(0).set(all);
+      const c = st.sel, midi = open[c.s] + c.f;
+      const f0 = pitchOf(all, d.sr), cents = f0 ? Math.round(1200 * Math.log2(f0 / (440 * Math.pow(2, (midi - 69) / 12)))) : null;
+      // an octave error of the detector is not a tuning error
+      const c2 = cents === null ? null : ((cents % 1200) + 1800) % 1200 - 600;
+      st.takes.set(key(c.s, c.f, c.v), { str: c.s, midi, vel: c.v, buffer: buf, cents: c2 });
+      if (c2 !== null && Math.abs(c2) > 40) SDAW.toast('⚠ ' + SN[c.s] + ' fret ' + c.f + ' is ' + (c2 > 0 ? '+' : '') + c2 + ' cents off — tune the guitar and record it again (click the cell)');
+      if (st.auto) st.sel = nextFree();
+      st.armed = !!(st.auto && st.sel);
+      draw();
+    }
+    /** pitch (Hz) of a note: autocorrelation of 80–330 ms after the attack */
+    function pitchOf(x, sr) {
+      const a = Math.round(0.08 * sr), n = Math.min(Math.round(0.25 * sr), x.length - a - 2000); if (n < 2048) return null;
+      const seg = x.subarray(a, a + n), minL = Math.floor(sr / 1400), maxL = Math.ceil(sr / 70);
+      let best = 0, bl = 0;
+      for (let L = minL; L <= maxL; L++) { let s = 0; for (let i = 0; i < n - maxL; i += 2) s += seg[i] * seg[i + L]; if (s > best) { best = s; bl = L; } }
+      if (!bl) return null;
+      // parabolic refinement
+      const ac = L => { let s = 0; for (let i = 0; i < n - maxL; i += 2) s += seg[i] * seg[i + L]; return s; };
+      const y0 = ac(bl - 1), y1 = best, y2 = ac(bl + 1), d = (y0 - y2) / (2 * (y0 - 2 * y1 + y2) || 1);
+      return sr / (bl + (isFinite(d) ? d : 0));
+    }
+    function play(t) {
+      const c = SDAW.audio.ctx, s = c.createBufferSource(); s.buffer = t.buffer; s.connect(SDAW.audio.master || c.destination); s.start();
+    }
+    /* ---------- drawing */
+    let meterEl = null, statusEl = null;
+    function drawMeter() {
+      if (!meterEl) return;
+      const db = 20 * Math.log10(st.level + 1e-6), f = clamp((db + 60) / 60, 0, 1);
+      meterEl.style.width = (f * 100).toFixed(1) + '%'; meterEl.classList.toggle('hot', db > -3);
+    }
+    function drawStatus() {
+      if (!statusEl) return;
+      const c = st.sel;
+      statusEl.textContent = !st.dev ? 'Press “Start input”.' : st.rec ? '● Recording… let the note ring' : st.armed && c ? '▶ Play ' + SN[c.s] + ' string, fret ' + c.f + (st.layers === 'two' ? ' — ' + (c.v === 'soft' ? 'SOFTLY' : 'FIRMLY') : '') + ' (' + noteName(open[c.s] + c.f) + ')' : 'Click a cell to record that note.';
+    }
+    const noteName = n => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][n % 12] + (Math.floor(n / 12) - 1);
+    function draw() {
+      box.innerHTML = '';
+      const done = [...st.takes.keys()].length, total = cells().length;
+      const grid = el('div', { class: 'grec-grid', style: { gridTemplateColumns: '90px repeat(' + REC.frets[st.detail].length * (st.layers === 'two' ? 2 : 1) + ', 1fr)' } });
+      grid.appendChild(el('div', {}, ''));
+      REC.frets[st.detail].forEach(f => (st.layers === 'two' ? ['soft', 'hard'] : ['hard']).forEach(v => grid.appendChild(el('div', { class: 'grec-h' }, 'fr ' + f + (st.layers === 'two' ? (v === 'soft' ? ' p' : ' f') : '')))));
+      for (let s = 5; s >= 0; s--) {
+        grid.appendChild(el('div', { class: 'grec-h' }, SN[s]));
+        REC.frets[st.detail].forEach(f => (st.layers === 'two' ? ['soft', 'hard'] : ['hard']).forEach(v => {
+          const t = st.takes.get(key(s, f, v)), sel = st.sel && st.sel.s === s && st.sel.f === f && st.sel.v === v;
+          grid.appendChild(el('button', {
+            class: 'grec-cell' + (t ? ' done' : '') + (sel ? ' sel' : '') + (t && t.cents !== null && Math.abs(t.cents) > 40 ? ' off' : ''),
+            'data-help': SN[s] + ' string, fret ' + f + ' (' + noteName(open[s] + f) + ')' + (t ? ' — recorded' + (t.cents !== null ? ', ' + (t.cents > 0 ? '+' : '') + t.cents + ' cents' : '') + ' · Alt+click = listen' : ''),
+            onclick: e => { if (e.altKey && t) return play(t); st.sel = { s, f, v }; st.armed = true; draw(); }
+          }, t ? (t.cents !== null && Math.abs(t.cents) > 40 ? '≠' : '✓') : noteName(open[s] + f)));
+        }));
+      }
+      meterEl = el('div', { class: 'grec-meter-in' }); statusEl = el('div', { class: 'grec-status' });
+      box.append(...[
+        el('div', { class: 'grec-head' }, [el('b', {}, '🎙 RECORD MY GUITAR'), el('small', {}, T.name + ' · ' + done + ' / ' + total + ' notes'), el('span', { class: 'spacer' }),
+          el('button', { class: 'btn small', onclick: close }, '✕')]),
+        el('div', { class: 'rig-hint' }, (T.cat === 'electric' ? 'Electric: plug the guitar into the INSTRUMENT (Hi-Z) input of your audio interface — the amp, pedals and cabinet of the Guitar Rig are added afterwards.'
+          : 'Acoustic: a microphone about 20 cm from where the neck meets the body, quiet room.') + ' Tune the guitar first. Play each note once, let it ring until it fades; mute the other strings.'),
+        el('div', { class: 'rig-row' }, [
+          el('label', { class: 'rk-sel' }, [el('span', {}, 'Input'), el('select', { onchange: e => { st.deviceId = e.target.value; startInput(); } },
+            [el('option', { value: '' }, 'Default input')].concat(st.devices.map(d => el('option', { value: d.deviceId, selected: d.deviceId === st.deviceId ? true : null }, d.label || 'Input'))))]),
+          el('button', { class: 'btn small', onclick: startInput }, st.dev ? '↻ Restart input' : '▶ Start input'),
+          el('label', { class: 'rk-sel' }, [el('span', {}, 'Notes'), el('select', { onchange: e => { st.detail = e.target.value; draw(); } }, [
+            el('option', { value: 'quick', selected: st.detail === 'quick' ? true : null }, 'Quick — every 3 frets (36)'), el('option', { value: 'fine', selected: st.detail === 'fine' ? true : null }, 'Fine — every 2 frets (54)')])]),
+          el('label', { class: 'rk-sel' }, [el('span', {}, 'Dynamics'), el('select', { onchange: e => { st.layers = e.target.value; draw(); } }, [
+            el('option', { value: 'one', selected: st.layers === 'one' ? true : null }, 'One (normal)'), el('option', { value: 'two', selected: st.layers === 'two' ? true : null }, 'Two (soft + firm)')])]),
+          el('label', { class: 'grec-chk' }, [el('input', { type: 'checkbox', checked: st.auto ? true : null, onchange: e => { st.auto = e.target.checked; } }), ' Auto next']),
+          el('button', { class: 'btn small', onclick: () => { st.sel = nextFree(); st.armed = !!st.sel; draw(); } }, '⏭ Next missing')
+        ]),
+        el('div', { class: 'grec-meter' }, [meterEl]), statusEl,
+        st.err ? el('div', { class: 'rig-hint grec-err' }, '⚠ ' + st.err) : null,
+        grid,
+        el('div', { class: 'rig-row grec-foot' }, [
+          el('span', { class: 'rig-hint' }, 'Missing notes are played from the nearest recorded one. Alt+click a ✓ = listen. You can save now and continue later.'),
+          el('span', { class: 'spacer' }),
+          el('button', { class: 'btn', onclick: save }, '💾 Save as “My recordings”')
+        ])
+      ].filter(Boolean));
+      drawMeter(); drawStatus();
+    }
+    async function save() {
+      try {
+        await RG().saveRecordings(m, [...st.takes.values()]);
+        setMany({ sampleLib: 'My recordings', engine: S().engine === 'Physical model' ? 'Real samples' : S().engine }, 'my recordings');
+        SDAW.toast('✓ ' + st.takes.size + ' notes saved as “My recordings” of the ' + T.name);
+        close();
+      } catch (e) { SDAW.toast('⚠ ' + e.message); }
+    }
+    function close() { stopInput(); ov.remove(); document.removeEventListener('keydown', esc, true); }
+    const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', esc, true);
+    draw();
   }
 
   /* ---------------------------------------------- guitar illustration (SVG) */
@@ -540,6 +785,7 @@
     ]);
   }
   function tabAmp(body, t) {
+    userNames();
     const s = S(), A = GL.AMPS[s.ampModel] || {}, look = AMP_LOOK[s.ampModel] || AMP_LOOK['Clean (Twin)'];
     const nam = !!A.nam && GL.namAvailable();
     const ampNames = Object.keys(GL.AMPS);
@@ -604,10 +850,20 @@
     body.append(
       el('div', { class: 'rig-col amp-col' }, [stage]),
       el('div', { class: 'rig-col rig-cards amp-side' }, [
+        card('DRIVE PEDAL', '#ffd23f', [choice('pedalType', { label: 'Pedal' }),
+          s.pedalType !== 'Off' ? el('div', { class: 'rig-knobs' }, [knob('pedalGain', { label: 'Drive', color: '#ffd23f' }), knob('pedalTone', { label: 'Tone', color: '#ffd23f' }), knob('pedalLevel', { label: 'Level', color: '#ffd23f' })]) : null,
+          el('div', { class: 'rig-row' }, [el('button', { class: 'btn small', 'data-help': 'Load a NAM capture of a REAL pedal (.nam, e.g. from tone3000.com) — Tube Screamer, Klon, Big Muff…', onclick: () => loadUserFile('pedal', '.nam', 'pedalType', 'NAM · My pedal capture (.nam)') }, '📂 Load pedal .nam…'),
+            el('span', { class: 'rig-hint' }, 'Your pedal capture: ' + userName('pedal'))]),
+          el('div', { class: 'rig-hint' }, s.pedalType === 'NAM · My pedal capture (.nam)' ? 'A neural capture of a real pedal, at the knob settings it was captured with (Drive does nothing; Tone + Level do). Choose captures made WITHOUT an amp ("pedal only").'
+            : s.pedalType === 'Off' ? 'A stomp box in front of the amp: overdrive, fuzz, or a capture of a real pedal you downloaded.' : 'Airwindows port: Drive = how hard it clips, Level above 0 dB pushes the amp into break-up.')], 'wide'),
         card('AMPLIFIER', '#ff4fd8', [choice('ampModel', { label: 'Model' }),
+          el('div', { class: 'rig-row' }, [el('button', { class: 'btn small', 'data-help': 'Load a NAM capture of a real AMP (.nam, e.g. tone3000.com) — it becomes "NAM · My amp capture"', onclick: () => loadUserFile('amp', '.nam', 'ampModel', 'NAM · My amp capture (.nam)') }, '📂 Load amp .nam…'),
+            el('span', { class: 'rig-hint' }, 'Your amp capture: ' + userName('amp'))]),
           el('div', { class: 'rig-hint' }, nam ? 'A capture of a real amplifier (Neural Amp Modeler): Drive = how hard the guitar hits it. Bass / Middle / Treble / Presence / Master shape it after.' : A.nam ? 'This real-amp capture needs its files (tools/guitar-lab/packs or the local server): the built-in model plays meanwhile.' : 'Built-in amp model: Gain drives two tube-style stages.'),
           el('div', { class: 'rig-knobs' }, [knob('output', { label: 'Output', cls: 'small' })])], 'wide'),
         card('CABINET', '#22e0ff', [choice('cab', { label: 'Cabinet' }), segs('cabMic', PARAM.cabMic.options),
+          el('div', { class: 'rig-row' }, [el('button', { class: 'btn small', 'data-help': 'Load a cabinet impulse response (.wav) — it becomes "IR · My cabinet"', onclick: () => loadUserFile('cab', '.wav', 'cab', 'IR · My cabinet (.wav)') }, '📂 Load IR .wav…'),
+            el('span', { class: 'rig-hint' }, 'Your cabinet: ' + userName('cab'))]),
           el('div', { class: 'rig-hint' }, GL.CABS[s.cab] && GL.CABS[s.cab].ir ? 'Impulse response of a real cabinet + microphone.' : s.cab === 'None (DI)' ? 'No cabinet: the amp goes straight to the mix.' : 'Filter model of a cabinet.')], 'wide'),
         card('AMP REVERB', '#2bff88', [choice('reverbType', { label: 'Type' }), el('div', { class: 'rig-knobs' }, [knob('reverbMix', { label: 'Reverb', color: '#2bff88' }), knob('reverbSize', { label: 'Time', color: '#2bff88' })])], 'wide')
       ])
@@ -658,8 +914,10 @@
   function tabFX(body) {
     body.append(el('div', { class: 'rig-cards fx-grid' }, [
       card('COMPRESSOR', '#36f1cd', [knob('comp', { cls: 'big', label: 'Amount', color: '#36f1cd' })]),
-      card('CHORUS', '#3fa9ff', [knob('chorusMix', { label: 'Mix', color: '#3fa9ff' }), knob('chorusRate', { label: 'Rate', color: '#3fa9ff' }), knob('chorusDepth', { label: 'Depth', color: '#3fa9ff' })]),
-      card('DELAY', '#9b5cff', [knob('delayMix', { label: 'Mix', color: '#b98cff' }), knob('delayTime', { label: 'Time', color: '#b98cff' }), knob('delayFeedback', { label: 'Repeats', color: '#b98cff' })]),
+      card('MODULATION', '#3fa9ff', [choice('chorusType', { label: 'Type' }), el('div', { class: 'rig-knobs' }, [knob('chorusMix', { label: 'Mix', color: '#3fa9ff' }), knob('chorusRate', { label: 'Rate', color: '#3fa9ff' }), knob('chorusDepth', { label: 'Depth', color: '#3fa9ff' })])]),
+      card('TREMOLO', '#22e0ff', [knob('tremMix', { label: 'Depth', color: '#22e0ff' }), knob('tremRate', { label: 'Rate', color: '#22e0ff' }), el('div', { class: 'rig-hint' }, 'Airwindows Tremolo (0 = off)')]),
+      card('DELAY', '#9b5cff', [choice('delayType', { label: 'Type' }), el('div', { class: 'rig-knobs' }, [knob('delayMix', { label: 'Mix', color: '#b98cff' }), knob('delayTime', { label: 'Time', color: '#b98cff' }), knob('delayFeedback', { label: 'Repeats', color: '#b98cff' }),
+        S().delayType === 'Tape echo (Airwindows)' ? knob('delayWow', { label: 'Wow', color: '#b98cff' }) : null])]),
       card('REVERB', '#2bff88', [choice('reverbType', { label: 'Type' }), el('div', { class: 'rig-knobs' }, [knob('reverbMix', { label: 'Mix', color: '#2bff88' }), knob('reverbSize', { label: 'Time', color: '#2bff88' }), knob('predelay', { label: 'Pre-delay', color: '#2bff88' })])], 'wide'),
       card('ANALOG & STEREO', '#ff9f2e', [knob('saturation', { label: 'Warmth', color: '#ff9f2e' }), knob('width', { label: 'Stereo width', color: '#ff9f2e' }), knob('stringSpread', { label: 'String spread', color: '#ff9f2e' })]),
       card('OUTPUT', '#ff4fd8', [knob('output', { cls: 'big', label: 'Level', color: '#ff4fd8' })])

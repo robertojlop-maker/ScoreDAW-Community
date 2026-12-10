@@ -1,10 +1,16 @@
 VS Chamber Orchestra 2 Community Edition, CC0 1.0.
 Recordings: Sam Gossner & Simon Dalzell. Sample cutting: Elan Hickler / Soundemote.
-Solo Violin, Violin Section and Viola Section, arco vibrato, spiccato and pizzicato.
+Solo Violin, Violin Section, Viola Section, Cello Section and Contrabass, arco vibrato, spiccato and pizzicato.
 https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings
+Woodwinds (flute, oboe, clarinet, bassoon), brass (French horn, trumpet, trombone, tuba),
+timpani (hits and rolls) and orchestral percussion (bass drum, snare, cymbals, gong, triangle) from the same library:
+https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e
 Encoded as Opus for ScoreDAW.
 
 Solo Viola: University of Iowa Electronic Music Studios, Musical Instrument Samples.
 Created by Lawrence Fritts and the EMS team. The project states that these recordings may be used without restrictions.
 https://theremin.music.uiowa.edu/mis.html
 https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISViola2012.html
+
+Chamber organ (Rode, manual 3 open + pedal): sampled by Simon Dalzell of Ivy Audio, winter 2015-16, distributed in VSCO 2 CE by Versilian Studios LLC (redistribution granted).
+Glockenspiel: VSCO 2 CE, CC0 1.0.

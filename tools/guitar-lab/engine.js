@@ -596,12 +596,14 @@
   /* =========================================== 2. THE WEB AUDIO GRAPH == */
   class Engine {
     constructor(ctx, node, destination) {
-      this.ctx = ctx; this.node = node; this.n = {}; this.irKey = '';
+      this.ctx = ctx; this.node = node; this.n = {}; this.irKey = ''; this.aw = {};
       this.build(destination || ctx.destination);
     }
     static async create(ctx, opts) {
       opts = opts || {};
       await ctx.audioWorklet.addModule(GL.workletURL());
+      // Airwindows effects (airwindows.js): optional — without them the built-in effects play
+      if (GL.awEnsure) await GL.awEnsure(ctx);
       const node = new AudioWorkletNode(ctx, 'gl-guitar', {
         numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2],
         processorOptions: { params: opts.params || {}, events: opts.events || [] }
@@ -639,9 +641,12 @@
       // body diffusion: dense short reflections inside the wooden box (parallel)
       n.bdConv = c.createConvolver(); n.bdGain = G(0);
       chain([n.bodyHigh, n.bdConv, n.bdGain, n.mic1]); n.bdGain.connect(n.hollowSend);
+      // drive pedal between the guitar and the amp (Airwindows or a NAM capture of a real pedal)
+      n.ampCore = G(1); n.pedDry = G(1); n.pedSend = G(0); n.pedTone = B('lowpass', 20000, 0.6); n.pedOut = G(1);
+      chain([n.ampIn, n.pedDry, n.ampCore]); n.ampIn.connect(n.pedSend); chain([n.pedTone, n.pedOut, n.ampCore]);
       n.ampA = G(1);                                        // built-in amp path
       n.namIn = G(0); n.namOut = G(1);                      // real amp capture path (NAM node inserted when ready)
-      n.ampIn.connect(n.namIn);
+      n.ampCore.connect(n.namIn);
       n.preHP = B('highpass', 60, 0.7); n.preMid = B('peaking', 800, 0.7, 0);
       n.sh1 = c.createWaveShaper(); n.sh1.oversample = '4x'; n.inter = G(1); n.sh2 = c.createWaveShaper(); n.sh2.oversample = '4x';
       n.tLow = B('lowshelf', 110, 0.7, 0); n.tMid = B('peaking', 650, 0.8, 0); n.tHigh = B('highshelf', 3200, 0.7, 0); n.pres = B('peaking', 4500, 1, 0);
@@ -649,7 +654,7 @@
       n.cabHP = B('highpass', 20, 0.7); n.cabLP = B('lowpass', 20000, 0.7); n.cabP1 = B('peaking', 100, 1, 0); n.cabP2 = B('peaking', 2000, 1, 0); n.cabMic = B('peaking', 3200, 1, 0);
       n.elOut = G(0);
       n.cabFilt = G(1); n.cabIRin = G(0); n.cabIR = c.createConvolver(); n.cabIRout = G(1);
-      chain([n.ampIn, n.ampA, n.preHP, n.preMid, n.sh1, n.inter, n.sh2, n.tLow, n.tMid, n.tHigh, n.pres, n.ampLevel, n.cabFilt, n.cabHP, n.cabLP, n.cabP1, n.cabP2, n.cabMic, n.elOut, n.fxIn]);
+      chain([n.ampCore, n.ampA, n.preHP, n.preMid, n.sh1, n.inter, n.sh2, n.tLow, n.tMid, n.tHigh, n.pres, n.ampLevel, n.cabFilt, n.cabHP, n.cabLP, n.cabP1, n.cabP2, n.cabMic, n.elOut, n.fxIn]);
       n.namOut.connect(n.tLow);
       chain([n.ampLevel, n.cabIRin, n.cabIR, n.cabIRout, n.elOut]);
       // REAL RECORDINGS (sampler): DI libraries enter the amp, microphone libraries go to the mix
@@ -677,7 +682,13 @@
       n.tiltLo = B('lowshelf', 400, 0.6, 0); n.tiltHi = B('highshelf', 2500, 0.6, 0);
       n.thick = B('peaking', 170, 0.8, 0); n.mud = B('peaking', 320, 1.2, 0); n.harsh = B('peaking', 3200, 2.2, 0);
       chain([n.fxIn, n.eqLow, n.eqLowMid, n.eqMid, n.eqUpMid, n.eqPres, n.eqAir, n.tiltLo, n.tiltHi, n.thick, n.mud, n.harsh,
-        n.lowCut, n.highCut, n.comp, n.compGain, n.post]);
+        n.lowCut, n.highCut, n.comp, n.compGain]);
+      // series inserts (pedal order): modulation (Airwindows chorus / ensemble / flanger / vibrato) → tremolo
+      n.modIn = G(1); n.modDry = G(1); n.modSend = G(0); n.modRet = G(1);
+      n.tremIn = G(1); n.tremDry = G(1); n.tremSend = G(0); n.tremRet = G(1);
+      chain([n.compGain, n.modIn, n.modDry, n.tremIn, n.tremDry, n.post]);
+      n.modIn.connect(n.modSend); n.modRet.connect(n.tremIn);
+      n.tremIn.connect(n.tremSend); n.tremRet.connect(n.post);
       n.sum = G(1);
       n.dry = G(1); chain([n.post, n.dry, n.sum]);
       // chorus: two modulated delays panned L / R
@@ -693,8 +704,12 @@
       // delay with damped feedback
       n.dlSend = G(0); n.dl = c.createDelay(2); n.dlLP = B('lowpass', 4500, 0.7); n.dlFB = G(0.3);
       chain([n.post, n.dlSend, n.dl, n.dlLP, n.dlFB, n.dl]); n.dlLP.connect(n.sum);
+      // Airwindows tape echo (parallel, wet only)
+      n.awDlSend = G(0); n.awDlRet = G(1); n.post.connect(n.awDlSend); n.awDlRet.connect(n.sum);
       // reverb
       n.rvSend = G(0); n.rv = c.createConvolver(); chain([n.post, n.rvSend, n.rv, n.sum]);
+      // Airwindows Galactic reverb (parallel, wet only)
+      n.awRvSend = G(0); n.awRvRet = G(1); n.post.connect(n.awRvSend); n.awRvRet.connect(n.sum);
       // output → limiter → analyser → speakers
       // stereo width (L/R cross-mix) and analog saturation
       n.wSplit = c.createChannelSplitter(2); n.wMerge = c.createChannelMerger(2);
@@ -745,7 +760,7 @@
       // amp
       // a real amp capture that is not loaded (yet, or failed) is replaced by the most similar built-in amp
       const Aw = GL.AMPS[s.ampModel] || GL.AMPS['Clean (Twin)'];
-      const namLive = !!Aw.nam && GL.namAvailable() && this.namReady === Aw.nam;
+      const namLive = !!Aw.nam && GL.namAvailable() && this.namReady === GL.userKey(Aw.nam);
       const A = Aw.nam && !namLive ? GL.AMPS[GL.NAM_FALLBACK[s.ampModel]] || GL.AMPS['Clean (Twin)'] : Aw;
       this.lastType = type;
       const drive = s.gain / 10, k1 = A.k + A.kr * drive * drive, k2 = A.k2 + A.k2r * drive * drive;
@@ -756,7 +771,9 @@
       set(n.tLow.gain, (s.bass - 5) * 2.4); set(n.tMid.frequency, A.mid); set(n.tMid.Q, A.midQ); set(n.tMid.gain, (s.mid - 5) * 2.4);
       set(n.tHigh.gain, (s.treble - 5) * 2.4 + A.bright); set(n.pres.gain, (s.presence - 5) * 2);
       set(n.ampLevel.gain, A.level * Math.pow(Math.max(0.01, s.master) / 6, 1.5) / (1 + 0.035 * (k1 + k2)));
-      const C = GL.CABS[s.cab] || GL.CABS['2x12 Open'], CM = GL.CAB_MICS[s.cabMic] || GL.CAB_MICS['On-axis'];
+      const C0 = GL.CABS[s.cab] || GL.CABS['2x12 Open'], CM = GL.CAB_MICS[s.cabMic] || GL.CAB_MICS['On-axis'];
+      // a cabinet IR that is not loaded (yet, or your file is missing): a real filter cabinet stands in
+      const C = C0.ir && this.irReady !== 'cab|' + GL.userKey(C0.ir) ? Object.assign({}, GL.CABS['2x12 Open'] || C0, { ir: C0.ir }) : C0;
       const di = s.cab === 'None (DI)';
       set(n.cabHP.frequency, C.hp); set(n.cabLP.frequency, di ? 20000 : Math.min(20000, C.lp * CM.lpMul));
       set(n.cabP1.frequency, C.p1[0]); set(n.cabP1.Q, C.p1[1]); set(n.cabP1.gain, C.p1[2]);
@@ -766,9 +783,9 @@
       // real amp (NAM) or built-in amp; real cabinet IR or filter cabinet
       // The real capture / IR only replaces the built-in amp / cabinet once it is LOADED:
       // until then (and if it fails) the built-in one keeps sounding, so a first note is never silent.
-      const namFile = Aw.nam && GL.namAvailable() ? Aw.nam : null;
+      const namFile = Aw.nam && GL.namAvailable() ? GL.userKey(Aw.nam) : null;
       this.useNam(namFile, opts);
-      const irFile = C.ir && GL.namAvailable() ? C.ir : null;
+      const irFile = C.ir && GL.namAvailable() ? GL.userKey(C.ir) : null;
       this.useIR('cab', irFile, opts);
       this.lastSet = set; this.lastS = s;
       this.routeAmpCab(set, s, namFile, irFile, CM);
@@ -791,13 +808,21 @@
       set(n.comp.attack, 0.006 + (1 - s.comp) * 0.01); set(n.comp.release, 0.2);
       set(n.compGain.gain, dB(s.comp * 9));
       // chorus / delay / reverb
-      set(n.chIn.gain, s.chorusMix * 0.8);
+      const MOD = GL.MODS ? GL.MODS[s.chorusType] : null;
+      set(n.chIn.gain, MOD ? 0 : s.chorusMix * 0.8);
       ['L', 'R'].forEach(sd => { set(n['lfo' + sd].frequency, s.chorusRate * (sd === 'R' ? 1.13 : 1)); set(n['lfoG' + sd].gain, 0.0004 + 0.0045 * s.chorusDepth); });
-      set(n.dry.gain, 1 - s.reverbMix * 0.35 - s.chorusMix * 0.2);
-      set(n.dlSend.gain, s.delayMix * 0.7); set(n.dl.delayTime, s.delayTime / 1000); set(n.dlFB.gain, s.delayFeedback);
-      set(n.rvSend.gain, s.reverbMix * 1.1);
+      set(n.dry.gain, 1 - s.reverbMix * 0.35 - (MOD ? 0 : s.chorusMix * 0.2));
+      const tape = s.delayType === 'Tape echo (Airwindows)' && this.awOK();
+      set(n.dlSend.gain, tape ? 0 : s.delayMix * 0.7); set(n.dl.delayTime, s.delayTime / 1000); set(n.dlFB.gain, s.delayFeedback);
+      const galactic = s.reverbType === 'Galactic (Airwindows)';
+      set(n.rvSend.gain, galactic && this.awOK() ? 0 : s.reverbMix * 1.1);
+      this.applyAirwindows(type, s, set, MOD, tape, galactic);
+      this.applyPedal(type, s, set);
       const realRv = GL.REVERB_IRS[s.reverbType];
-      if (realRv && GL.namAvailable()) {
+      if (galactic) { /* the Galactic node is the reverb; the convolver keeps its last IR (silent: send 0) */
+        if (!n.rv.buffer) n.rv.buffer = GL.makeIR(this.ctx, 'Hall', s.reverbSize, s.predelay);
+      }
+      else if (realRv && GL.namAvailable()) {
         if (this.irKey !== realRv) {
           this.irKey = realRv;
           if (!n.rv.buffer) n.rv.buffer = GL.makeIR(this.ctx, 'Plate', s.reverbSize, s.predelay);     // a reverb meanwhile
@@ -860,6 +885,99 @@
       set(n.smDry.gain, micOn ? 1 - (s.piezoBlend - F.piezoBlend) * 0.85 : 1);
       set(n.smPz.gain, micOn ? Math.max(0, s.piezoBlend - F.piezoBlend) * 1.1 / Math.max(0.05, s.piezoBlend * 1.3) : 0);
     }
+    /** are the Airwindows effects loaded in this context? */
+    awOK() { return !!(GL.awReady && GL.awReady(this.ctx)); }
+    /**
+     * An Airwindows effect in a slot: creates (or swaps) the node of that kind, connects
+     * from → node → to. kind = null takes the input away: the tail rings out, then the
+     * processor idles at no cost. Returns the node (or null when not available).
+     */
+    awSlot(slot, kind, from, to) {
+      const cur = this.aw[slot];
+      if (!kind || !this.awOK() || this.disposed) {
+        if (cur && cur.on) { try { from.disconnect(cur.node); } catch (e) { /* not connected */ } cur.on = false; }
+        return null;
+      }
+      if (!cur || cur.kind !== kind) {
+        if (cur) GL.awDispose(cur.node);
+        const node = GL.awNode(this.ctx, kind, {});
+        node.connect(to);
+        this.aw[slot] = { kind, node, on: false };
+      }
+      const a = this.aw[slot];
+      a.from = from;
+      if (!a.on && !this.asleep) { from.connect(a.node); a.on = true; }
+      return a.node;
+    }
+    /** modulation, tremolo, tape echo and Galactic reverb (airwindows.js) */
+    applyAirwindows(type, s, set, MOD, tape, galactic) {
+      const n = this.n, sr = this.ctx.sampleRate, M = GL.awMap;
+      if (!M) return;
+      // modulation (series): the effect mixes wet / dry itself
+      const modOn = !!MOD && s.chorusMix > 0.001;
+      const mn = this.awSlot('mod', modOn ? MOD.aw : null, n.modSend, n.modRet);
+      if (mn) {
+        const P = MOD.map === 'ensemble' ? M.ensemble(s.chorusRate, s.chorusDepth, s.chorusMix)
+          : MOD.map === 'vibrato' ? M.vibrato(s.chorusRate, s.chorusDepth, s.chorusMix, sr)
+          : M.chorus(s.chorusRate, s.chorusDepth, MOD.map === 'flanger' ? 0.5 * s.chorusMix : s.chorusMix, sr, MOD.map === 'flanger');
+        GL.awSet(mn, P);
+        set(n.modRet.gain, dB(MOD.makeup * Math.min(1, s.chorusMix * 1.5)));
+      }
+      set(n.modSend.gain, mn ? 1 : 0); set(n.modDry.gain, mn ? 0 : 1);
+      // tremolo (series)
+      const tn = this.awSlot('trem', s.tremMix > 0.001 ? 'aw-tremolo' : null, n.tremSend, n.tremRet);
+      if (tn) GL.awSet(tn, M.tremolo(s.tremRate, s.tremMix));
+      set(n.tremSend.gain, tn ? 1 : 0); set(n.tremDry.gain, tn ? 0 : 1);
+      // tape echo (parallel send, wet only)
+      const dn = this.awSlot('tape', tape && s.delayMix > 0.001 ? 'aw-tapedelay' : null, n.awDlSend, n.awDlRet);
+      if (dn) GL.awSet(dn, M.tape(s.delayTime / 1000, s.delayFeedback, 0.5, s.delayWow));
+      set(n.awDlSend.gain, dn ? s.delayMix * 0.9 : 0); set(n.awDlRet.gain, dB(3));
+      // Galactic reverb (parallel send, wet only)
+      const rn = this.awSlot('verb', galactic && s.reverbMix > 0.001 ? 'aw-galactic' : null, n.awRvSend, n.awRvRet);
+      if (rn) GL.awSet(rn, M.galactic(s.reverbSize, 0.5));
+      set(n.awRvSend.gain, rn ? s.reverbMix * 1.2 : 0); set(n.awRvRet.gain, dB(4));
+    }
+    /** drive pedal before the amp (electric guitars) */
+    applyPedal(type, s, set) {
+      const n = this.n, T = GL.TYPES[type], P = GL.PEDALS && T.cat === 'electric' ? GL.PEDALS[s.pedalType] : null;
+      let on = false;
+      if (P && P.aw) {
+        const node = this.awSlot('pedal', P.aw, n.pedSend, n.pedTone);
+        if (node) { on = true; GL.awSet(node, P.aw === 'aw-drive' ? GL.awMap.drive(s.pedalGain) : GL.awMap.density(s.pedalGain)); }
+      } else this.awSlot('pedal', null, n.pedSend, n.pedTone);
+      if (P && P.nam && GL.namAvailable()) {
+        const key = GL.userKey(P.nam);
+        this.usePedalNam(key);
+        on = this.namPedReady === key;
+      } else this.usePedalNam(null);
+      set(n.pedSend.gain, on ? 1 : 0); set(n.pedDry.gain, on ? 0 : 1);
+      set(n.pedTone.frequency, s.pedalTone >= 0.99 ? 20000 : 1200 * Math.pow(2, s.pedalTone * 3.4));
+      set(n.pedOut.gain, on ? dB(P.comp(s.pedalGain) + s.pedalLevel) : 1);
+    }
+    /** a NAM capture of a real pedal (your file), mono, raw level (no normalization: a boost must boost) */
+    usePedalNam(key) {
+      if (key === this.namPedKey) return; this.namPedKey = key;
+      const tok = this.namPedTok = (this.namPedTok || 0) + 1, n = this.n;
+      if (this.namPed && this.namPedOn) { try { n.pedSend.disconnect(this.namPed); } catch (e) { /* */ } this.namPedOn = false; }
+      this.namPedReady = null;
+      if (!key) return;
+      const job = (async () => {
+        if (!this.namPed) {
+          const made = await GL.createNamNode(this.ctx);
+          if (this.disposed) { try { made.port.postMessage({ type: 'dispose' }); made.disconnect(); } catch (e) { /* closed */ } return; }
+          this.namPed = made; made.connect(n.pedTone);
+        }
+        const info = await GL.namLoad(this.namPed, key, () => tok === this.namPedTok);
+        if (!info) return;
+        if (!this.asleep) { n.pedSend.connect(this.namPed); this.namPedOn = true; }
+        this.namPedReady = key; this.assetArrived();
+      })().catch(err => {
+        console.warn('NAM pedal', err);
+        if (tok === this.namPedTok) this.assetErr = 'pedal capture (' + err.message + ') — the pedal is bypassed';
+        if (GL.onEngineMessage) GL.onEngineMessage('⚠ Pedal capture not available: ' + err.message);
+      });
+      this.pending = (this.pending || []).concat(job);
+    }
     /** 'model' | 'samples' | 'layered' (samples only when a library is loaded) */
     sourceMode(type, s) {
       if (!this.sampler.ready || s.engine === 'Physical model') return 'model';
@@ -867,7 +985,7 @@
     }
     /** Send scheduled events (absolute AudioContext time in e.t) to the model and / or the recordings */
     send(list) {
-      const r = GL.routeEvents(list, this.mode || 'model');
+      const r = GL.routeEvents(list, this.mode || 'model', this.sampler.ready ? this.sampler.caps() : null);
       if (r.model.length) this.node.port.postMessage({ type: 'evs', list: r.model });
       if (r.samples.length) this.sampler.schedule(r.samples, this.sampler.P);
     }
@@ -944,12 +1062,17 @@
       try { this.node.port.postMessage({ type: 'sleep' }); } catch (e) { /* closed */ }
       try { this.node.disconnect(); } catch (e) { /* not connected */ }
       try { if (this.namNode) this.n.namIn.disconnect(this.namNode); } catch (e) { /* not connected */ }
+      try { if (this.namPed && this.namPedOn) { this.n.pedSend.disconnect(this.namPed); this.namPedOn = false; } } catch (e) { /* not connected */ }
+      // Airwindows effects: input taken away → their tails ring out, then they idle
+      Object.keys(this.aw).forEach(k => { const a = this.aw[k]; if (a.on) { try { a.from.disconnect(a.node); } catch (e) { /* */ } a.on = false; a.wake = true; } });
     }
     wake() {
       if (!this.asleep) return; this.asleep = false;
       try { this.node.port.postMessage({ type: 'wake' }); } catch (e) { /* closed */ }
       this.node.connect(this.n.modelGain);
       if (this.namNode) this.n.namIn.connect(this.namNode);
+      if (this.namPed && this.namPedReady && !this.namPedOn) { this.n.pedSend.connect(this.namPed); this.namPedOn = true; }
+      Object.keys(this.aw).forEach(k => { const a = this.aw[k]; if (a.wake) { a.wake = false; a.from.connect(a.node); a.on = true; } });
     }
     /** Disconnect everything (the track was deleted / changed engine) */
     dispose() {
@@ -961,6 +1084,9 @@
       // song would add to the audio load until the sound breaks up
       try { this.node.port.postMessage({ type: 'dispose' }); } catch (e) { /* closed */ }
       try { if (this.namNode) { this.namNode.port.postMessage({ type: 'dispose' }); n.namIn.disconnect(); } } catch (e) { /* closed */ }
+      try { if (this.namPed) { this.namPed.port.postMessage({ type: 'dispose' }); this.namPed.disconnect(); } } catch (e) { /* closed */ }
+      Object.keys(this.aw || {}).forEach(k => GL.awDispose(this.aw[k].node)); this.aw = {};
+      this.namPedTok = (this.namPedTok || 0) + 1;
       this.namTok = (this.namTok || 0) + 1;
       [n.analyser, n.lim, n.out, this.node, this.namNode, this.sampler.out].forEach(x => { try { if (x) x.disconnect(); } catch (e) { /* not connected */ } });
       ['lfoL', 'lfoR'].forEach(k => { try { n[k].stop(); } catch (e) { /* stopped */ } });
@@ -982,7 +1108,9 @@
     sr = sr || GL.CONFIG.exportSampleRate;
     const ctx = new OfflineAudioContext(2, Math.ceil(seconds * sr), sr);
     const mode = !lib || s.engine === 'Physical model' ? 'model' : s.engine === 'Real samples' ? 'samples' : 'layered';
-    const r = GL.routeEvents(events, mode);
+    let caps = null;
+    if (lib) { const tmp = new GL.Sampler(new OfflineAudioContext(1, 1, sr)); tmp.setLibrary(lib); caps = tmp.caps(); }
+    const r = GL.routeEvents(events, mode, caps);
     const eng = await Engine.create(ctx, { params: GL.workletParams(type, s), events: r.model });
     if (lib) eng.sampler.setLibrary(lib);
     eng.apply(type, s, { immediate: true, noWorklet: true });
@@ -993,13 +1121,14 @@
   };
   /** Split events between the physical model and the recordings.
    *  'samples': notes → recordings; harmonics + squeaks stay in the model (no recorded harmonics). */
-  GL.routeEvents = function (list, mode) {
+  GL.routeEvents = function (list, mode, caps) {
+    caps = caps || {};
     if (mode === 'model') return { model: list, samples: [] };
-    if (mode === 'layered') return { model: list, samples: list.filter(e => e.type !== 'squeak' && !e.harm) };
+    if (mode === 'layered') return { model: list, samples: list.filter(e => e.type !== 'squeak' && (!e.harm || caps.harm)) };
     const model = [], samples = [];
     list.forEach(e => {
       if (e.type === 'off') { model.push(e); samples.push(e); }          // harmless where the note id is unknown
-      else if (e.type === 'squeak' || (e.type === 'on' && e.harm)) model.push(e);
+      else if ((e.type === 'squeak' && !caps.squeak) || (e.type === 'on' && e.harm && !caps.harm)) model.push(e);
       else samples.push(e);
     });
     return { model, samples };
@@ -1040,8 +1169,21 @@
     return node;
   };
   /** load a capture into a NAM node; stillWanted() is checked once the file is in memory */
+  /** a file of yours ('user:amp' …) gets its load version, so loading another file reloads it */
+  GL.userKey = f => (f && f.startsWith('user:') ? f + '#' + (GL.userFileVersion || 0) : f);
+  /** what plays when a file of yours is missing */
+  GL.USER_FALLBACK = { amp: 'deluxe-a2.nam', cab: 'celestion.wav' };
+  const userPart = f => f.split('#')[0].slice(5);              // 'user:amp#3' → 'amp'
   GL.namLoad = async function (node, file, stillWanted) {
-    if (!namTextCache[file]) namTextCache[file] = GL.loadAsset('nam/models/' + file, 'text');
+    if (!namTextCache[file]) namTextCache[file] = file.startsWith('user:')
+      // your capture is missing (never loaded / storage cleared): a bundled capture of the same kind plays instead
+      ? GL.userFile(userPart(file), 'text').catch(err => {
+        if (GL.onEngineMessage) GL.onEngineMessage('⚠ ' + (userPart(file) === 'pedal' ? 'Pedal' : 'Amp') + ' capture of yours not found (' + err.message + ')' + (userPart(file) === 'amp' ? ' — the Fender Deluxe capture plays instead' : ''));
+        if (userPart(file) === 'amp') return GL.loadAsset('nam/models/' + GL.USER_FALLBACK.amp, 'text');
+        throw err;
+      })
+      : GL.loadAsset('nam/models/' + file, 'text');
+    namTextCache[file].catch(() => { delete namTextCache[file]; });
     const json = await namTextCache[file];
     if (stillWanted && !stillWanted()) return null;
     return node.request({ type: 'load-model', json, slimSize: -1 });
@@ -1049,8 +1191,16 @@
   GL.loadIRBuffer = function (ctx, file) {
     // a ConvolverNode only accepts a buffer at its own context's rate → decode once per rate
     const key = file + '@' + ctx.sampleRate;
-    if (!irCache[key]) irCache[key] = GL.loadAsset('nam/irs/' + file, 'buffer')
-      .then(ab => new OfflineAudioContext(2, 1, ctx.sampleRate).decodeAudioData(ab));
+    if (!irCache[key]) {
+      irCache[key] = (file.startsWith('user:')
+        ? GL.userFile(userPart(file), 'buffer').catch(err => {
+          if (GL.onEngineMessage) GL.onEngineMessage('⚠ Cabinet IR of yours not found (' + err.message + ') — the Celestion IR plays instead');
+          return GL.loadAsset('nam/irs/' + GL.USER_FALLBACK.cab, 'buffer');
+        })
+        : GL.loadAsset('nam/irs/' + file, 'buffer'))
+        .then(ab => new OfflineAudioContext(2, 1, ctx.sampleRate).decodeAudioData(ab));
+      irCache[key].catch(() => { delete irCache[key]; });
+    }
     return irCache[key];
   };
 })();

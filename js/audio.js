@@ -24,6 +24,12 @@
  *    strings - detuned saw ensemble with slow attack
  *    synth   - simple subtractive synth
  *    drums   - synthesized kit (kick, snare, hats, toms, clap, perc)
+ *    vozviva - OPTIONAL real singers (Voz Viva, js/vozviva.js): a Voz Viva
+ *              track is sung as whole phrases, rendered ahead of time by the
+ *              Voz Viva engine. Its notes are NOT played note by note here;
+ *              the hooks below (SDAW.vozViva.onTick / whenReady /
+ *              prepareOffline / stopAll) only run for tracks with that engine,
+ *              so every other track plays exactly as before.
  * ============================================================================= */
 
 (function (SDAW) {
@@ -102,9 +108,13 @@
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     A.noise = nb;
 
+    buildSends(c);
+  }
+
+  function buildSends(c, impulse) {
     // shared reverb bus (algorithmic impulse response)
     A.reverbBus = c.createConvolver();
-    A.reverbBus.buffer = makeImpulse(c, 2.4, 2.2);
+    A.reverbBus.buffer = impulse || makeImpulse(c, 2.4, 2.2);
     const revOut = c.createGain(); revOut.gain.value = 0.9;
     A.reverbBus.connect(revOut); revOut.connect(A.master);
 
@@ -115,6 +125,7 @@
     A.delayBus.connect(dlyFilter); dlyFilter.connect(fb); fb.connect(A.delayBus);
     const dlyOut = c.createGain(); dlyOut.gain.value = 0.8;
     dlyFilter.connect(dlyOut); dlyOut.connect(A.master);
+    A.sendNodes = [A.reverbBus, revOut, A.delayBus, fb, dlyFilter, dlyOut];
     A.updateDelayTime();
   }
 
@@ -155,6 +166,10 @@
       rev: c.createGain(), dly: c.createGain(),
       sig: ''
     };
+    const initiallyAudible = !track.mute && (!SDAW.store.song.tracks.some(t=>t.solo) || track.solo) && !SDAW.liveRecording?.isBackingExcluded(track);
+    ch.vol.gain.value = initiallyAudible ? track.vol * track.vol * 1.2 : 0;
+    ch.rev.gain.value = track.sendRev || 0; ch.dly.gain.value = track.sendDly || 0;
+    if (ch.pan.pan) ch.pan.pan.value = track.pan || 0;
     PEDAL_ORDER.forEach(k => { ch.stages[k] = SDAW.makePedalStage(c, k); });
     ch.analyser.fftSize = 512;
     ch.vol.connect(ch.pan); ch.pan.connect(ch.analyser); ch.analyser.connect(A.master);
@@ -169,8 +184,9 @@
     if (!A.ctx) return;
     track.fx = SDAW.normalizePedals(track.fx);
     const ch = getChain(track), fx = track.fx, now = A.ctx.currentTime;
+    ch.track = track;
     const anySolo = SDAW.store.song.tracks.some(t => t.solo);
-    const audible = !track.mute && (!anySolo || track.solo);
+    const audible = !track.mute && (!anySolo || track.solo) && !SDAW.liveRecording?.isBackingExcluded(track);
     if (track.plugin && SDAW.desktop && SDAW.desktop.on && !A.offline && !(A.playing && track.auto)) SDAW.desktop.trackParams(track);
     const autoOn = A.playing && !A.patternMode && track.auto;
     if (!(autoOn && track.auto.vol && track.auto.vol.length)) ch.vol.gain.setTargetAtTime(audible ? track.vol * track.vol * 1.2 : 0, now, 0.02);
@@ -193,7 +209,47 @@
     if (SDAW.pianoRig) SDAW.pianoRig.update(track, ch);          // Piano Rig tracks (pianorig.js)
     if (SDAW.windRig) SDAW.windRig.update(track, ch);            // Wind Rig tracks (windrig.js)
   };
-  A.getChain = function (track) { return getChain(track); };
+  function openTrackInput(track, at) {
+    const ch=getChain(track);
+    if (ch.awaitingInput) {
+      const now=A.ctx.currentTime; ch.input.gain.cancelScheduledValues(now);
+      ch.input.gain.setValueAtTime(0,now); ch.input.gain.linearRampToValueAtTime(1,Math.max(now+0.003,at||now));
+      ch.awaitingInput=false;
+    }
+    return ch;
+  }
+  A.getChain = function (track) { return openTrackInput(track, A.ctx.currentTime + 0.01); };
+
+  /** Hard Stop clears effect memory; Pause continues to allow natural effect tails.
+   * Keep instrument engines, recordings and sample caches. Only pedal processing
+   * histories and shared send buses are rebuilt, preserving knob values.
+   */
+  A.flushEffectTails = function () {
+    if (!A.ctx || A.offline) return;
+    const now = A.ctx.currentTime, impulse = A.reverbBus && A.reverbBus.buffer;
+    const entries = Object.entries(A.chains);
+    entries.forEach(([, ch]) => {
+      ch.input.gain.cancelScheduledValues(now);
+      ch.input.gain.setValueAtTime(0, now);
+      // Keep releases out of fresh effects until a new playback or preview.
+      ch.awaitingInput = true;
+      ch.rev.disconnect(); ch.dly.disconnect();
+    });
+    (A.sendNodes || []).forEach(node => { try { node.disconnect(); } catch (e) { /* already detached */ } });
+    buildSends(A.ctx, impulse);
+    entries.forEach(([id, ch]) => {
+      ch.rev.connect(A.reverbBus); ch.dly.connect(A.delayBus);
+      const track = SDAW.store.track(id) || ch.track;
+      if (!track) return;
+      PEDAL_ORDER.forEach(key => {
+        if (!track.fx[key].on) return;
+        ch.stages[key].dispose();
+        ch.stages[key] = SDAW.makePedalStage(A.ctx, key);
+      });
+      ch.sig = null;
+      A.updateTrack(track);
+    });
+  };
 
   A.removeTrack = function (id) {
     if (SDAW.guitarRig) SDAW.guitarRig.remove(id);
@@ -383,6 +439,7 @@
    * that same region backwards. Fades are gain ramps at the block edges.
    */
   function playAudioClip(track, clip, time, offsetTicks) {
+    openTrackInput(track,time);
     let b = SDAW.samples.buffer(clip.sampleId); if (!b) return;
     const td = tickDur();
     const into = (offsetTicks || 0) * td;
@@ -416,8 +473,14 @@
    *   opts: { vel 0..127, tech:{h,p,slide,bend,vib,pm,harm,mute,strum}, prevPitch, strumIndex }
    */
   function playMelodic(track, pitch, time, dur, opts) {
+    openTrackInput(track,time);
+    return SDAW.midiExpression ? SDAW.midiExpression.play(track,time,dur,opts,()=>playMelodicRaw(track,pitch,time,dur,opts)) : playMelodicRaw(track,pitch,time,dur,opts);
+  }
+  function playMelodicRaw(track, pitch, time, dur, opts) {
     // plugin instrument (Windows version): the native engine plays it; exports render it separately
     if (track.plugin && SDAW.desktop && SDAW.desktop.on) { if (!A.offline) SDAW.desktop.note(track, pitch, opts.vel, time, dur); return; }
+    // Voz Viva singer: a single note (click / preview) is sung by vozviva.js; songs are sung as phrases
+    if (track.engine === 'vozviva' && SDAW.vozViva) { SDAW.vozViva.playNote(track, pitch, time, dur, opts, getChain(track).input); return; }
     const c = A.ctx, ch = getChain(track), tech = opts.tech || {}, T = track.technique || {};
     const vel = (opts.vel || 100) / 127;
     const params = track.params || {};
@@ -535,6 +598,7 @@
 
   /** Synthesized drum kit */
   function playDrum(track, row, time, vel) {
+    openTrackInput(track,time);
     if (track.plugin && SDAW.desktop && SDAW.desktop.on) { if (!A.offline) SDAW.desktop.drum(track, row, vel, time); return; }
     if (track.drumMap && track.drumMap[row] && playOneShot(track, track.drumMap[row], time, vel)) return;
     const c = A.ctx, ch = getChain(track), v = vel || 0.8;
@@ -708,7 +772,7 @@
           group.sort((a, b) => up ? b.pitch - a.pitch : a.pitch - b.pitch);
           for (let k = ((+st - o) % L + L) % L; k < len; k += L) {
             const at = start + k, whole = Math.floor(at + 1e-6);
-            group.forEach((n, i) => add(whole, { track: t, note: n, strumIndex: i, frac: at - whole, dur: eff[n.id] || n.dur, tied: !!eff[n.id] }));
+            group.forEach((n, i) => add(whole, { track: t, note: n, strumIndex: i, frac: at - whole, dur: SDAW.midiExpression ? SDAW.midiExpression.duration(t,n,at,eff[n.id] || n.dur) : (eff[n.id] || n.dur), tied: !!eff[n.id] }));
           }
         });
       }
@@ -870,6 +934,7 @@
       if (A.endTimer && A.pos >= A.seq.end) break;   // end already reached: nothing more to schedule (and don't push the stop timer later)
       const tick = seqTick(A.pos);
       A.tl.push([A.nextTime, tick]);
+      if (SDAW.vozViva) SDAW.vozViva.onTick(tick, A.nextTime, td);   // Voz Viva phrases (only if a track uses it)
       dispatch(tick, A.nextTime, td, anySolo);
       if (CONFIG.audio.metronome && tick % SDAW.beatTicks() === 0) {          // a click on every beat of the meter
         const o = c.createOscillator(); o.frequency.value = tick % SDAW.barTicks() === 0 ? 1600 : 1000;
@@ -906,7 +971,7 @@
     return pts[pts.length - 1].v;
   };
   const hasAuto = (t, k) => !!(t.auto && t.auto[k] && t.auto[k].length);
-  const audibleTrack = (t, anySolo) => !t.mute && (!anySolo || t.solo);
+  const audibleTrack = (t, anySolo) => !t.mute && (!anySolo || t.solo) && !SDAW.liveRecording?.isBackingExcluded(t);
   const volGain = v => v * v * 1.2;
   /** Ramp the volume / pan of automated tracks to their value at `tick` */
   function applyAutomation(tick, at, anySolo, jump) {
@@ -933,7 +998,8 @@
       try { applyAutomation(tick, at, anySolo, false); } catch (err) { A.eventError(err, null); }
       evs.forEach(ev => { try {
         const t = ev.track;
-        if (t.mute || (anySolo && !t.solo)) return;
+        if (!audibleTrack(t, anySolo)) return;
+        if (t.engine === 'vozviva' && SDAW.vozViva) return;   // sung as whole phrases (SDAW.vozViva.onTick)
         const time = at + ((ev.frac || 0) + swingShift(tick, ev.frac || 0)) * td;
         if (ev.drum) { if (!(t.midiOut && SDAW.midiOut.drum(t, ev.drum, ev.vel, time))) playDrum(t, ev.drum, time, ev.vel); }
         else if (ev.audio) playAudioClip(t, ev.audio, time, 0);
@@ -1012,11 +1078,12 @@
   }
 
   A.renderOffline = async function (opts) {
+    if (SDAW.liveRecording?.session) throw new Error('Stop live recording before exporting audio.');
     opts = opts || {};
     A.init();
     if (A.playing) A.stop();
     await preloadSamples();
-    const keep = ['ctx', 'master', 'masterAnalyser', 'reverbBus', 'delayBus', 'noise', 'chains', 'active', 'lastPitch', 'seq', 'pos', 'nextTime', 'tl', 'loop', 'patternMode', 'index', 'audioClips'];
+    const keep = ['ctx', 'master', 'masterAnalyser', 'reverbBus', 'delayBus', 'sendNodes', 'noise', 'chains', 'active', 'lastPitch', 'seq', 'pos', 'nextTime', 'tl', 'loop', 'patternMode', 'index', 'audioClips'];
     const saved = {}; keep.forEach(k => { saved[k] = A[k]; });
     const metro = CONFIG.audio.metronome;
     // the export renders a FIXED copy of the project: edits made meanwhile are refused (store.rendering)
@@ -1026,17 +1093,24 @@
     store.rendering = true;
     try {
       A.patternMode = false; A.loop = { on: false, start: 0, end: null }; CONFIG.audio.metronome = false;
+      if (opts.trackIds) store.song.tracks.forEach(t => { t.mute=!opts.trackIds.includes(t.id); t.solo=false; });
       A.rebuildIndex(); buildSequence();
+      if (opts.linear) A.seq={linear:true,start:0,end:store.songTicks()};
       const td = tickDur(), sr = opts.sampleRate || saved.ctx.sampleRate || 44100;
       const seconds = 0.15 + (A.seq.end - A.seq.start) * td + (opts.tail === undefined ? 3 : opts.tail);
       const oc = new OfflineAudioContext(2, Math.ceil(sr * seconds), sr);
       A.ctx = oc; A.chains = {}; A.active = []; A.lastPitch = {}; A.offline = true;
       buildGraph(oc);
+      if (opts.dryMaster) { A.master.disconnect(); A.master.gain.value=1; A.master.connect(oc.destination); }
       SDAW.store.song.tracks.forEach(t => A.updateTrack(t));
       // Guitar Rig tracks: engines, recordings, amp captures and IRs must be ready before rendering
       if (SDAW.guitarRig) { if (opts.onProgress) opts.onProgress(0.005); await SDAW.guitarRig.prepareOffline(oc); }
       if (SDAW.pianoRig) await SDAW.pianoRig.prepareOffline(oc);
       if (SDAW.windRig) await SDAW.windRig.prepareOffline(oc);
+      // Voz Viva singers: every phrase of the song is rendered before the export starts (no-op without them)
+      if (SDAW.vozViva) await SDAW.vozViva.prepareOffline(oc, opts.onProgress);
+      // pedalboards with real models (Airwindows ports, NAM captures + cabinet IRs) finish loading first
+      if (SDAW.pedalsReady) await SDAW.pedalsReady(oc);
       await Promise.allSettled(SDAW.store.song.tracks.flatMap(t =>
         [SDAW.bowed.whenReady(t, oc), SDAW.harp.whenReady(t, oc)]));
       const anySolo = SDAW.store.song.tracks.some(x => x.solo);
@@ -1057,7 +1131,10 @@
       // schedule window by window (like the live scheduler): few nodes alive at a time
       let time = 0.1, pos = A.seq.start;
       const scheduleUntil = (limit) => {
-        while (pos < A.seq.end && time < limit) { dispatch(seqTick(pos), time, td, anySolo); pos++; time += td; }
+        while (pos < A.seq.end && time < limit) {
+          if (SDAW.vozViva) SDAW.vozViva.onTick(seqTick(pos), time, td);   // Voz Viva phrases (only if a track uses it)
+          dispatch(seqTick(pos), time, td, anySolo); pos++; time += td;
+        }
         // Guitar Rig note-offs held back for slides / hammer-ons: final once every earlier note is known
         if (SDAW.guitarRig) SDAW.guitarRig.flushOffline(oc, pos >= A.seq.end ? Infinity : limit);
         if (SDAW.pianoRig) SDAW.pianoRig.flushOffline(oc, pos >= A.seq.end ? Infinity : limit);
@@ -1085,7 +1162,20 @@
       store.song = liveSong; store.rendering = false;
       CONFIG.audio.metronome = metro;
       A.rebuildIndex();
+      SDAW.settings?.apply();
     }
+  };
+
+  A.prepareTracks = function () {
+    const waits = SDAW.store.song.tracks.flatMap(t =>
+      [SDAW.bowed.whenReady(t, A.ctx), SDAW.harp.whenReady(t, A.ctx)]).filter(Boolean);
+    SDAW.store.song.tracks.forEach(t => [SDAW.guitarRig, SDAW.pianoRig, SDAW.windRig].forEach(rig => {
+      const ready = rig?.whenReady?.(t); if (ready) waits.push(ready);
+    }));
+    if (SDAW.vozViva) SDAW.store.song.tracks.forEach(t => {
+      const ready = SDAW.vozViva.whenReady(t); if (ready) waits.push(ready);
+    });
+    return waits;
   };
 
   A.play = function (fromTick, popts) {
@@ -1094,11 +1184,7 @@
     // real instruments (Guitar / Piano / Wind Rig) still loading their recordings, amp captures or
     // IRs: wait for them, so the first notes already have the real sound (Stop cancels the wait)
     if (!(popts && popts.noWait)) {
-      const waits = SDAW.store.song.tracks.flatMap(t =>
-        [SDAW.bowed.whenReady(t, A.ctx), SDAW.harp.whenReady(t, A.ctx)]).filter(Boolean);
-      SDAW.store.song.tracks.forEach(t => [SDAW.guitarRig, SDAW.pianoRig, SDAW.windRig].forEach(R => {
-        const w = R && R.whenReady ? R.whenReady(t) : null; if (w) waits.push(w);
-      }));
+      const waits = A.prepareTracks();
       if (waits.length) {
         const id = A.prepId = (A.prepId || 0) + 1;
         A.preparing = true;
@@ -1118,13 +1204,15 @@
     clearTimeout(A.endTimer); A.endTimer = null;
     A.rebuildIndex();
     buildSequence();
+    if (popts?.onePass) A.seq = { linear: true, start: 0, end: Math.min(SDAW.store.songTicks(), popts.endTick || SDAW.store.songTicks()) };
     A.playing = true;
     A.startTick = fromTick || 0;
     if (A.patternMode) A.startTick = A.startTick % (A.patternLen || 16);
     A.pos = posOfTick(A.startTick);
     A.startTick = seqTick(A.pos);
-    A.startTime = A.ctx.currentTime + 0.06;
+    A.startTime = Math.max(A.ctx.currentTime + 0.06, popts?.startTime || 0);
     A.nextTime = A.startTime;
+    Object.entries(A.chains).forEach(([id,ch])=>{const t=SDAW.store.track(id)||ch.track;if(t)openTrackInput(t,A.startTime);});
     A.tl = [];
     A.lastPitch = {};
     (A.audioClips || []).forEach(({ track, clip }) => {
@@ -1152,9 +1240,10 @@
     SDAW.bus.emit('transport', { playing: true });
   };
 
-  A.stop = function () {
-    if (A.preparing) { A.preparing = false; A.prepId = (A.prepId || 0) + 1; SDAW.bus.emit('transport', { playing: false }); return; }
-    if (!A.playing) return;
+  A.stop = function (options) {
+    const flush = !!(options && options.flush);
+    if (A.preparing) { A.preparing = false; A.prepId = (A.prepId || 0) + 1; if (flush) A.flushEffectTails(); SDAW.bus.emit('transport', { playing: false }); return; }
+    if (!A.playing) { if (flush) A.flushEffectTails(); return; }
     // the position must be read while the transport still runs (getTick returns stopTick once stopped)
     A.stopTick = A.getTick();
     A.playing = false;
@@ -1167,6 +1256,7 @@
     if (SDAW.guitarRig) SDAW.guitarRig.stopAll();
     if (SDAW.pianoRig) SDAW.pianoRig.stopAll();
     if (SDAW.windRig) SDAW.windRig.stopAll();
+    if (SDAW.vozViva) SDAW.vozViva.stopAll();
     if (SDAW.midiOut) SDAW.midiOut.panic();
     if (SDAW.desktop && SDAW.desktop.on) { SDAW.desktop.allOff(); SDAW.desktop.transport(false); }
     // back from automation to the fader values
@@ -1175,6 +1265,7 @@
       const ch = A.chains[t.id]; ch.vol.gain.cancelScheduledValues(now); if (ch.pan.pan) ch.pan.pan.cancelScheduledValues(now);
       A.updateTrack(t);
     });
+    if (flush) A.flushEffectTails();
     SDAW.bus.emit('transport', { playing: false });
   };
 
@@ -1207,6 +1298,8 @@
   };
 
   A.tickDur = tickDur;
+  A.swingShift = swingShift;        // read-only helper: Voz Viva places its phrases with the same swing
+  A.DYN = DYN;                      // dynamics → velocity table (shared with vozviva.js)
   A.setPatternMode = function (on) {
     const was = A.playing; if (was) A.stop();
     A.patternMode = on; A.stopTick = 0;

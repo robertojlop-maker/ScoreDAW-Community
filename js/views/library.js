@@ -102,7 +102,8 @@
         if (!items.length) return;
         list.appendChild(group(g.group, g.icon, items.map(it => item({
           key: 'inst:' + it.name, name: it.name, source: 'Built-in',
-          help: it.name + ' (preview engine) — click to hear, double-click to use on the selected track, drag to a track or the empty area. For real recorded sounds use the Samples tab.',
+          help: it.helpFull ? it.helpFull : it.help !== undefined ? it.name + (it.help ? ' — ' + it.help : '') + ' · click = hear, double-click = use on the selected track (your tweaks of that guitar are kept), drag to a track or the empty area.'
+            : it.name + ' (preview engine) — click to hear, double-click to use on the selected track, drag to a track or the empty area. For real recorded sounds use the Samples tab.',
           payload: Object.assign({ kind: 'instrument' }, it),
           preview: () => SDAW.audio.previewInstrument(it), apply: () => SDAW.applyInstrument(it)
         }))));
@@ -504,6 +505,8 @@
       const wrigS = inst.engine === 'windrig' && t.engine === 'windrig' && t.params && t.params.wrigS;
       t.engine = inst.engine; t.instrument = inst.name; t.source = inst.source; t.params = SDAW.deepCopy(inst.params || {});
       if (inst.engine === 'rig') t.params.rigS = rigS || (SDAW.guitarRig ? SDAW.guitarRig.seed(t.params.rig) : {});
+      // an engine item ("Hollow Body · Höfner Club", "Nylon · String model" …) sets that engine / recording
+      if (inst.engine === 'rig' && SDAW.guitarRig && SDAW.guitarRig.applyItem) SDAW.guitarRig.applyItem(t, inst);
       if (inst.engine === 'pianorig' && SDAW.pianoRig) {
         // a library item with its own starting sound (Wurlitzer, pad, bass…) sets it; otherwise keep your tweaks
         const own = SDAW.pianoRig.itemSound(inst);

@@ -34,13 +34,16 @@
   };
 
   /** Start capturing (called when Record turns on). Resolves true if a take started */
-  R.start = async function () {
+  R.start = async function (options) {
+    options = options || {};
+    if (R.stopping) { SDAW.toast('Wait until the previous take has finished saving.'); return false; }
     if (R.take) return true;
-    const t = R.armedTrack(); if (!t) return false;
+    const t = options.track || R.armedTrack(); if (!t) return false;
     const A = SDAW.audio; A.init();
     const set = (SDAW.settings && SDAW.settings.data) || {};
     const cons = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-    if (set.inputId) cons.deviceId = { exact: set.inputId };
+    const inputId = options.inputId === undefined ? set.inputId : options.inputId;
+    if (inputId) cons.deviceId = { exact: inputId };
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: cons }); } catch (e) {
       SDAW.toast('Audio input not available (' + (e.name || e.message) + ') — allow the microphone and check Settings → Audio');
@@ -50,12 +53,15 @@
     const src = ctx.createMediaStreamSource(stream);
     const sink = ctx.createGain(); sink.gain.value = 0;      // keeps the capture node running, silent
     // blocks = { t: AudioContext time of the block's first sample, L, R }: placed by time when the take ends
-    const take = { track: t, stream, src, sink, blocks: [], first: null, frames: 0 };
+    const take = { track: t, song: SDAW.store.song, live: !!options.live, stream, src, sink,
+      sampleRate: ctx.sampleRate, blocks: [], first: null, frames: 0 };
     const stamp = (time, L, Rr) => {
       if (take.first === null) {
         take.first = time;                                   // capture time of sample 0
         take.tick0 = A.tickAtTime(take.first);               // read now: the timeline is trimmed while playing
       }
+      if (options.channel === 'left') Rr = L;
+      if (options.channel === 'right') L = Rr;
       take.blocks.push({ t: time, L, R: Rr }); take.frames += L.length;
     };
     const RS = SDAW.recStudio;
@@ -85,27 +91,44 @@
   };
 
   /** Stop capturing and turn the take into an audio block */
-  R.stop = async function () {
-    const take = R.take; if (!take) return null;
+  async function stopTake(options) {
+    options = options || {};
+    const take = options.retry ? R.failedTake : R.take; if (!take) return null;
     R.take = null;
-    if (take.node) {                                          // the audio thread sends what it still holds
+    if (take.live && !options.discard && !options.retry && Number.isFinite(take.captureEnd)) {
+      const context = SDAW.audio.ctx, until = take.captureEnd + take.comp;
+      const deadline = performance.now() + Math.max(0, until - context.currentTime) * 1000 + 1000;
+      // The input and its worklet messages may lag the playback clock. Wait
+      // for captured frames through the compensated end before flushing.
+      while (context.state === 'running' && performance.now() < deadline) {
+        const last = take.blocks[take.blocks.length - 1];
+        if (last && last.t + last.L.length / take.sampleRate >= until) break;
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+    }
+    if (take.node && !options.retry) {                        // the audio thread sends what it still holds
       await new Promise(res => { take.onDone = res; take.node.port.postMessage({ on: false }); setTimeout(res, 600); });
       take.node.port.onmessage = null;
     }
     try { take.src.disconnect(); (take.node || take.proc).disconnect(); take.sink.disconnect(); } catch (e) { /* already */ }
     take.stream.getTracks().forEach(x => x.stop());
     SDAW.bus.emit('recording', { on: false });
+    if (options.discard) return null;
     if (!take.frames || take.first === null) { SDAW.toast('Nothing was recorded'); return null; }
-    const A = SDAW.audio, ctx = A.ctx, sr = ctx.sampleRate;
+    const A = SDAW.audio, ctx = A.ctx, sr = take.sampleRate;
     const td = A.tickDur();
     // trim the latency from the start of the take, and anything captured before the song started
-    let tick0 = take.tick0;
+    let tick0 = take.live ? take.startTick : take.tick0;
     const before = tick0 < 0 ? -tick0 * td : 0;
     if (before) tick0 = 0;
     // the length of the take by time (first block → end of the last one), not by counting frames
     const lastB = take.blocks[take.blocks.length - 1], span = Math.max(1, Math.round((lastB.t - take.first) * sr) + lastB.L.length);
-    const skip = Math.min(span - 1, Math.round((take.comp + before) * sr));
-    const n = span - skip;
+    const skip = take.live ? Math.max(0, Math.round((take.captureAt + take.comp - take.first) * sr)) :
+      Math.min(span - 1, Math.round((take.comp + before) * sr));
+    const finish = take.live && Number.isFinite(take.captureEnd) ?
+      Math.min(span, Math.round((take.captureEnd + take.comp - take.first) * sr)) : span;
+    const n = finish - skip;
+    if (n <= 0) { SDAW.toast('Stopped before recording began'); return null; }
     const buf = ctx.createBuffer(2, n, sr);
     // every block where its time stamp says (repeated blocks overwrite, a lost one stays silent)
     const L = buf.getChannelData(0), Rr = buf.getChannelData(1);
@@ -120,16 +143,27 @@
     const t = take.track;
     const name = 'Rec ' + (++R.count) + ' - ' + t.name + '.wav';
     const blob = SDAW.exporter.encodeWav(buf, 24, 1);
-    const id = await SDAW.samples.importFile(new File([blob], name, { type: 'audio/wav' }), name);
     let clip;
-    SDAW.store.mutate('Record audio', () => {
-      SDAW.registerSample(id);
-      clip = SDAW.store.placeAudio(t, id, start, len);
-      clip.offset = lead;
-    });
+    try {
+      if (SDAW.store.song !== take.song) throw new Error('The project changed before the take was saved.');
+      const id = await SDAW.samples.importFile(new File([blob], name, { type: 'audio/wav' }), name);
+      if (SDAW.store.song !== take.song || SDAW.store.rendering) throw new Error('Finish the current operation and retry saving the recording.');
+      SDAW.store.mutate('Record audio', () => {
+        if (take.live && !SDAW.store.track(t.id)) { SDAW.liveRecording?.activateTake(t); SDAW.store.song.tracks.push(t); }
+        SDAW.registerSample(id);
+        clip = SDAW.store.placeAudio(t, id, start, len);
+        clip.offset = lead;
+      });
+      if (R.failedTake === take) R.failedTake = null;
+    } catch (err) { R.failedTake = take; throw err; }
     SDAW.store.selectClip(t.id, clip.id);
     SDAW.toast('Recorded ' + buf.duration.toFixed(1) + ' s on "' + t.name + '" (bar ' + SDAW.barText(start) + ')');
     return clip;
+  }
+  R.stop = function (options) {
+    if (R.stopping) return R.stopping;
+    R.stopping = stopTake(options).finally(() => { R.stopping = null; });
+    return R.stopping;
   };
 
   R.toggleArm = function (t) {
@@ -138,5 +172,9 @@
   };
 
   // stopping the transport ends the take
-  SDAW.bus.on('transport', (e) => { if (e && e.playing === false && R.take) R.stop(); });
+  SDAW.bus.on('transport', (e) => {
+    if (e && e.playing === false && !e.preparing && R.take && !R.take.live) {
+      R.stop().catch(err => SDAW.toast('Could not save the recording: ' + err.message));
+    }
+  });
 })(window.SDAW);

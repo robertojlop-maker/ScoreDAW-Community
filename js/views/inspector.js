@@ -20,6 +20,7 @@
       SDAW.audio.previewBowed(t);
       return;
     }
+    if (t.engine === 'vozviva' && SDAW.vozViva) { SDAW.vozViva.previewTrack(t); return; }   // a short sung phrase
     const base = t.type === 'bass' ? 40 : 60;
     [0, 4, 7, 12].forEach((iv, i) => setTimeout(() => SDAW.audio.previewNote(t, base + iv, { dur: 0.45 }), i * 160));
   }
@@ -38,6 +39,7 @@
     { id: 'bowed', name: 'Bowed Strings (recorded)' },
     { id: 'strings', name: 'Ensemble Engine' },
     { id: 'synth', name: 'Synth Engine' },
+    { id: 'vozviva', name: 'Voz Viva (real singers, optional)' },
     { id: 'drums', name: 'Drum Engine' }
   ];
   function section(id, title, content, icon, cls) {
@@ -49,14 +51,38 @@
     return sec;
   }
 
+  /**
+   * Undo for a slider drag: the snapshot is taken BEFORE the first move (store.beginEdit),
+   * so Ctrl+Z brings back the value the slider had. Release = commit (store.endEdit).
+   * While an export / freeze is rendering, the slider does not move (store.mutate shows why on release).
+   */
+  function dragUndo(label) {
+    const s = SDAW.store;
+    let editing = false;
+    return {
+      /** call on every input event; false = the move is not allowed now */
+      move() {
+        if (s.rendering || SDAW.trackFreeze?.busy || SDAW.guidedExport?.busy) return false;
+        if (!editing) { s.beginEdit(); editing = true; }
+        return true;
+      },
+      /** call on the change event (slider released) */
+      done() { if (editing) { editing = false; s.endEdit(label); } else s.mutate(label, () => {}); }
+    };
+  }
+
   /** Fade length of an audio block, in beats (stored in ticks) */
   function fadeRow(label, c, key) {
     const val = el('span', { class: 'val' }, ((c[key] || 0) / 4) + ' b');
+    const undo = dragUndo(label);
     return el('div', { class: 'insp-row' }, [
       el('span', {}, label),
       el('input', { type: 'range', min: 0, max: Math.max(1, Math.min(64, c.len)), step: 1, value: c[key] || 0,
-        oninput: e => { c[key] = +e.target.value; val.textContent = (c[key] / 4) + ' b'; SDAW.arrange.drawLanes(); },
-        onchange: () => SDAW.store.mutate(label, () => {}) }),
+        oninput: e => {
+          if (!undo.move()) { e.target.value = c[key] || 0; return; }
+          c[key] = +e.target.value; val.textContent = (c[key] / 4) + ' b'; SDAW.arrange.drawLanes();
+        },
+        onchange: () => undo.done() }),
       val
     ]);
   }
@@ -87,14 +113,18 @@
     return rows;
   }
 
-  /** Slider row bound to obj[key]; commit = undo point on release */
+  /** Slider row bound to obj[key]; Ctrl+Z after a drag brings back the value it had (dragUndo) */
   function slider(label, obj, key, min, max, step, fmt, onLive) {
     const val = el('span', { class: 'val' }, fmt ? fmt(obj[key]) : obj[key]);
+    const undo = dragUndo(label);
     return el('div', { class: 'insp-row' }, [
       el('span', {}, label),
       el('input', { type: 'range', min, max, step, value: obj[key],
-        oninput: e => { obj[key] = +e.target.value; val.textContent = fmt ? fmt(obj[key]) : obj[key]; onLive && onLive(); },
-        onchange: () => SDAW.store.mutate(label, () => {}) }),
+        oninput: e => {
+          if (!undo.move()) { e.target.value = obj[key]; return; }
+          obj[key] = +e.target.value; val.textContent = fmt ? fmt(obj[key]) : obj[key]; onLive && onLive();
+        },
+        onchange: () => undo.done() }),
       val
     ]);
   }
@@ -132,7 +162,7 @@
     const slot = section('sound', 'Sound Slot', [
       el('div', { class: 'inst-card' }, [
         el('span', { class: 'big-ico' }, rig ? (GL.TYPES[RG.model(t)].icon || '🎸') : prig ? (PL.TYPES[PR.model(t)].icon || '🎹') : wrig ? (WL.TYPES[WR.model(t)].icon || '🎷') : SDAW.TRACK_ICONS[t.type] || '🎵'),
-        el('div', {}, [el('b', {}, t.instrument), el('small', {}, (t.sampler ? 'Real samples: ' + t.sampler.zones.length + ' zone(s) from your library' : rig ? 'Guitar Rig · real recordings, real amps and cabinets' : prig ? 'Piano Rig · ' + PL.TYPES[PR.model(t)].name : wrig ? 'Wind Rig · ' + WL.TYPES[WR.model(t)].name + ' (real recordings)' : ['bowed', 'harp'].includes(t.engine) ? (t.source || 'Acoustic recordings') : 'Built-in preview engine') + ' · drop an instrument or a sample here')])
+        el('div', {}, [el('b', {}, t.instrument), el('small', {}, (t.sampler ? 'Real samples: ' + t.sampler.zones.length + ' zone(s) from your library' : rig ? 'Guitar Rig · real recordings, real amps and cabinets' : prig ? 'Piano Rig · ' + PL.TYPES[PR.model(t)].name : wrig ? 'Wind Rig · ' + WL.TYPES[WR.model(t)].name + ' (real recordings)' : ['bowed', 'harp', 'vozviva'].includes(t.engine) ? (t.source || 'Acoustic recordings') : 'Built-in preview engine') + ' · drop an instrument or a sample here')])
       ]),
       prig ? el('div', { class: 'insp-row rig-row' }, [
         el('button', { class: 'btn primary rig-open', 'data-help': 'Open the Piano Rig of this track: instrument, colour and brightness, pedal, strings, electric piano amp, synth, organ drawbars and rotary speaker, effects', onclick: () => SDAW.prigPanel.open(t.id) }, '🎹 Open Piano Rig…')
@@ -142,6 +172,8 @@
         el('button', { class: 'btn primary rig-open', 'data-help': 'Open the Wind Rig of this track: instrument, mute, phrasing (legato, staccato), vibrato, scoops and falls, breath and growl, section, microphone, effects', onclick: () => SDAW.wrigPanel.open(t.id) }, '🎷 Open Wind Rig…')
       ]) : null,
       wrig ? el('div', { class: 'rig-status', id: 'inspWrigStatus' }, wrigStatusText(t)) : null,
+      // Voz Viva singer: voice, vowel, technique, room and the phrase status (js/vozviva.js)
+      ...(t.engine === 'vozviva' && SDAW.vozViva ? SDAW.vozViva.inspectorRows(t) : []),
       rig ? el('div', { class: 'insp-row rig-row' }, [
         el('button', { class: 'btn primary rig-open', 'data-help': 'Open the Guitar Rig of this track: guitar model, colour and brightness, pickups, the 3D amplifier, cabinet, microphone and effects (also: double-click the track name)', onclick: () => SDAW.rigPanel.open(t.id) }, '🎸 Open Guitar Rig…')
       ]) : null,
@@ -245,6 +277,31 @@
       }, [el('div', { class: 'knobs' }, [el('i'), el('i'), el('i')]), el('b', {}, m.short), el('small', {}, pt.label), el('span', { class: 'led' })]);
     }));
     const chain = PT.filter(pt => t.fx[pt.key].on).map(pt => SDAW.pedalModel(pt.key, t.fx[pt.key].model).short).join(' → ') || 'No pedals on';
+    // Guitar Rig tracks: the rig's own drive, amp, modulation, delay and reverb play BEFORE these
+    // pedals. Show them in the chain, and warn when a drive / distortion / amp pedal here also
+    // distorts the rig's delay and reverb (its quiet echoes become loud, as if a delay was added).
+    let rigFx = null;
+    if (rig) {
+      try {
+        const rs = RG.settings(t, RG.model(t)) || {};
+        rigFx = {
+          parts: [rs.pedalType && rs.pedalType !== 'Off' ? rs.pedalType : null, rs.ampModel || null,
+            rs.chorusMix > 0 ? (rs.chorusType || 'Chorus') : null, rs.tremMix > 0 ? 'Tremolo' : null,
+            rs.delayMix > 0 ? 'Delay ' + Math.round(rs.delayTime || 0) + ' ms' : null,
+            rs.reverbMix > 0 ? (rs.reverbType || 'Reverb') : null].filter(Boolean),
+          tails: (rs.delayMix > 0 ? ['delay'] : []).concat(rs.reverbMix > 0 ? ['reverb'] : [])
+        };
+      } catch (e) { rigFx = null; }
+    }
+    const drivers = PT.filter(pt => ['drive', 'dist', 'amp'].includes(pt.key) && t.fx[pt.key].on).map(pt => pt.name);
+    const rigWarn = rigFx && rigFx.tails.length && drivers.length ? el('div', {
+      class: 'model-desc rig-fx-warn', style: { color: '#ffd28a', borderLeft: '3px solid #ffb02e', paddingLeft: '8px' },
+      'data-help': 'The Track FX pedals are added after the Guitar Rig. A drive, distortion or amp here also distorts the echoes of the Guitar Rig delay and reverb.'
+    }, [
+      '⚠ ' + drivers.join(' + ') + ' here comes AFTER the Guitar Rig, so it also distorts the rig\'s ' + rigFx.tails.join(' and ') +
+      ' — the echoes become loud. For a normal pedalboard sound use the drive pedal inside the Guitar Rig (Amp & Cabinet tab), or turn off the rig\'s ' + rigFx.tails.join(' / ') + '. ',
+      el('button', { class: 'chip-btn', 'data-help': 'Open the Guitar Rig of this track (its drive pedal, delay and reverb)', onclick: () => SDAW.rigPanel.open(t.id) }, '🎸 Open Guitar Rig…')
+    ]) : null;
     const cur = PT.find(p => p.key === ins.pedal), cf = t.fx[cur.key], cm = SDAW.pedalModel(cur.key, cf.model);
     const fmt = (k) => k[5] === 'dB' ? (v => (v > 0 ? '+' : '') + v.toFixed(1) + ' dB') : k[5] === 'sync' ? (v => SDAW.DELAY_SYNC[Math.round(v)].name) : pct;
     const knobs = cur.knobs.map(k => slider(k[1], cf, k[0], k[2], k[3], k[4], fmt(k), live));
@@ -253,7 +310,9 @@
       prig ? el('div', { class: 'model-desc' }, '🎹 This track has its own effects in the Piano Rig. Pedals switched on here are added after it.') : null,
       wrig ? el('div', { class: 'model-desc' }, '🎷 This track has its own microphone, room and effects in the Wind Rig. Pedals switched on here are added after it.') : null,
       pedals,
-      el('div', { class: 'chain-label' }, chain),
+      el('div', { class: 'chain-label', 'data-help': 'Signal order of this track: the Guitar Rig (when the track has one) first, then the pedals that are on' },
+        (rigFx && rigFx.parts.length ? '🎸 Guitar Rig (' + rigFx.parts.join(' · ') + ') → ' : '') + chain),
+      rigWarn,
       el('div', { class: 'pedal-editor', style: { borderColor: cm.color + '88' } }, [
         el('div', { class: 'insp-row' }, [
           el('b', { style: { color: '#fff', minWidth: '92px' } }, cur.name),

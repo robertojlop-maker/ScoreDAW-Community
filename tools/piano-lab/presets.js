@@ -88,7 +88,7 @@
   };
   PL.TYPE_IDS = Object.keys(PL.TYPES);
   /** recordings used by the electric piano models */
-  PL.EP_MODELS = { 'Rhodes (tines)': { lib: 'rhodes', reed: 0 }, 'Wurlitzer (reeds)': { lib: 'wurlitzer', reed: 1 } };
+  PL.EP_MODELS = { 'Rhodes (tines)': { lib: null, reed: 0 }, 'Wurlitzer (reeds)': { lib: 'wurlitzer', reed: 1 } };
   /** amp / speaker voicings of the electric piano chain: [type, freq, Q, gain] filters */
   PL.EP_AMPS = {
     'Direct (DI)': [],

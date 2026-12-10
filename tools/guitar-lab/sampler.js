@@ -9,6 +9,13 @@
  *  · release noises (finger lifting off the string) and fret / mute noises
  *  · pitch: exact sample when available, otherwise the nearest one re-pitched
  *  · bends, delayed vibrato, slides (glide), hammer-ons, palm mute, dead notes
+ *  · RECORDED ARTICULATIONS when the library has them (region.art):
+ *      'stac'   staccato / palm-muted notes  → palm mute (PM) and staccato notes
+ *      'hammer' hammer-ons / legato notes    → hammer-ons and pull-offs
+ *      'harm'   harmonics                    → natural / pinch harmonics
+ *      'dead'   dead (fully muted) notes     → dead notes (x)
+ *      'vib'    notes with vibrato           → notes marked vibrato
+ *    and 'noise' regions (fret / string noises) → the string squeaks
  *  · looped samples (short libraries) get a natural exponential decay
  *  Events are the same as the physical model's: {type:'on'|'off'|'bend', t, s, midi, vel, id, ...}
  * ===================================================================== */
@@ -47,8 +54,25 @@
     return GL.decodeLibrary(meta, bin, onProgress);
   };
 
-  /* ----------------------------------------------- SFZ (user folders) */
+  /* =================================================== USER FOLDERS ==
+   * GL.libraryFromFiles(files, onProgress, opts) builds a library from a
+   * folder you chose (File objects with webkitRelativePath). It understands:
+   *   1. SFZ            (.sfz, with #include / #define, keyswitch articulations,
+   *                      CC conditions at their default values, loops)
+   *   2. Decent Sampler (.dspreset — most Pianobook libraries)
+   *   3. IDMT-SMT-GUITAR (annotation .xml + audio .wav: notes are cut out of the
+   *                      recordings, with their playing technique)
+   *   4. plain audio files named by note ("Guitar_A3.wav", "gtr-c#4-v2.flac")
+   *      or by MIDI number in brackets ("GtrClass-5f,2s(64)~v03.wav", Freesound
+   *      Quartertone) — velocity layers "~v1…v5" / "_v2" / pp…ff, string ",2s"
+   *   WAV sustain loops ('smpl' chunk) are read and used.
+   * Articulations are recognised by name (group label, keyswitch label, file
+   * name): staccato / palm mute → 'stac', hammer / legato → 'hammer',
+   * harmonic → 'harm', dead / ghost → 'dead', vibrato → 'vib'; fret / string
+   * noises → 'noise' regions (used for the string squeaks).
+   * ------------------------------------------------------------------- */
   const NOTE = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+  const OPEN = [40, 45, 50, 55, 59, 64];                    // standard tuning, low E first
   function noteNum(v) {
     v = String(v).trim();
     if (/^-?\d+$/.test(v)) return +v;
@@ -56,12 +80,24 @@
     if (!m) return 60;
     return NOTE[m[1].toLowerCase()] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (+m[3] + 1) * 12;
   }
+  /** articulation from a label / group / file name ('' = normal note, 'skip' = not usable) */
+  GL.artOf = function (text) {
+    const t = ' ' + String(text || '').toLowerCase().replace(/[_\-.]/g, ' ') + ' ';
+    if (/noise|squeak|fret fx|string fx|scrape|\bfx\b|knock|body hit|slap body/.test(t)) return 'noise';
+    if (/harm/.test(t)) return 'harm';
+    if (/dead|ghost|x note|choke/.test(t)) return 'dead';
+    if (/stac|palm|\bpm\b|mute|muted|chug/.test(t)) return 'stac';
+    if (/hammer|legato|slur|pull ?off|\bho\b|\bpo\b|\bhp\b/.test(t)) return 'hammer';
+    if (/vibrato|\bvib\b/.test(t)) return 'vib';
+    if (/slide|gliss|bend|trill|tremolo|strum|chord|rake|sweep|release/.test(t)) return 'skip';
+    return '';
+  };
   /** Minimal SFZ parser (control / global / master / group / region, #define) */
   GL.parseSFZ = function (text) {
     text = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
     const defs = {};
     text = text.replace(/#define\s+(\$\w+)\s+(\S+)/g, (m, k, v) => { defs[k] = v; return ''; });
-    Object.keys(defs).forEach(k => { text = text.split(k).join(defs[k]); });
+    Object.keys(defs).sort((a, b) => b.length - a.length).forEach(k => { text = text.split(k).join(defs[k]); });
     const scopes = { control: {}, global: {}, master: {}, group: {} }, regions = [];
     const parts = text.split(/<(\w+)>/);
     for (let i = 1; i < parts.length; i += 2) {
@@ -69,82 +105,288 @@
       const re = /(\w+)=/g, ms = [];
       let m; while ((m = re.exec(body))) ms.push(m);
       ms.forEach((mm, j) => { const end = j + 1 < ms.length ? ms[j + 1].index : body.length; ops[mm[1]] = body.slice(mm.index + mm[0].length, end).trim(); });
-      if (head === 'control') scopes.control = ops;
+      if (head === 'control') scopes.control = Object.assign({}, scopes.control, ops);
       else if (head === 'global') { scopes.global = ops; scopes.master = {}; scopes.group = {}; }
       else if (head === 'master') { scopes.master = ops; scopes.group = {}; }
       else if (head === 'group') scopes.group = ops;
-      else if (head === 'region') regions.push(Object.assign({}, scopes.global, scopes.master, scopes.group, ops, { _dp: scopes.control.default_path || '' }));
+      else if (head === 'region') regions.push(Object.assign({}, scopes.global, scopes.master, scopes.group, ops, { _dp: scopes.control.default_path || '', _ctl: scopes.control }));
     }
     return regions;
   };
-  /**
-   * Build a library from a folder chosen by the user (File objects with webkitRelativePath).
-   * Uses the first .sfz file found (or maps WAV/FLAC/OGG files by note name in their file name).
-   */
-  GL.libraryFromFiles = async function (files, onProgress) {
-    const byPath = {};
-    files.forEach(f => { byPath[(f.webkitRelativePath || f.name).replace(/\\/g, '/').toLowerCase()] = f; });
-    const sfzs = files.filter(f => /\.sfz$/i.test(f.name)).sort((a, b) => a.webkitRelativePath.length - b.webkitRelativePath.length);
-    const regionsIn = [];
-    if (sfzs.length) {
-      const sfz = sfzs[0], dir = (sfz.webkitRelativePath || sfz.name).replace(/\\/g, '/').split('/').slice(0, -1).join('/');
-      // #include "file.sfz" (relative to the main file), up to 4 levels
-      let text = await sfz.text();
-      for (let depth = 0; depth < 4 && /#include/.test(text); depth++) {
-        const incs = [...text.matchAll(/#include\s+"([^"]+)"/g)];
-        for (const m of incs) {
-          const key = ((dir ? dir + '/' : '') + m[1].replace(/\\/g, '/')).toLowerCase();
-          const inc = byPath[key];
-          text = text.replace(m[0], inc ? await inc.text() : '');
-        }
-      }
-      GL.parseSFZ(text).forEach(r => {
-        if (!r.sample) return;
-        const trig = r.trigger || 'attack';
-        if (trig !== 'attack' && trig !== 'release') return;
-        const rel = (r._dp + r.sample).replace(/\\/g, '/');
-        const parts = (dir ? dir + '/' + rel : rel).split('/'), stack = [];
-        parts.forEach(p => { if (p === '..') stack.pop(); else if (p && p !== '.') stack.push(p); });
-        const file = byPath[stack.join('/').toLowerCase()];
-        if (!file) return;
-        const lo = r.key !== undefined ? noteNum(r.key) : noteNum(r.lokey || 0), hi = r.key !== undefined ? lo : noteNum(r.hikey || 127);
-        regionsIn.push({ file, lo, hi, key: r.pitch_keycenter !== undefined ? noteNum(r.pitch_keycenter) : (r.key !== undefined ? lo : lo),
-          lv: +(r.lovel || 1), hv: +(r.hivel || 127), rand: +(r.lorand || 0), trig, tune: (+r.tune || 0) + 100 * (+r.transpose || 0), vol: +r.volume || 0 });
-      });
-    } else {
-      // no SFZ: the note name must be in the file name (e.g. "Guitar_A3.wav", "gtr-c#4-v2.flac")
-      files.filter(f => /\.(wav|flac|ogg|mp3)$/i.test(f.name)).forEach(f => {
-        const m = /(?:^|[^a-z])([a-g])([#b]?)(-?\d)(?![0-9])/i.exec(f.name.replace(/\.[a-z0-9]+$/i, ''));
-        if (!m) return;
-        const n = noteNum(m[1] + m[2] + m[3]);
-        regionsIn.push({ file: f, lo: n, hi: n, key: n, lv: 1, hv: 127, rand: 0, trig: 'attack', tune: 0, vol: 0 });
-      });
-      // spread single notes over the gaps
-      const at = regionsIn.filter(r => r.trig === 'attack').sort((a, b) => a.key - b.key);
-      at.forEach((r, i) => { r.lo = i ? Math.floor((at[i - 1].key + r.key) / 2) + 1 : 0; r.hi = i < at.length - 1 ? Math.floor((r.key + at[i + 1].key) / 2) : 127; });
+  /** locc / hicc conditions at the library's default controller values (set_ccN) */
+  function ccOk(r) {
+    const ctl = r._ctl || {};
+    for (const k of Object.keys(r)) {
+      const m = /^(lo|hi)cc(\d+)$/.exec(k); if (!m) continue;
+      const cc = +(ctl['set_cc' + m[2]] || 0), v = +r[k];
+      if (m[1] === 'lo' && cc < v) return false;
+      if (m[1] === 'hi' && cc > v) return false;
     }
-    if (!regionsIn.length) throw new Error('No playable samples found (needs an .sfz file, or note names in the file names)');
+    return true;
+  }
+  /** WAV 'smpl' chunk → sustain loop [start, end] in samples + the file's rate */
+  function wavLoop(ab) {
+    try {
+      const dv = new DataView(ab);
+      if (dv.getUint32(0, false) !== 0x52494646) return null;                 // 'RIFF'
+      let p = 12, sr = 0, loop = null;
+      while (p + 8 <= dv.byteLength) {
+        const id = dv.getUint32(p, false), len = dv.getUint32(p + 4, true);
+        if (id === 0x666d7420) sr = dv.getUint32(p + 12, true);                // 'fmt '
+        if (id === 0x736d706c && len >= 60) {                                    // 'smpl'
+          const n = dv.getUint32(p + 8 + 28, true);
+          if (n > 0) { const a = dv.getUint32(p + 8 + 36 + 8, true), b = dv.getUint32(p + 8 + 36 + 12, true); if (b > a + 64) loop = [a, b]; }
+        }
+        p += 8 + len + (len & 1);
+      }
+      return loop && sr ? { loop, sr } : null;
+    } catch (e) { return null; }
+  }
+  const relOf = f => (f.webkitRelativePath || f.name).replace(/\\/g, '/');
+  function resolvePath(dir, rel, byPath) {
+    const parts = ((dir ? dir + '/' : '') + rel.replace(/\\/g, '/')).split('/'), stack = [];
+    parts.forEach(p => { if (p === '..') stack.pop(); else if (p && p !== '.') stack.push(p); });
+    return byPath[stack.join('/').toLowerCase()];
+  }
+
+  /* --------------------------------------------- 1. SFZ */
+  async function regionsFromSFZ(files, byPath) {
+    // the main program: shortest path, not a "release" / "noise" sub-file
+    const sfzs = files.filter(f => /\.sfz$/i.test(f.name))
+      .sort((a, b) => (/(release|noise|fx|_rel)/i.test(a.name) - /(release|noise|fx|_rel)/i.test(b.name)) || relOf(a).length - relOf(b).length);
+    const sfz = sfzs[0], dir = relOf(sfz).split('/').slice(0, -1).join('/');
+    let text = await sfz.text();
+    for (let depth = 0; depth < 5 && /#include/.test(text); depth++) {
+      const incs = [...text.matchAll(/#include\s+"([^"]+)"/g)];
+      for (const m of incs) { const inc = resolvePath(dir, m[1], byPath); text = text.replace(m[0], inc ? await inc.text() : ''); }
+    }
+    const regs = GL.parseSFZ(text).filter(r => r.sample && ccOk(r));
+    // keyswitches: the default one = normal notes, the others by their label
+    const ctl = regs.length ? regs[0]._ctl : {};
+    const sws = [...new Set(regs.filter(r => r.sw_last !== undefined).map(r => noteNum(r.sw_last)))];
+    const swDefault = regs.find(r => r.sw_default !== undefined) ? noteNum(regs.find(r => r.sw_default !== undefined).sw_default)
+      : ctl.sw_default !== undefined ? noteNum(ctl.sw_default) : (sws.length ? Math.min(...sws) : null);
+    const out = [];
+    regs.forEach(r => {
+      let trig = r.trigger || 'attack';
+      if (trig !== 'attack' && trig !== 'release' && trig !== 'first' && trig !== 'legato') return;
+      let art = '';
+      if (r.sw_last !== undefined && noteNum(r.sw_last) !== swDefault) {
+        art = GL.artOf((r.sw_label || '') + ' ' + (r.group_label || '') + ' ' + r.sample);
+        if (!art || art === 'skip') return;                                    // an articulation we cannot use
+      } else if (trig === 'legato') art = 'hammer';
+      else if (trig !== 'release') {
+        art = GL.artOf((r.group_label || '') + ' ' + r.sample);
+        if (art === 'skip') return;
+      }
+      if (trig === 'first' || trig === 'legato') trig = 'attack';
+      if (art === 'noise') { trig = 'noise'; art = ''; }
+      const file = resolvePath(dir, (r._dp || '') + r.sample, byPath);
+      if (!file) return;
+      const lo = r.key !== undefined ? noteNum(r.key) : noteNum(r.lokey || 0), hi = r.key !== undefined ? lo : noteNum(r.hikey || 127);
+      const loop = r.loop_start !== undefined && r.loop_end !== undefined && /loop_(continuous|sustain)/.test(r.loop_mode || '') ? [+r.loop_start, +r.loop_end] : null;
+      out.push({ file, lo, hi, key: r.pitch_keycenter !== undefined ? noteNum(r.pitch_keycenter) : lo,
+        lv: +(r.lovel || 1), hv: +(r.hivel || 127), rand: +(r.seq_position || 0) * 10 + +(r.lorand || 0), trig, art,
+        tune: (+r.tune || 0) + 100 * (+r.transpose || 0), vol: +r.volume || 0, loop,
+        str: r.string !== undefined && r.string !== '' ? +r.string : undefined });          // 'string=N': ScoreDAW recorder opcode
+    });
+    return { regions: out, name: sfz.name.replace(/\.sfz$/i, '') };
+  }
+
+  /* --------------------------------------------- 2. Decent Sampler */
+  async function regionsFromDS(files, byPath) {
+    const ds = files.filter(f => /\.dspreset$/i.test(f.name)).sort((a, b) => relOf(a).length - relOf(b).length)[0];
+    const dir = relOf(ds).split('/').slice(0, -1).join('/');
+    const xml = new DOMParser().parseFromString(await ds.text(), 'application/xml');
+    const out = [];
+    const attr = (els, k) => { for (const e of els) if (e && e.getAttribute && e.getAttribute(k) !== null) return e.getAttribute(k); return null; };
+    const dbv = v => (v === null ? 0 : parseFloat(String(v).replace(/db/i, '')) || 0);
+    xml.querySelectorAll('group').forEach(g => {
+      if ((g.getAttribute('enabled') || 'true') === 'false') return;
+      const groups = g.parentNode;
+      const gArt = GL.artOf((g.getAttribute('name') || '') + ' ' + (g.getAttribute('tags') || ''));
+      g.querySelectorAll('sample').forEach(sm => {
+        const chain = [sm, g, groups];
+        const path = sm.getAttribute('path'); if (!path) return;
+        const file = resolvePath(dir, path, byPath); if (!file) return;
+        let trig = attr(chain, 'trigger') || 'attack';
+        if (trig !== 'attack' && trig !== 'release' && trig !== 'first' && trig !== 'legato') return;
+        let art = gArt || GL.artOf(path);
+        if (art === 'skip') { if (trig !== 'release') return; art = ''; }
+        if (trig === 'legato') art = 'hammer';
+        if (trig !== 'release') trig = 'attack';
+        if (art === 'noise') { trig = 'noise'; art = ''; }
+        const root = noteNum(attr(chain, 'rootNote') || 60);
+        const lo = attr(chain, 'loNote') !== null ? noteNum(attr(chain, 'loNote')) : root, hi = attr(chain, 'hiNote') !== null ? noteNum(attr(chain, 'hiNote')) : root;
+        const ls = attr(chain, 'loopStart'), le = attr(chain, 'loopEnd'), lon = (attr(chain, 'loopEnabled') || 'false') === 'true';
+        out.push({ file, lo, hi, key: root, lv: +(attr(chain, 'loVel') || 1), hv: +(attr(chain, 'hiVel') || 127),
+          rand: +(attr(chain, 'seqPosition') || 0), trig, art, tune: 100 * (parseFloat(attr(chain, 'tuning') || 0) || 0),
+          vol: dbv(attr(chain, 'volume')), loop: lon && ls !== null && le !== null ? [+ls, +le] : null });
+      });
+    });
+    return { regions: out, name: ds.name.replace(/\.dspreset$/i, '') };
+  }
+
+  /* --------------------------------------------- 3. IDMT-SMT-GUITAR */
+  async function regionsFromIDMT(files, byPath) {
+    const xmls = files.filter(f => /\.xml$/i.test(f.name));
+    const wavs = {}; files.filter(f => /\.wav$/i.test(f.name)).forEach(f => { wavs[f.name.toLowerCase()] = f; });
+    const tag = (ev, re) => { for (const c of ev.children) if (re.test(c.tagName)) return c.textContent.trim(); return null; };
+    const out = [];
+    for (const xf of xmls) {
+      const doc = new DOMParser().parseFromString(await xf.text(), 'application/xml');
+      const named = doc.querySelector('audioFileName');
+      const wname = (named ? named.textContent.trim().split(/[\\/]/).pop() : xf.name.replace(/\.xml$/i, '.wav')).toLowerCase();
+      const file = wavs[wname] || wavs[wname.replace(/\.wav$/, '') + '.wav']; if (!file) continue;
+      const evs = [...doc.querySelectorAll('event')].map(ev => ({
+        pitch: +tag(ev, /^pitch$/i), on: +tag(ev, /onset/i), off: +tag(ev, /offset/i),
+        exc: (tag(ev, /excitation/i) || '').toUpperCase(), exp: (tag(ev, /expression/i) || '').toUpperCase(),
+        fret: tag(ev, /fret/i), str: tag(ev, /string/i)
+      })).filter(e => isFinite(e.pitch) && e.pitch > 20 && isFinite(e.on));
+      evs.sort((a, b) => a.on - b.on);
+      evs.forEach((e, i) => {
+        // polyphonic moments (chords) cannot be cut into single notes: skip overlapping events
+        const prev = evs[i - 1], next = evs[i + 1];
+        if ((prev && prev.off > e.on + 0.01) || (next && next.on < (isFinite(e.off) ? e.off : e.on + 1) - 0.01)) return;
+        let art = e.exp === 'HA' ? 'harm' : e.exp === 'DN' ? 'dead' : e.exp === 'VI' ? 'vib' : (e.exp === 'BE' || e.exp === 'SL') ? 'skip' : '';
+        if (!art && e.exc === 'MU') art = 'stac';
+        if (art === 'skip') return;
+        const end = next ? Math.min(next.on - 0.002, (isFinite(e.off) ? e.off : e.on + 2) + 0.4) : (isFinite(e.off) ? e.off + 0.4 : e.on + 3);
+        out.push({ file, slice: [Math.max(0, e.on - 0.004), Math.max(e.on + 0.12, end)], lo: e.pitch, hi: e.pitch, key: e.pitch,
+          lv: 1, hv: 127, rand: e.exc === 'FS' ? 50 : 0, trig: 'attack', art, tune: 0, vol: 0, loop: null, finger: e.exc === 'FS' });
+      });
+    }
+    // picked and finger-style notes of the same pitch: keep the picked ones (finger only where no pick)
+    const picked = new Set(out.filter(r => !r.finger).map(r => r.art + '|' + r.key));
+    const res = out.filter(r => !r.finger || !picked.has(r.art + '|' + r.key));
+    spreadKeys(res.filter(r => r.trig === 'attack' && !r.art));
+    ['stac', 'harm', 'dead', 'vib'].forEach(a => spreadKeys(res.filter(r => r.art === a)));
+    return { regions: res, name: 'IDMT-SMT-GUITAR' };
+  }
+
+  /* --------------------------------------------- 4. audio files named by note */
+  function regionsFromNames(files) {
+    const out = [];
+    files.filter(f => /\.(wav|flac|ogg|mp3)$/i.test(f.name)).forEach(f => {
+      const base = f.name.replace(/\.[a-z0-9]+$/i, '');
+      let n = null, fret = null, str = null;
+      const mm = /\((\d{2,3})\)/.exec(base);                                  // "(64)" = MIDI number (Quartertone)
+      if (mm) n = +mm[1];
+      else { const m = /(?:^|[^a-z])([a-g])([#b]?)(-?\d)(?![0-9])/i.exec(base); if (m) n = noteNum(m[1] + m[2] + m[3]); }
+      const fm = /(\d+)f,(\d)s/i.exec(base); if (fm) { fret = +fm[1]; str = +fm[2]; }   // "5f,2s" = fret 5, string 2
+      const art = GL.artOf(base);
+      if (n === null) { if (art === 'noise') out.push({ file: f, lo: 0, hi: 127, key: 60, lv: 1, hv: 127, rand: Math.random(), trig: 'noise', art: '', tune: 0, vol: 0 }); return; }
+      if (art === 'skip') return;
+      // velocity layer: "~v03", "_v2", "-vel3", or a dynamic marking
+      let layer = null;
+      const vm = /(?:~|_|-|\s)v(?:el)?0*(\d+)\b/i.exec(base); if (vm) layer = +vm[1];
+      else { const dm = /(?:^|[^a-z])(ppp|pp|p|mp|mf|f|ff|fff)(?:[^a-z]|$)/i.exec(base); if (dm) layer = ['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff'].indexOf(dm[1].toLowerCase()) + 1; }
+      // string: from the fret position ("5f,2s"): the open string that gives this note
+      let s = undefined;
+      if (fret !== null && fret >= 0) { const o = OPEN.indexOf(n - fret); if (o >= 0) s = o; }
+      out.push({ file: f, lo: n, hi: n, key: n, lv: 1, hv: 127, layer, rand: str || 0, trig: art === 'noise' ? 'noise' : 'attack', art: art === 'noise' ? '' : art, tune: 0, vol: 0, str: s });
+    });
+    // velocity layers per note → velocity ranges
+    const byNote = {};
+    out.filter(r => r.layer).forEach(r => { (byNote[r.art + '|' + r.key + '|' + r.str] = byNote[r.art + '|' + r.key + '|' + r.str] || []).push(r); });
+    Object.values(byNote).forEach(list => {
+      const layers = [...new Set(list.map(r => r.layer))].sort((a, b) => a - b);
+      list.forEach(r => { const i = layers.indexOf(r.layer), N = layers.length; r.lv = Math.floor(i * 127 / N) + 1; r.hv = Math.floor((i + 1) * 127 / N); });
+    });
+    spreadKeys(out.filter(r => r.trig === 'attack' && !r.art));
+    ['stac', 'harm', 'dead', 'hammer', 'vib'].forEach(a => spreadKeys(out.filter(r => r.art === a)));
+    return { regions: out, name: (files[0] && relOf(files[0]).split('/')[0]) || 'folder' };
+  }
+  /** single notes: each sample covers the keys half-way to its neighbours */
+  function spreadKeys(list) {
+    const keys = [...new Set(list.map(r => r.key))].sort((a, b) => a - b);
+    list.forEach(r => {
+      const i = keys.indexOf(r.key);
+      r.lo = i ? Math.floor((keys[i - 1] + r.key) / 2) + 1 : 0;
+      r.hi = i < keys.length - 1 ? Math.floor((r.key + keys[i + 1]) / 2) : 127;
+    });
+  }
+
+  /** Build a library from a folder (see above). opts: { kind: 'di' | 'mic' | 'auto', name } */
+  GL.libraryFromFiles = async function (files, onProgress, opts) {
+    opts = opts || {};
+    const byPath = {};
+    files.forEach(f => { byPath[relOf(f).toLowerCase()] = f; });
+    let got;
+    if (files.some(f => /\.sfz$/i.test(f.name))) got = await regionsFromSFZ(files, byPath);
+    else if (files.some(f => /\.dspreset$/i.test(f.name))) got = await regionsFromDS(files, byPath);
+    else if (files.some(f => /\.xml$/i.test(f.name)) && files.some(f => /\.wav$/i.test(f.name))) got = await regionsFromIDMT(files, byPath);
+    else got = regionsFromNames(files);
+    const regionsIn = got.regions;
+    if (!regionsIn.length) throw new Error('No playable samples found (needs an .sfz / .dspreset file, IDMT annotations, or note names in the file names)');
     // round-robin numbering per slot
     const slots = {};
-    regionsIn.forEach(r => { const k = [r.lo, r.hi, r.lv, r.hv, r.trig].join('|'); (slots[k] = slots[k] || []).push(r); });
+    regionsIn.forEach(r => { const k = [r.lo, r.hi, r.lv, r.hv, r.trig, r.art || '', r.str].join('|'); (slots[k] = slots[k] || []).push(r); });
     Object.values(slots).forEach(l => { l.sort((a, b) => a.rand - b.rand); l.forEach((r, i) => { r.rr = i; r.rrN = l.length; }); });
-    // decode unique files
-    const oac = new OfflineAudioContext(1, 1, DECODE_RATE), uniq = [], idx = new Map();
-    regionsIn.forEach(r => { if (!idx.has(r.file)) { idx.set(r.file, uniq.length); uniq.push(r.file); } r.s = idx.get(r.file); });
-    const buffers = new Array(uniq.length); let done = 0;
-    const queue = uniq.map((_, i) => i);
+    // decode every file once (IDMT: then cut the notes out of it)
+    const oac = new OfflineAudioContext(1, 1, DECODE_RATE), uniqFiles = [], fIdx = new Map();
+    regionsIn.forEach(r => { if (!fIdx.has(r.file)) { fIdx.set(r.file, uniqFiles.length); uniqFiles.push(r.file); } });
+    const decoded = new Array(uniqFiles.length), loops = new Array(uniqFiles.length); let done = 0;
+    const queue = uniqFiles.map((_, i) => i);
     await Promise.all(Array.from({ length: 6 }, async () => {
       while (queue.length) {
         const i = queue.shift();
-        try { buffers[i] = await oac.decodeAudioData(await uniq[i].arrayBuffer()); } catch (e) { buffers[i] = null; }
-        done++; if (onProgress) onProgress(done / uniq.length);
+        try { const ab = await uniqFiles[i].arrayBuffer(); loops[i] = /\.wav$/i.test(uniqFiles[i].name) ? wavLoop(ab) : null; decoded[i] = await oac.decodeAudioData(ab); }
+        catch (e) { decoded[i] = null; }
+        done++; if (onProgress) onProgress(done / uniqFiles.length);
       }
     }));
-    const regions = regionsIn.filter(r => buffers[r.s]).map(r => ({ s: r.s, lo: r.lo, hi: r.hi, key: r.key, lv: r.lv, hv: r.hv, rr: r.rr, rrN: r.rrN, trig: r.trig, tune: r.tune, vol: r.vol }));
+    const buffers = [], samples = [], sIdx = new Map();
+    const sliceOf = (buf, a, b) => {
+      const s0 = Math.floor(a * buf.sampleRate), s1 = Math.min(buf.length, Math.floor(b * buf.sampleRate));
+      if (s1 - s0 < 64) return null;
+      const out = new AudioBuffer({ length: s1 - s0, numberOfChannels: 1, sampleRate: buf.sampleRate });
+      const src = buf.getChannelData(0).subarray(s0, s1), dst = out.getChannelData(0); dst.set(src);
+      const fl = Math.min(dst.length >> 2, Math.floor(0.03 * buf.sampleRate));       // fade out the cut
+      for (let i = 0; i < fl; i++) dst[dst.length - 1 - i] *= i / fl;
+      return out;
+    };
+    regionsIn.forEach(r => {
+      const fi = fIdx.get(r.file), key = fi + (r.slice ? '@' + r.slice.join('-') : '');
+      if (!sIdx.has(key)) {
+        let b = decoded[fi];
+        if (b && r.slice) b = sliceOf(b, r.slice[0], r.slice[1]);
+        sIdx.set(key, buffers.length); buffers.push(b);
+        const lp = r.loop ? { loop: r.loop, sr: (decoded[fi] && loops[fi] && loops[fi].sr) || 44100 } : (!r.slice && loops[fi]) || null;
+        samples.push({ f: r.file.name, loop: lp ? lp.loop : null, sr: lp ? lp.sr : undefined });
+      }
+      r.s = sIdx.get(key);
+    });
+    const regions = regionsIn.filter(r => buffers[r.s]).map(r => {
+      const o = { s: r.s, lo: r.lo, hi: r.hi, key: r.key, lv: r.lv, hv: r.hv, rr: r.rr, rrN: r.rrN, trig: r.trig, tune: r.tune, vol: r.vol };
+      if (r.art) o.art = r.art;
+      if (r.str !== undefined) o.str = r.str;
+      return o;
+    });
+    if (!regions.length) throw new Error('The audio files could not be decoded');
     // level: loudest buffer → about -12 dBFS
     let pk = 1e-6; buffers.forEach(b => { if (!b) return; const d = b.getChannelData(0); for (let i = 0; i < d.length; i += 7) pk = Math.max(pk, Math.abs(d[i])); });
-    const name = sfzs.length ? sfzs[0].name.replace(/\.sfz$/i, '') : (files[0].webkitRelativePath || 'folder').split('/')[0];
-    return { meta: { id: 'user', name, license: 'user library', kind: 'mic', gain_db: -12 - 20 * Math.log10(pk), samples: uniq.map(f => ({ f: f.name, loop: null })), regions }, buffers };
+    const kind = opts.kind === 'di' || opts.kind === 'mic' ? opts.kind : 'mic';
+    const arts = [...new Set(regions.map(r => r.art).filter(Boolean))];
+    return { meta: { id: opts.kind === 'auto' || !opts.kind ? 'user' : 'user-' + kind, name: opts.name || got.name, license: 'your library', kind, gain_db: -12 - 20 * Math.log10(pk), samples, regions, arts }, buffers };
+  };
+
+  /** AudioBuffer → 24-bit PCM WAV (ArrayBuffer) — your recordings are stored like this */
+  GL.encodeWAV = function (buf) {
+    const ch = Math.min(2, buf.numberOfChannels), n = buf.length, sr = buf.sampleRate, bps = 3;
+    const ab = new ArrayBuffer(44 + n * ch * bps), dv = new DataView(ab);
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); dv.setUint32(4, 36 + n * ch * bps, true); str(8, 'WAVE'); str(12, 'fmt ');
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true); dv.setUint32(24, sr, true);
+    dv.setUint32(28, sr * ch * bps, true); dv.setUint16(32, ch * bps, true); dv.setUint16(34, 24, true);
+    str(36, 'data'); dv.setUint32(40, n * ch * bps, true);
+    const data = []; for (let c = 0; c < ch; c++) data.push(buf.getChannelData(c));
+    let o = 44;
+    for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) {
+      const v = Math.max(-1, Math.min(1, data[c][i])), x = Math.round(v * 8388607);
+      dv.setUint8(o, x & 255); dv.setUint8(o + 1, (x >> 8) & 255); dv.setUint8(o + 2, (x >> 16) & 255); o += 3;
+    }
+    return ab;
   };
 
   /* ============================================================ PLAYER */
@@ -163,11 +405,19 @@
     get ready() { return !!this.lib; }
     index() {
       const L = this.lib; if (!L) return;
-      this.attack = L.meta.regions.filter(r => r.trig === 'attack');
+      const att = L.meta.regions.filter(r => r.trig === 'attack');
+      // normal notes = attack regions without an articulation; recorded articulations apart
+      this.attack = att.filter(r => !r.art || r.art === 'ord');
+      if (!this.attack.length) this.attack = att;
+      this.arts = {};
+      att.filter(r => r.art && r.art !== 'ord').forEach(r => { (this.arts[r.art] = this.arts[r.art] || []).push(r); });
       this.release = L.meta.regions.filter(r => r.trig === 'release');
       this.noise = L.meta.regions.filter(r => r.trig === 'noise');
-      this.hasStrings = this.attack.some(r => r.str !== undefined);
+      this.hasStrings = att.some(r => r.str !== undefined);
+      this.layered = this.attack.some(x => x.hv < 127);
     }
+    /** what the library can play itself (the rest goes to the string model) */
+    caps() { return { harm: !!(this.arts && this.arts.harm), squeak: !!(this.noise && this.noise.length) }; }
     /** best region: same string if the library has per-string samples, key range, velocity layer, round robin */
     pick(list, midi, vel127, str) {
       if (!list || !list.length) return null;
@@ -196,12 +446,13 @@
         if (e.type === 'on') this.noteOn(e);
         else if (e.type === 'off') this.noteOff(e);
         else if (e.type === 'bend') this.bend(e);
+        else if (e.type === 'squeak') this.squeak(e);
       }
     }
     voiceGainFor(r, vel) {
       const P = this.P, L = this.lib;
       // velocity curve: layered libraries already change with velocity → softer curve
-      const layered = this.attack.some(x => x.hv < 127);
+      const layered = this.layered;
       const curve = layered ? 0.6 + 0.6 * P.sampleVelCurve : 1 + 1.5 * P.sampleVelCurve;
       return dB(L.meta.gain_db + (r.vol || 0)) * Math.pow(clamp(vel, 0.02, 1), curve);
     }
@@ -222,7 +473,15 @@
         return;
       }
       const vel127 = Math.round(clamp(e.vel, 0.01, 1) * 127);
-      const r = this.pick(this.attack, e.midi, vel127, e.s);
+      // a recorded articulation when the library has one for this kind of note
+      const A = this.arts || {};
+      let art = '';
+      if (e.dead && A.dead) art = 'dead';
+      else if (e.harm && A.harm) art = 'harm';
+      else if ((e.pm || e.stac) && A.stac) art = 'stac';
+      else if (e.legato && !(e.glide > 0) && A.hammer) art = 'hammer';
+      else if (e.vib && A.vib) art = 'vib';
+      const r = this.pick(art ? A[art] : this.attack, e.midi, vel127, e.s);
       if (!r) return;
       const buf = L.buffers[r.s]; if (!buf) return;
       const smp = L.meta.samples[r.s] || {};
@@ -232,19 +491,21 @@
       const g = ctx.createGain(), f = ctx.createBiquadFilter();
       f.type = 'lowpass'; f.Q.value = 0.5;
       // brightness: velocity (for single-layer libraries) + tone control + palm mute / dead notes
-      const layered = this.attack.some(x => x.hv < 127);
+      const layered = this.layered;
       let fc = 20000 * Math.pow(2, (P.sampleTone || 0) * 2.5);
       if (!layered) fc = Math.min(fc, 2500 + 17500 * Math.pow(clamp(e.vel, 0, 1), 1.2 + P.sampleVelTone * 2));
-      if (e.pm) fc = Math.min(fc, 700 + 900 * (1 - P.palmMute));
-      if (e.dead) fc = Math.min(fc, 600);
+      // simulated palm mute / dead note — a recorded one only gets a touch of extra damping
+      if (e.pm) fc = Math.min(fc, art === 'stac' ? 2200 + 6000 * (1 - P.palmMute) : 700 + 900 * (1 - P.palmMute));
+      if (e.dead) fc = Math.min(fc, art === 'dead' ? 4000 : 600);
       f.frequency.value = clamp(fc, 200, 20000);
       let amp = this.voiceGainFor(r, e.vel);
-      if (e.legato) amp *= 0.55 + 0.4 * P.legatoLevel;
-      const offset = Math.max(0, (P.sampleStart || 0) / 1000 + (e.legato ? 0.012 : 0));
+      // a recorded hammer-on is already soft; a normal sample used for one is softened + its pick skipped
+      if (e.legato) amp *= art === 'hammer' ? 0.75 + 0.3 * P.legatoLevel : 0.55 + 0.4 * P.legatoLevel;
+      const offset = Math.max(0, (P.sampleStart || 0) / 1000 + (e.legato && art !== 'hammer' ? 0.012 : 0));
       const fade = Math.max(0.0008, (P.sampleFade || 0) / 1000);
       g.gain.setValueAtTime(0, t);
       // pick attack: a short overshoot that settles back to the note level (up to +9 dB)
-      const punch = clamp(P.samplePunch || 0, 0, 1) * (e.legato ? 0.3 : 1);
+      const punch = clamp(P.samplePunch || 0, 0, 1) * (e.legato || art ? 0.3 : 1);
       g.gain.linearRampToValueAtTime(amp * (1 + 1.8 * punch), t + fade);
       if (punch > 0) g.gain.setTargetAtTime(amp, t + fade + 0.002, 0.012 + 0.01 * punch);
       // looped (short) libraries: sustain loop with a natural decay
@@ -255,8 +516,8 @@
         const T60 = clamp(P.decayLow * Math.pow(P.decayHigh / P.decayLow, tt), 0.3, 30);
         g.gain.setTargetAtTime(0, t + 0.15, T60 / 6.9);
       }
-      if (e.pm) g.gain.setTargetAtTime(0, t + 0.03, 0.05 + 0.25 * (1 - P.palmMute));
-      if (e.dead) g.gain.setTargetAtTime(0, t + 0.01, 0.025);
+      if (e.pm) g.gain.setTargetAtTime(0, t + (art === 'stac' ? 0.06 : 0.03), (art === 'stac' ? 0.1 : 0.05) + 0.25 * (1 - P.palmMute));
+      if (e.dead && art !== 'dead') g.gain.setTargetAtTime(0, t + 0.01, 0.025);
       src.connect(f); f.connect(g); g.connect(this.out);
       src.start(t, Math.min(offset, buf.duration * 0.5));
       // the previous note on this string stops when the new one starts
@@ -265,7 +526,20 @@
       src.onended = () => { v.alive = false; };
       this.voices[e.s] = v; this.byId.set(e.id, v); this.all.push(v);
       if (this.all.length > 400) this.all = this.all.filter(x => x.alive);
-      if (e.vib) this.vibrato(v, t, e.vibMul);
+      if (e.vib && art !== 'vib') this.vibrato(v, t, e.vibMul);
+    }
+    /** string squeak (left hand sliding on a wound string): a recorded fret / string noise */
+    squeak(e) {
+      const P = this.P, L = this.lib; if (!L || !this.noise.length || !(P.squeak > 0)) return;
+      const r = this.noise[Math.floor(Math.random() * this.noise.length)], buf = L.buffers[r.s];
+      if (!buf) return;
+      const t = Math.max(e.t, this.ctx.currentTime);
+      const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+      src.buffer = buf; src.playbackRate.value = 0.94 + Math.random() * 0.12;
+      g.gain.value = this.voiceGainFor(r, 0.8) * P.squeak * (e.amp || 0.6) * 1.4;
+      src.connect(g); g.connect(this.out); src.start(t);
+      src.stop(t + Math.min(buf.duration, 0.6));
+      src.onended = () => { try { g.disconnect(); } catch (err) { /* */ } };
     }
     /** delayed vibrato; mul = depth multiplier (wide vibrato ≈ 2) */
     vibrato(v, t, mul) {

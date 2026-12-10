@@ -269,7 +269,23 @@ window.CONFIG = {
         { name: 'Solo Violin', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'violin' } },
         { name: 'Violin Section', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'violin-section' } },
         { name: 'Solo Viola', engine: 'bowed', type: 'strings', source: 'University of Iowa MIS', params: { bowed: 'solo-viola' } },
-        { name: 'Viola Section', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'viola' } }
+        { name: 'Viola Section', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'viola' } },
+        { name: 'Cello Section', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'cello' } }
+      ]},
+      { group: 'Orchestra (recorded)', icon: '🎺', items: [
+        { name: 'Orchestral Flute', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'flute' } },
+        { name: 'Oboe', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'oboe' } },
+        { name: 'Clarinet', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'clarinet' } },
+        { name: 'Bassoon', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'bassoon' } },
+        { name: 'French Horn', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'horn' } },
+        { name: 'Orchestral Trumpet', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'trumpet' } },
+        { name: 'Orchestral Trombone', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'trombone' } },
+        { name: 'Tuba', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'tuba' } },
+        { name: 'Contrabass', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'contrabass' } },
+        { name: 'Timpani', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings', params: { bowed: 'timpani' } },
+        { name: 'Orchestral Percussion', engine: 'bowed', type: 'strings', source: 'VSCO 2 CE recordings (bass drum, snare, cymbals, gong, triangle)', params: { bowed: 'orch-percussion' } },
+        { name: 'Glockenspiel', engine: 'bowed', type: 'keys', source: 'VSCO 2 CE recordings', params: { bowed: 'glockenspiel' } },
+        { name: 'Chamber Organ', engine: 'bowed', type: 'keys', source: 'VSCO 2 CE recordings (Ivy Audio chamber organ)', params: { bowed: 'organ' } }
       ]},
       { group: 'Concert Harp (recorded)', icon: '🪉', items: [
         { name: 'Concert Harp', engine: 'harp', type: 'keys', source: 'VSCO 2 CE acoustic harp', params: {} }
