@@ -84,7 +84,7 @@
     ortSourcePack: 'neural-runtime/ort.wasm.min.source.js?v=5cb7741463a7',   // the ONNX runtime as text, for that worker
     bankErrorRe: /Could not load|has no data|outside the voice bank|Invalid voice resource/,   // missing voice files: not the worker's fault
     renderTimeoutSec: 120,
-    playWaitSec: 12,                        // ▶ waits only for the phrases of the first seconds of song (the rest is sung as it gets ready)                  // a render that takes longer is retried (then rendered on the main thread)
+    playWaitSec: 4,                        // ▶ waits only for the phrases of the first seconds of song (the rest is sung as it gets ready)                  // a render that takes longer is retried (then rendered on the main thread)
     errorToastEverySec: 30,                // at most one error message on screen in this time
 
     // timing of the engine (src/engine.mjs: time = 0.17 s + beat · 60 / tempo)
@@ -230,7 +230,7 @@
       velocity: +clamp((n.vel || 100) / 127, 0.05, 1).toFixed(3),
       vowel: P.vowel === 'mix' ? CONFIG_VV.mixVowels[i % CONFIG_VV.mixVowels.length] : P.vowel,
       technique: n.tech || 'auto',
-      part: 'lead',
+      part: P.concertChoir ? ['s','a','t','b'][n.lane-1] || 's' : 'lead',
       lyric: track.lyrics?.enabled !== false ? String(n.lyric || '') : '',
       lyricWord: n.lyricWord || '', lyricKey: n.lyricKey || '', lyricIndex: n.lyricIndex || 0,
       ...(Number.isFinite(n.energy)?{vocalEnergy:n.energy,vocalClimax:n.climax}: {})
@@ -250,7 +250,7 @@
     const body = JSON.stringify(identity);
     const project = {
       schema: 'voz-viva', version: 1, name: 'ScoreDAW phrase', language: track.lyrics?.language || 'es',
-      mode: voice.mode, voice: voice.id, vowel: 'auto', technique: P.technique, harmony: 'written',
+      mode: P.concertChoir ? 'choir' : voice.mode, voice: voice.id, vowel: 'auto', technique: P.technique, harmony: 'written',
       tempo: CONFIG_VV.engineTempo, lyricExpression: P.expression,
       seed: 1 + (hash53(body, 7) % 4294967294),            // the same phrase always sounds the same (and is cached)
       controls,
@@ -295,7 +295,7 @@
         let nt = 'auto';
         Object.keys(CONFIG_VV.noteTech).forEach(k => { if (tech[k]) nt = CONFIG_VV.noteTech[k]; });
         const underlay = lyricsByNote.get((tick + frac).toFixed(5) + '|' + n.id) || n;
-        notes.push({ tick, start: (tick + frac + swing(tick, frac)) * td, dur, midi: clamp(Math.round(n.pitch), 34, 88), vel: vel || 100, tech: nt, energy: Number.isFinite(tech.vocalEnergy)?tech.vocalEnergy:undefined, climax: !!tech.vocalClimax,
+        notes.push({ tick, lane: n.voice, start: (tick + frac + swing(tick, frac)) * td, dur, midi: clamp(Math.round(n.pitch), 34, 88), vel: vel || 100, tech: nt, energy: Number.isFinite(tech.vocalEnergy)?tech.vocalEnergy:undefined, climax: !!tech.vocalClimax,
           lyric: underlay.lyric || '', lyricWord: underlay.lyricWord || '', lyricKey: underlay.lyricKey || '', lyricIndex: underlay.lyricIndex || 0 });
       });
     });
@@ -631,7 +631,7 @@
     while (queue.length) {
       const job = queue[0];
       // a background job whose phrase changed meanwhile is not rendered any more
-      if (job.prio === 'bg' && !wanted.has(job.key)) { queue.shift(); finishJob(job, new Error('stale')); continue; }
+      if (job.playback && !wanted.has(job.key)) { queue.shift(); finishJob(job, new Error('stale')); continue; }
       const disk = useDiskWorker() && !job.mainRetry;
       if (disk && !diskWorkerURL) { prepareDiskWorker().then(pump, pump); return; }      // built once, then pump again
       if (job.mainRetry || (!disk && (fromDisk || pool.broken || typeof Worker === 'undefined'))) {
@@ -671,11 +671,12 @@
    * rendered first), 'bg' = prepared in advance while you edit (dropped if the phrase changes).
    * Returns the cache entry; entry.promise resolves when it is ready.
    */
-  function request(ph, prio = 'bg', onProgress, defer = false) {
+  function request(ph, prio = 'bg', onProgress, defer = false, playback = false) {
     let e = cache.get(ph.key);
     if (e && e.state === 'error' && Date.now() - e.at > 4000) { cache.delete(ph.key); e = null; }
     if (e) {
       e.used = ++useN;
+      if (!playback && e.job) e.job.playback = false; // shared with export or preview
       // someone waits for it now: to the front of the queue (even if it was already 'fg' — ▶ from another place)
       if (prio === 'fg' && e.job) {
         e.job.prio = 'fg';
@@ -686,7 +687,7 @@
     }
     e = { key: ph.key, state: 'queued', used: ++useN, dur: 0 };
     e.promise = new Promise((resolve, reject) => {
-      e.job = { id: ++jobN, key: ph.key, project: ph.project, dry: ph.dry, prio, resolve, reject, onProgress, at: ph.startSec };
+      e.job = { playback, id: ++jobN, key: ph.key, project: ph.project, dry: ph.dry, prio, resolve, reject, onProgress, at: ph.startSec };
     });
     e.promise.catch(() => { /* reported by finishJob */ });
     cache.set(ph.key, e);
@@ -708,10 +709,27 @@
     try {
       if (!vozTracks().length || SDAW.store.rendering || A().offline) return;
       const plans = freshPlans();
-      Object.values(plans).forEach(p => p.phrases.forEach(ph => request(ph, 'bg')));
+      Object.values(plans).forEach(p => p.phrases.forEach(ph => request(ph, 'bg', null, false, true)));
       updateStatus();
     } catch (err) { console.warn('Voz Viva prefetch', err); }
   }, 600) : () => {};
+  // Jobs also used for an export, preview or separate render stay alive.
+  SDAW.bus?.on('songLoaded', () => {
+    memo = { index: null, sig: '', plans: {} };
+    wanted.clear();
+    for (let i = queue.length - 1; i >= 0; --i) {
+      if (queue[i].playback) finishJob(queue.splice(i, 1)[0], new Error('stale'));
+    }
+    for (const slot of pool.slots.slice()) {
+      const job = slot.job;
+      if (!job?.playback) continue;
+      slot.job = null;
+      slot.w.terminate();
+      pool.slots = pool.slots.filter(s => s !== slot);
+      finishJob(job, new Error('stale'));
+    }
+    pump();
+  });
   if (SDAW.bus) SDAW.bus.on('change', () => { if (vozTracks().length) prefetch(); });
 
   /* ===================================================== TRANSPORT HOOKS == */
@@ -745,7 +763,7 @@
   function startPhrase(st, track, ph, onset, notBefore) {
     const e = cache.get(ph.key);
     if (!e || e.state !== 'ready') {
-      request(ph, 'fg'); st.missing++;
+      request(ph, 'fg', null, false, true); st.missing++;
       if (!st.warned && !A().offline && SDAW.toast && !(e && e.state === 'error')) { st.warned = true; SDAW.toast('🎤 Voz Viva is preparing "' + track.name + '"… it sings as soon as each phrase is ready'); }
       return false;
     }
@@ -844,9 +862,11 @@
     const limit = ahead.length ? fromSec + CONFIG_VV.playWaitSec : -Infinity;
     // asked from the last to the first: each 'fg' request goes to the front of the queue, so the first phrase ends up first
     // Start workers only after sorting. Otherwise the last phrases occupy all slots before the first is even queued.
-    const entries = ahead.slice().reverse().map(ph => ({ ph, e: request(ph, 'fg', null, true) })).reverse();
+    const urgent = ahead.filter(ph => ph.startSec < limit);
+    const entries = urgent.reverse().map(ph => ({ ph, e: request(ph, 'fg', null, true, true) }));
+    for (const ph of ahead) if (ph.startSec >= limit) request(ph, 'bg', null, true, true);
     pump();
-    before.forEach(ph => request(ph, 'bg'));
+    before.forEach(ph => request(ph, 'bg', null, false, true));
     const waits = entries.filter(({ ph, e }) => ph.startSec < limit && e.state !== 'ready' && e.state !== 'error').map(({ e }) => e.promise.catch(() => null));
     if (!waits.length) { updateStatus(); return null; }
     return Promise.all(waits).then(() => { updateStatus(); return true; });

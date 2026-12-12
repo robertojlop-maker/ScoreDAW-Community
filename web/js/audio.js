@@ -59,11 +59,26 @@
   SDAW.audio = A;
 
   /* ============================================================ INIT === */
+  // Ask inside the user gesture. Some devices interrupt the audio clock on focus changes.
+  A.resumeOutput = function () {
+    const ctx = A.ctx;
+    if (!ctx || ctx.state === 'running' || A.offline) return;
+    if (ctx.state === 'closed') return Promise.resolve(false);
+    if (A.resuming?.ctx === ctx) return A.resuming.promise;
+    const op = A.resuming = { ctx };
+    let timer;
+    const limit = new Promise(resolve => { timer = setTimeout(() => resolve(false), 2500); });
+    op.promise = Promise.race([ctx.resume().then(() => ctx.state === 'running', () => false), limit])
+      .finally(() => { clearTimeout(timer); if (A.resuming === op) A.resuming = null; });
+    return op.promise;
+  };
+
   A.init = function () {
-    if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
+    if (A.ctx) { A.resumeOutput(); return; }
     const Ctx = window.AudioContext || window.webkitAudioContext;
     A.ctx = new Ctx({ latencyHint: CONFIG.audio.latency || (SDAW.settings && SDAW.settings.data.latency) || 'interactive' });
     setTimeout(() => SDAW.settings && SDAW.settings.apply(), 0);
+    A.resumeOutput();
     buildGraph(A.ctx);
     SDAW.store.song.tracks.forEach(t => A.updateTrack(t));
   };
@@ -934,7 +949,7 @@
       if (A.endTimer && A.pos >= A.seq.end) break;   // end already reached: nothing more to schedule (and don't push the stop timer later)
       const tick = seqTick(A.pos);
       A.tl.push([A.nextTime, tick]);
-      if (SDAW.vozViva) SDAW.vozViva.onTick(tick, A.nextTime, td);   // Voz Viva phrases (only if a track uses it)
+      try { SDAW.vozViva?.onTick(tick, A.nextTime, td); } catch (err) { A.eventError(err, null); }   // Voz Viva phrases (only if a track uses it)
       dispatch(tick, A.nextTime, td, anySolo);
       if (CONFIG.audio.metronome && tick % SDAW.beatTicks() === 0) {          // a click on every beat of the meter
         const o = c.createOscillator(); o.frequency.value = tick % SDAW.barTicks() === 0 ? 1600 : 1000;
@@ -1168,13 +1183,26 @@
   };
 
   /** fromTick: where ▶ starts (Voz Viva renders and waits only for the phrases from there) */
-  A.prepareTracks = function (fromTick) {
-    const waits = SDAW.store.song.tracks.flatMap(t =>
+  A.prepareTracks = function (fromTick = A.stopTick || 0) {
+    const all = SDAW.store.song.tracks, solo = all.some(t => t.solo);
+    const tracks = all.filter(t => !t.mute && (!solo || t.solo) && (A.patternMode || t.clips?.length));
+    const waits = tracks.flatMap(t =>
       [SDAW.bowed.whenReady(t, A.ctx), SDAW.harp.whenReady(t, A.ctx)]).filter(Boolean);
-    SDAW.store.song.tracks.forEach(t => [SDAW.guitarRig, SDAW.pianoRig, SDAW.windRig].forEach(rig => {
+    tracks.forEach(t => [SDAW.guitarRig, SDAW.pianoRig, SDAW.windRig].forEach(rig => {
       const ready = rig?.whenReady?.(t); if (ready) waits.push(ready);
     }));
-    if (SDAW.vozViva) SDAW.store.song.tracks.forEach(t => {
+    // An audio clip has one start event. Waiting for its decode here avoids losing
+    // the entire clip when IndexedDB finishes just after the first scheduler pass.
+    const ids = new Set();
+    if (!A.patternMode) tracks.forEach(t => t.clips.forEach(c => {
+      if (c.kind === 'audio' && c.sampleId && c.start + c.len > fromTick && c.start <= fromTick + 2 / tickDur()) ids.add(c.sampleId);
+    }));
+    ids.forEach(id => {
+      if (SDAW.samples.buffer(id)) return;
+      const p = id.startsWith('fac:') ? SDAW.factory.load(id.slice(4)) : SDAW.samples.pending[id];
+      if (p) waits.push(p);
+    });
+    if (SDAW.vozViva) tracks.forEach(t => {
       const ready = SDAW.vozViva.whenReady(t, fromTick); if (ready) waits.push(ready);
     });
     return waits;
@@ -1185,21 +1213,26 @@
     if (A.playing || A.preparing) return;
     // real instruments (Guitar / Piano / Wind Rig) still loading their recordings, amp captures or
     // IRs: wait for them, so the first notes already have the real sound (Stop cancels the wait)
-    if (!(popts && popts.noWait)) {
-      const waits = A.prepareTracks(fromTick || 0);
-      if (waits.length) {
-        const id = A.prepId = (A.prepId || 0) + 1;
-        A.preparing = true;
-        SDAW.bus.emit('transport', { playing: false, preparing: true });
-        if (SDAW.toast) SDAW.toast('⏳ Loading the real instruments (' + waits.length + ' track' + (waits.length > 1 ? 's' : '') + ')… the song starts when they are ready');
-        const limit = new Promise(r => setTimeout(r, (CONFIG.audio.prepareTimeoutSec || 20) * 1000));
-        Promise.race([Promise.allSettled(waits), limit]).then(() => {
-          if (A.prepId !== id || !A.preparing) return;          // Stop was pressed meanwhile
-          A.preparing = false;
-          A.play(fromTick, { noWait: true });
-        });
-        return;
-      }
+    const waits = popts?.noWait ? [] : A.prepareTracks(fromTick || 0);
+    if (waits.length || A.ctx.state !== 'running') {
+      const id = A.prepId = (A.prepId || 0) + 1;
+      A.preparing = true; A.prepStarted = performance.now();
+      SDAW.bus.emit('transport', { playing: false, preparing: true });
+      if (waits.length) SDAW.toast?.('⏳ Preparing audio… Playback will start automatically. Stop cancels.');
+      const limit = new Promise(r => { A.prepTimer = setTimeout(r, (CONFIG.audio.prepareTimeoutSec || 20) * 1000); });
+      const ready = Promise.race([Promise.allSettled(waits), limit]);
+      Promise.all([ready, A.resumeOutput()]).then(() => {
+        if (A.prepId !== id || !A.preparing) return;
+        clearTimeout(A.prepTimer);
+        A.preparing = false;
+        if (A.ctx.state !== 'running') {
+          SDAW.bus.emit('transport', { playing: false });
+          SDAW.toast?.('Audio is paused by the device or browser. Check the output and press Play.');
+          return;
+        }
+        A.play(fromTick, { ...popts, noWait: true });
+      });
+      return;
     }
     A.runId = (A.runId || 0) + 1;
     A.eventErrors = 0;
@@ -1244,7 +1277,7 @@
 
   A.stop = function (options) {
     const flush = !!(options && options.flush);
-    if (A.preparing) { A.preparing = false; A.prepId = (A.prepId || 0) + 1; if (flush) A.flushEffectTails(); SDAW.bus.emit('transport', { playing: false }); return; }
+    if (A.preparing) { clearTimeout(A.prepTimer); A.preparing = false; A.prepId = (A.prepId || 0) + 1; if (flush) A.flushEffectTails(); SDAW.bus.emit('transport', { playing: false }); return; }
     if (!A.playing) { if (flush) A.flushEffectTails(); return; }
     // the position must be read while the transport still runs (getTick returns stopTick once stopped)
     A.stopTick = A.getTick();

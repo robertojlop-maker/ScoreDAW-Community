@@ -1,6 +1,6 @@
 # ScoreDAW for Windows 11 x64
 
-**0.1.3 preview** · [Web edition](https://www.master-the-guitar.com/herramientas/scoredaw/) · [Guía de pruebas](LEEME-PRUEBAS.md) · [Cambios de esta versión](docs/Comparativa-web-Windows-0.1.3.md)
+**0.1.4 preview** · [Web edition](https://www.master-the-guitar.com/herramientas/scoredaw/) · [Guía de pruebas](LEEME-PRUEBAS.md) · [Cambios de esta versión](docs/Comparativa-web-Windows-0.1.4.md)
 
 ## Ejecutar en Windows
 
@@ -24,10 +24,28 @@ Use PowerShell from the extracted project folder. The SDK script obtains the pin
 .\scripts\Test.ps1
 ~~~
 
-Tests use Node.js 22 or newer and isolated profiles. Plugin fixture tests run only when a local tests/native-plugin-fixtures.json is supplied. The rebuilt application goes to artifacts/ScoreDAW-Windows-x64-0.1.3. **Abrir ScoreDAW.cmd** prefers that build when available and otherwise runs the bundled executable.
+Tests use Node.js 22 or newer and isolated profiles. Plugin fixture tests run only when a local tests/native-plugin-fixtures.json is supplied. The rebuilt application goes to artifacts/ScoreDAW-Windows-x64-0.1.4. **Abrir ScoreDAW.cmd** prefers that build when available and otherwise runs the bundled executable.
 
 The C# host lives under src/Host and the native C++ sources under src/Native. The web folder contains the desktop application assets. The included build-info.json identifies the prebuilt executable. The provenance folder records upstream versions and development history. Machine-specific profiles, backups, local plugin paths, SDK files and development logs are excluded.
 
 ## Checksums and licenses
 
 See [SHA256SUMS.txt](SHA256SUMS.txt) for the portable binaries. The [MIT license](LICENSE) covers the ScoreDAW source. Third-party components and samples retain their own terms. See [licenses](licenses), [Voz Viva credits](web/tools/voz-viva/FUENTES-Y-LICENCIAS.md) and the included instrument credits.
+
+## ScoreDAW 0.1.4
+
+En **Create Song → Genre**, elige **Classical** para música de cámara o **Symphonic** para orquesta. Abre **Classical style** para elegir la obra.
+
+- Cámara incluye fuga a cuatro voces, cuarteto de cuerdas, guitarra latinoamericana y piano romántico virtuoso.
+- Sinfónico incluye ópera bel canto, zarzuela, ballet romántico, concierto para chelo, coral y réquiem. El chelo solista utiliza la biblioteca de chelos de la orquesta.
+- En los estilos vocales, el selector **Voz Viva** permite elegir voces u orquesta sola. Bel canto y zarzuela usan vocalizaciones. Coral y réquiem utilizan el motor de coro con cuatro partes escritas de soprano, contralto, tenor y bajo.
+
+### Reproducción
+
+Play comprueba que el reloj de audio funciona, espera la decodificación de los clips iniciales y muestra los segundos de preparación. Stop cancela la espera. Algunos pasajes de voz tardan varios segundos en sintetizarse la primera vez. Las guitarras eléctricas esperan su entrada y las frases pendientes de una canción anterior se descartan al cambiar de proyecto.
+
+En **Settings → Audio → Guitar amp playback**, Auto puede usar un amplificador más ligero si el navegador informa de pérdidas continuas. El timbre puede cambiar durante la escucha. Stop restablece el amplificador. Original amps conserva las capturas seleccionadas y Light preview reduce la carga desde el principio. La exportación de audio conserva los ajustes originales.
+
+### Interpretación
+
+Las canciones nuevas distribuyen el tiempo entre sílabas según la palabra, su posición y el espacio para respirar. El clímax puede superar un compás si la frase y el tempo lo permiten. La melodía del violín solista invierte la dirección de las escalas al llegar al límite de su registro. Se mantienen los patrones de acompañamiento y los proyectos guardados.

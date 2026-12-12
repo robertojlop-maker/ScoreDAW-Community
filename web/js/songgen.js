@@ -1398,11 +1398,13 @@
       }
       if (st.classical) {
         SDAW.classical.arrange(song, opts, st, secs);
+        SDAW.concert?.chamber(song,opts,st,secs);
         sustainEnding(song, specs, barLength);
         SDAW.classical.phrase(song);
         // Part Director cells, expression, resolution, key change (maestro-hooks.js)
         if (SDAW.maestro && SDAW.maestro.afterParts) SDAW.maestro.afterParts(song, opts, st, secs);
-      if (SDAW.lyrics) SDAW.lyrics.generated(song, opts);
+        if (st.profile.concertVoice) SDAW.concert.voices(song,opts,st,secs);
+        if (SDAW.lyrics) SDAW.lyrics.generated(song, opts);
         return song;
       }
       const vox = plan ? song.tracks.find(x => x.styleTrack === 'vox') : null;
@@ -1429,6 +1431,10 @@
       // Part Director cells, expression, resolution, key change (maestro-hooks.js)
       if (SDAW.maestro && SDAW.maestro.afterParts) SDAW.maestro.afterParts(song, opts, st, secs);
       if (SDAW.lyrics) SDAW.lyrics.generated(song, opts);
+      // no long rows of equal notes in the melody (lead vocal / lead melody): melody-flow.js. After the
+      // vocal arc (lyrics.generated), which snaps notes to the scale and can join neighbours again;
+      // the arc keeps these moves as corrections when it is applied once more.
+      if (SDAW.melodyFlow) SDAW.melodyFlow.apply(song, specs);
     } finally { s.song = prev; }
     return song;
   };
@@ -1510,8 +1516,9 @@
           const v = e.target.value;
           const next = SG.genrePreset(o.genre, o.seed, v === 'auto' ? SG.typeOf(base, { seed: o.seed }) : v);
           if (st.classical) {
-            next.structure = o.structure;
-            if (!SG.chamberEngine(st) && !SG.chamberEngine(SG.styleOf(next))) next.tracks = o.tracks;
+            if (SG.styleOf(next).structures[o.structure]) next.structure = o.structure;
+            if (!SG.chamberEngine(st) && !SG.chamberEngine(SG.styleOf(next)) &&
+                !base.types[v]?.tracks && !['fugue','quartet','latinGuitar','virtuosoPiano'].includes(st.type)) next.tracks = o.tracks;
           }
           if (SDAW.rockVoices?.supports(o)) Object.assign(next,{vocals:o.vocals,voice:o.voice,choir:o.choir,realisticSinger:o.realisticSinger,lyricsId:o.lyricsId,vocalArc:o.vocalArc});
           o = next;

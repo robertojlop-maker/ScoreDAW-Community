@@ -354,6 +354,9 @@
     r.creating = GL.Engine.create(ctx, { params: GL.workletParams(model, s), destination: r.out }).then(eng => {
       if (r.dead) { eng.dispose(); return; }
       r.eng = eng;
+      // NAM and the string model must not run on silence during an acoustic intro.
+      // Both play() and demo() wake the rig before sending notes.
+      if (!r.offline) eng.sleep();
       applyRig(r, null, true);
       flushQueue(r);
       emit(r.id);
@@ -563,6 +566,7 @@
     // engine — before, the note was swallowed here and the track stayed silent
     if (!r.eng && r.err) return false;
     if (!r.eng || waitLib) { if (r.queue.length < 160) r.queue.push([track, pitch, time, dur, opts]); return true; }
+    if (!r.offline && GL.AMPS[r.s.ampModel]?.nam && !r.id.startsWith('__') && SDAW.settings?.data?.ampPlayback === 'light') r.eng.setPreviewAmp(true);
     r.eng.wake();
     const list = noteEvents(r, track, pitch, time, dur, opts || {});
     r.eng.send(list);
@@ -595,7 +599,8 @@
     live.forEach(r => {
       r.pend = []; r.queue = [];
       r.last.forEach(L => { L.id = 0; L.end = -9; L.bent = 0; });
-      if (r.eng) r.eng.stop();
+      r.lastNote = r.ctx.currentTime;
+      if (r.eng) { r.eng.stop(); if (!r.demo) { r.eng.sleep(); r.eng.setPreviewAmp(false); } }
     });
   };
 
@@ -614,9 +619,36 @@
 
   /* ================================================== LIVE TIMER == */
   let timer = null;
+  // Protect only real-time monitoring. A late JS frame alone does not
+  // indicate an audio underrun, so wait for repeated losses at the device.
+  let lastCheck = 0, lastDrop = 0, badWindows = 0, run = -1, protect = false;
+  function monitorOutput() {
+    const now = performance.now();
+    if (now-lastCheck < 400) return;
+    const a = SDAW.audio;
+    if (a.offline || !a.playing || a.ctx?.state !== 'running') return;
+    const mode = SDAW.settings?.data?.ampPlayback || 'auto';
+    const drop = a.ctx.playbackStats?.underrunDuration || 0;
+    if (a.runId !== run || now-lastCheck > 1500) {
+      badWindows = 0; lastDrop = drop;
+      if (a.runId !== run) protect = false;
+      run = a.runId;
+    }
+    badWindows = drop-lastDrop > .075 ? badWindows+1 : 0;
+    lastCheck = now; lastDrop = drop;
+    if (mode === 'auto' && !protect && badWindows >= 2 &&
+        [...live].some(r => r.eng?.namReady && !r.eng.asleep && !r.demo)) {
+      protect = true;
+      SDAW.toast?.('Audio dropouts detected. Using lighter guitar amps for playback. Settings → Audio restores full amps.');
+    }
+    for (const r of live) {
+      if (r.eng && !r.demo && !r.id.startsWith('__')) r.eng.setPreviewAmp(!!GL.AMPS[r.s.ampModel]?.nam && (mode === 'light' || (mode === 'auto' && protect)));
+    }
+  }
   function startTimer() {
     if (timer) return;
     timer = setInterval(() => {
+      monitorOutput();
       if (!live.size) { clearInterval(timer); timer = null; return; }
       live.forEach(r => {
         if (!r.eng || r.ctx.state === 'closed') return;

@@ -145,11 +145,16 @@
         const finale=peakLine.at(-1);
         const hasPeak=finale && clip.id+'|'+finale.id+'|0'===targetEnd;
         let apex=hi;
-        if(cast && hasPeak) {
+        // A long vowel is one note, including across the barline. Keep it inside
+        // the clip and leave room for a breath and all the other words.
+        const extended = hasPeak && (mode==='dramatic' || Math.abs(Number(song.gen?.seed)||0)%3===0);
+        if((cast || extended) && hasPeak) {
           const after=list.find(n=>n.start>finale.start);
           const end=Math.min(after?.start??Infinity,pattern.length,offset+clip.len,(section.start+section.length)*B-clip.start+offset);
           const dramatic=mode==='dramatic';
-          rockEnding(list,peakLine,end,cast.hold*(dramatic?1.30:1),tickSeconds,dramatic);
+          const usual=(cast?.hold || 1.4)*(dramatic?1.30:1);
+          const sustain=extended?Math.max(usual,Math.min(6,B*tickSeconds*(dramatic?1.5:1.22))):usual;
+          rockEnding(list,peakLine,end,sustain,tickSeconds,dramatic);
           apex=rockPitch(finale,clip,offset,analysis,lo,hi);
         }
         const plainMean=cast ? list.reduce((sum,n)=>sum+n.pitch,0)/list.length : 0;
@@ -182,9 +187,9 @@
         }
         if(peakLine.length&&clip.id+'|'+peakLine.at(-1).id+'|0'===targetEnd) {
           const last=peakLine.at(-1), after=list.find(n=>n.start>last.start), localEnd=Math.min(pattern.length,offset+clip.len), limit=after?after.start:localEnd;
-          if(!cast) holdLine(peakLine,limit,mode==='dramatic'?1.85:1.30,tickSeconds);
+          if(!cast && !extended) holdLine(peakLine,limit,mode==='dramatic'?1.85:1.30,tickSeconds);
           const abs=clip.start+last.start-offset, pcs=analysis.chordAt(abs).pcs;
-          last.pitch=cast?apex:nearest(mode==='dramatic'?hi:range[1]-1,pcs,lo,hi);
+          last.pitch=(cast||extended)?apex:nearest(mode==='dramatic'?hi:range[1]-1,pcs,lo,hi);
           last.vel=cast?(mode==='dramatic'?126:120):(mode==='dramatic'?118:108);
           last.tech={...(last.tech||{}),vocalEnergy:mode==='dramatic'?1:cast?.96:.88,vocalClimax:true};
           peak={tick:abs,bar:Math.floor(abs/B)+1,midi:last.pitch,seconds:last.dur*tickSeconds,section:section.name};

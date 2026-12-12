@@ -178,6 +178,12 @@
   app.togglePlay = function () {
     if (SDAW.trackFreeze?.busy || SDAW.guidedExport?.busy) return SDAW.toast('Wait for rendering or export to finish.');
     if (app.patPreview) app.stopViewPattern();
+    if (SDAW.audio.playing && SDAW.audio.ctx?.state !== 'running') {
+      SDAW.audio.resumeOutput()?.then(ok => {
+        if (!ok && SDAW.audio.playing) { app.pause(); SDAW.toast('Check the audio output and press Play again.'); }
+      });
+      return;
+    }
     // ▶ pressed again while the real instruments / Voz Viva phrases are still loading: keep waiting
     // (Roberto, 2026-12-12: a second press used to cancel the wait, so Play needed three presses).
     // ❚❚ Pause and ■ Stop still cancel the wait.
@@ -252,7 +258,10 @@
     const sec = tick * 60 / song.tempo / CONFIG.grid.ticksPerBeat;
     const t = Math.floor(tick);
     // write only what changed (a text write makes the browser lay out the page again)
-    const time = SDAW.formatTime(sec), bars = 'Bar ' + SDAW.posText(t);
+    const time = SDAW.formatTime(sec);
+    const bars = SDAW.audio.preparing
+      ? 'Loading ' + Math.floor((performance.now() - SDAW.audio.prepStarted) / 1000) + ' s'
+      : 'Bar ' + SDAW.posText(t);
     const lt = $('#lcdTime'), lb = $('#lcdBars');
     if (lt.textContent !== time) lt.textContent = time;
     if (lb.textContent !== bars) lb.textContent = bars;
@@ -807,10 +816,13 @@
     if (now - lastMotion < CONFIG_FRAME.graceMs) frameReq = requestAnimationFrame(frame);
     else restTimer = setTimeout(() => { restTimer = 0; frameReq = requestAnimationFrame(frame); }, CONFIG_FRAME.restPollMs);
   }
+  let wasPreparing = false;
   function frame() {
     frameReq = 0;
     const A = SDAW.audio;
     const tick = A.getTick();
+    if (A.preparing || wasPreparing) updateLcd(tick);
+    wasPreparing = !!A.preparing;
     const moved = A.playing || tick !== lastFrameTick || app.view !== lastFrameView;
     // stopped and nothing moved: no clock / playhead writes (the loop used to rewrite them 60 times a
     // second even with the song stopped, keeping the browser busy laying out the page)
