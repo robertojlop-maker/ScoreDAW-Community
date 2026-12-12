@@ -784,3 +784,7 @@ body.resizing.row { cursor: row-resize; }
 /* Symphonic panel: the instruments grouped by orchestra family */
 .sy-fam { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px; align-items: start; margin: 4px 0; }
 .sy-fam-name { font-size: 11px; opacity: .7; padding-top: 5px; text-transform: uppercase; letter-spacing: .04em; }
+
+/* ▶ waiting for the real instruments / Voz Viva (app.syncTransport): the song starts by itself */
+#btnPlay.preparing { animation: sdawPrepPulse 0.9s ease-in-out infinite alternate; box-shadow: 0 0 10px rgba(0, 229, 255, 0.55); }
+@keyframes sdawPrepPulse { from { opacity: 1; } to { opacity: 0.45; } }

@@ -33,6 +33,7 @@
   const trackH = () => CONFIG.ui.trackHeight;
 
   arr.render = function () {
+    if (SDAW.cancelRender) { SDAW.cancelRender('arrange'); SDAW.cancelRender('arrange-sel'); }   // drawn now
     const s = SDAW.store, song = s.song;
     const scroll = $('#arrScroll');
     const keepX = scroll.scrollLeft, keepY = scroll.scrollTop;
@@ -126,11 +127,40 @@
     SDAW.makeDropTarget(empty, 'instrument sample file finst', (p) => p.kind === 'instrument' ? SDAW.addTrackFromInstrument(p) : p.kind === 'finst' ? SDAW.factory.applyInstrument(p.instId, null) : dropAudioNewTrack(p, 0));
     inner.appendChild(empty);
 
-    arr.playhead = el('div', { class: 'arr-playhead', style: { height: (RULER_H + H) + 'px' } });
+    // the playhead moves with a transform on its own layer: no page layout / repaint 60 times a second
+    arr.playhead = el('div', { class: 'arr-playhead', style: { height: (RULER_H + H) + 'px', left: '0px', willChange: 'transform' } });
+    arr.phX = null;
     inner.appendChild(arr.playhead);
     scroll.appendChild(inner);
     scroll.scrollLeft = keepX; scroll.scrollTop = keepY;
+    watchScroll(scroll);
     arr.updatePlayhead(SDAW.audio.getTick());
+  };
+
+  /**
+   * Scroll geometry of the arrange, kept up to date by events — the playhead reads these numbers
+   * instead of asking the browser every frame (each question forces a layout of the whole page).
+   */
+  arr.geo = { left: 0, width: 0 };
+  function watchScroll(scroll) {
+    arr.geo.left = scroll.scrollLeft; arr.geo.width = scroll.clientWidth;
+    if (scroll.__geoWatched) return;
+    scroll.__geoWatched = true;
+    scroll.addEventListener('scroll', () => { arr.geo.left = scroll.scrollLeft; }, { passive: true });
+    window.addEventListener('resize', SDAW.debounce(() => { arr.geo.width = scroll.clientWidth; arr.geo.left = scroll.scrollLeft; }, 100));
+  }
+
+  /**
+   * Only the selection changed (a block / track / the cursor): highlight the track header and redraw
+   * the lanes — the whole arrange (rows, ruler, buttons) is rebuilt only when the song changes.
+   */
+  arr.refreshSelection = function () {
+    if (!arr.lanes || !arr.lanes.isConnected) { arr.render(); return; }
+    const s = SDAW.store, song = s.song;
+    const heads = document.querySelectorAll('#arrScroll .trk-head');
+    if (heads.length !== song.tracks.length) { arr.render(); return; }
+    heads.forEach((h, i) => h.classList.toggle('sel', song.tracks[i].id === s.sel.trackId));
+    drawLanes();
   };
 
   function secAt(tick) { return SDAW.store.song.sections.find(sc => tick >= sc.start * BAR() && tick < (sc.start + sc.length) * BAR()); }
@@ -224,7 +254,7 @@
           s.sel.trackId = target.id;
         }
       }
-      drawLanes();
+      drawLanesSoon();
     };
     const up = () => {
       window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up);
@@ -251,7 +281,7 @@
     const s = SDAW.store, bar = Math.max(0, Math.floor(pos.tick / BAR()));
     const prev = arr.range && arr.range.trackId === t.id ? arr.range : null;
     const anchor = prev ? (bar >= prev.start ? prev.start : prev.end - 1) : bar;       // Shift+click again extends the selection
-    const set = b => { arr.range = { trackId: t.id, start: Math.min(anchor, b), end: Math.max(anchor, b) + 1 }; drawLanes(); };
+    const set = b => { arr.range = { trackId: t.id, start: Math.min(anchor, b), end: Math.max(anchor, b) + 1 }; drawLanesSoon(); };
     s.sel.trackId = t.id; s.sel.clipId = null;
     set(bar);
     const mv = ev => { const q = posFromEvent(ev); set(Math.max(0, Math.floor(q.tick / BAR()))); };
@@ -445,7 +475,15 @@
     SDAW.navigation?.draw(g);
   }
 
+  /** drags: redraw the lanes at most once per screen frame */
+  let lanesFrame = 0;
+  function drawLanesSoon() {
+    if (lanesFrame) return;
+    lanesFrame = requestAnimationFrame(() => { lanesFrame = 0; drawLanes(); });
+  }
+
   function drawLanes() {
+    if (lanesFrame) { cancelAnimationFrame(lanesFrame); lanesFrame = 0; }
     const cv = arr.lanes; if (!cv) return;
     const g = cv.getContext('2d'), W = cv.width;
     const s = SDAW.store, song = s.song, tw = arr.tickW, th = trackH();
@@ -603,7 +641,7 @@
       const j = pts.indexOf(pt), lo = j > 0 ? pts[j - 1].t : 0, hi = j < pts.length - 1 ? pts[j + 1].t : Infinity;
       pt.t = SDAW.clamp(ev.altKey ? q.tick : Math.round(q.x / arr.tickW), lo, hi);
       pt.v = +autoV(k, q.y, y, th).toFixed(3);
-      drawLanes();
+      drawLanesSoon();
     };
     const up = () => {
       window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up);
@@ -633,13 +671,17 @@
 
   arr.updatePlayhead = function (tick) {
     if (!arr.playhead) return;
-    if (SDAW.audio.patternMode) { arr.playhead.style.opacity = 0.25; }
-    else arr.playhead.style.opacity = 1;
-    const x = headW() + tick * arr.tickW;
-    arr.playhead.style.left = x + 'px';
+    const op = SDAW.audio.patternMode ? '0.25' : '1';
+    if (arr.playhead.style.opacity !== op) arr.playhead.style.opacity = op;
+    const x = Math.round((headW() + tick * arr.tickW) * 10) / 10;
+    if (x !== arr.phX) { arr.phX = x; arr.playhead.style.transform = 'translateX(' + x + 'px)'; }
     if (SDAW.audio.playing && !SDAW.audio.patternMode) {
-      const sc = $('#arrScroll'), vis = x - sc.scrollLeft;
-      if (vis > sc.clientWidth - 60 || vis < headW()) sc.scrollLeft = x - headW() - 40;
+      const g = arr.geo, vis = x - g.left;
+      if (g.width && (vis > g.width - 60 || vis < headW())) {
+        const sc = $('#arrScroll');
+        sc.scrollLeft = x - headW() - 40;
+        g.left = sc.scrollLeft;
+      }
     }
   };
 
@@ -670,8 +712,9 @@
       CONFIG.library.instruments.forEach(g => items.push([g.icon + '  ' + g.group + ' — ' + g.items[0].name, () => SDAW.addTrackFromInstrument(g.items[0])]));
       SDAW.contextMenu(e, items);
     });
-    SDAW.bus.on('change', arr.render);
-    SDAW.bus.on('selection', arr.render);
+    // redraw once per screen frame (renderSoon, util.js); a selection change does not rebuild the rows
+    SDAW.bus.on('change', () => SDAW.renderSoon('arrange', arr.render));
+    SDAW.bus.on('selection', () => SDAW.renderSoon('arrange-sel', arr.refreshSelection));
     SDAW.bus.on('samplesLoaded', SDAW.debounce(drawLanes, 100));
   };
 

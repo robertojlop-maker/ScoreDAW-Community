@@ -384,8 +384,10 @@
         const L = p.length, o = (c.offsetTicks || 0) % L;
         p.notes.forEach(n => {
           if (n.start >= L) return;
-          for (let k = ((n.start - o) % L + L) % L; k < c.len; k += L)
-            out.push(Object.assign({}, n, { start: c.start + k, _ref: n, _pattern: p, _clip: c }));
+          for (let k = ((n.start - o) % L + L) % L; k < c.len; k += L) {
+            const note = Object.assign({}, n, { start: c.start + k, _ref: n, _pattern: p, _clip: c, _iteration: Math.floor(k / L) });
+            out.push(SDAW.lyrics ? SDAW.lyrics.decorate(track, note) : note);
+          }
         });
       });
       return out.sort((a, b) => a.start - b.start || a.pitch - b.pitch);

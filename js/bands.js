@@ -342,8 +342,8 @@
   band('Van Halen', {
     band: 'vanhalen',
     desc: 'Party hard rock with one guitar that plays riffs AND solos: open-string pedal riffs with inverted triads, walking 4th dyads, sus2 / add9 seconds, quartal chords, bass-line runs between the chords and harmonics; a showman singer with high backing harmonies, and solos with tap-pull-hammer tapping, legato, 4th double stops and whammy dives over just bass and drums. Also fast shuffle boogies and synth-driven anthems.',
-    tempo: [112, 150, 128], swing: 0, grid: 8, key: { major: 'A', minor: 'A' }, mode: 'major',
-    keys: { major: ['A', 'D', 'E', 'C', 'G'], minor: ['A', 'E', 'B', 'D'] }, minor: 0.39,
+    tempo: [100, 146, 120], swing: 0.12, grid: 8, key: { major: 'A', minor: 'A' }, mode: 'major',   // the user's 140 VH tabs: median 116 BPM, half between 95 and 140
+    keys: { major: ['A', 'D', 'E', 'C', 'G', 'Eb', 'Ab'], minor: ['A', 'E', 'B', 'D', 'Eb'] }, minor: 0.39,   // a quarter of the tabs are in Eb tuning
     structures: {
       Short: 'Intro:4 Verse:8 Chorus:8 Solo:8 Chorus:8 Outro:4',
       Standard: 'Intro:8 Verse:8 Pre-Chorus:4 Chorus:8 Verse:8 Pre-Chorus:4 Chorus:8 Solo:16 Chorus:8 Outro:4',
@@ -394,48 +394,94 @@
        P('Minor ballad chorus: bVI–bIII–bVII–i', 'minor', 'chorus solo', 'bVI bIII bVII i', 'ballad'),],
     tracks: [
       T('drums', 'Drums', 'drums', 'Acoustic Kit', { kit: 'set', vol: 0.9, pat: {
+        // Alex Van Halen in the user's tabs (43 songs with drums): verses on kick 1 + '&1', 3 + '&3' under OPEN hi-hat
+        // 8ths, the second bar driving straight kick 8ths; choruses on closed 8ths with a crash on the 1
+        // (29 % of the bars); tom fills in 1 bar of 10. "Tight swing" (PAS) — the light swing of the style.
         intro: { kick: 'X.......X.x.....', snare: '....X.......X...', hho: 'x...x...x...x...' },
-        verse: { kick: 'X.......X.x.....X.x.....X.x.....', snare: '....X.......X.......X.......X...', hho: 'X...X...X...X...X...X...X...X...', hhc: '..x...x...x...x...x...x...x...x.' },
+        verse: { kick: 'X.X.....X.X.....X.X.X.X.X.X.X.X.', snare: '....X.......X.......X.......X...', hho: 'x.x.x.x.x.x.x.x.x...x...x...x...' },
         pre: { kick: 'X.x.....X.x.....', snare: '....X.......X...', hhc: 'x.x.x.x.x.x.x.x.' },
-        chorus: { kick: 'X.x.....X.x.....X.x...x.X.x.....', snare: '....X.......X.......X.......X.x.', ride: 'X.x.X.x.X.x.X.x.X.x.X.x.X.x.X.x.' },
+        chorus: { kick: 'X.......X.X.....X.X.....X.X...x.', snare: '....X.......X.......X.......X.x.', hhc: 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.', crash: 'X...............................' },
         solo: { kick: 'X.x...x.X.x...x.', snare: '....X.......X...', hho: 'x.x.x.x.x.x.x.x.' },
         bridge: { kick: 'X.......X.......', snare: '....X.......X...', tom2: 'x.x.x.x.x.x.x.x.' },
         fill: { snare: '........XX..XX..', tom1: '..........XX....', tom2: '..............XX', kick: 'X.......X.......' } } }),
       // unison = in these sections the bass may double the guitar riff an octave lower (chance per section type)
+      // Michael Anthony in the user's tabs (47 songs): straight 8ths (65 % of his notes), the same note repeated 70 %,
+      // octaves only 4 %, on the guitar's lowest note 54 % of the time — the pulse, little motion
       T('bass', 'Bass', 'bass', 'Electric Bass - Pick', { play: 'style', plays: ['style', '8ths', 'roots'], fx: 'Dry', vol: 0.88,
+        motion: 0.3, motionFigures: { approach: 3, walk: 1, octaves: 1 },
         unison: { intro: 0.6, verse: 0.3, pre: 0.25, bridge: 0.3 }, p: { style: {
         intro: '0:R:2 2:R:2 4:R:2 6:R:2 8:R:2 10:R:2 12:R:2 14:R:2', verse: '0:R:2 2:R:2 4:R:2 6:R:2 8:R:2 10:R:2 12:4:2 14:5:2',
         pre: '0:R:2 2:R:2 4:R:2 6:R:2 8:R:2 10:R:2 12:2:2 14:A:2', chorus: '0:R:2 2:R:2 4:R:2 6:R:2 8:R:2 10:R:2 12:R:2 14:A:2',
         solo: '0:R:2 2:R:2 4:R:2 6:8:2 8:R:2 10:b7:2 12:5:2 14:3:2', bridge: '0:R:6 6:R:2 8:R:6 14:R:2' } } }),
-      // the only guitar: it stops when the solo starts (bass and drums alone under the lead)
-      T('rhythm', 'Guitar', 'strum', 'Electric Guitar - Clean', { alt: 'guitar', play: 'bandriff', plays: ['bandriff', 'vh', 'power', 'pedal', 'octriff', 'stabs', 'sus4'], fx: 'Brown Sound (Plexi)', vol: 0.66, pan: -0.2, in: IN('solo:0'),
+      // the only guitar: it stops when the solo starts (bass and drums alone under the lead).
+      // Riff texture from the user's 140 VH tabs: 8th-note riffs, half single notes / pedal, 4th and 5th dyads,
+      // open strings ringing, dead-note scratches; palm muting is rare (5 %).
+      T('rhythm', 'Guitar', 'strum', 'Electric Guitar - Clean', { alt: 'guitar', feelMs: 10, play: 'bandriff', plays: ['bandriff', 'vh', 'power', 'pedal', 'octriff', 'stabs', 'sus4'], fx: 'Brown Sound (Plexi)', vol: 0.66, pan: -0.2, in: IN('solo:0'),
         riffs: {
-          verse: [
+          // the intros (the user's VH tabs: twice the harmonics of the verses, tapped notes, hammer-ons, open strings
+          // ringing). Four intros of their own; the rest of the list is the verse riffs: most songs open with the riff.
+          intro: [
+            '0:H12:2 2:H12:2 4:H7:2 6:H5:2 8:0=0.7.12:4ar 12:0:1 13:2:1h 14:3:1 15:2:1p',
+            '0:0:1 1:2:1h 2:4:1h 3:0:1 4:5=0.5:2a 6:0:2 8:7=0.5:2a 10:0:1x 11:0:1p 12:H12:4',
+            '0:0=0.7.12.16:4ar 4:H12:2 6:H7:2 8:5=0.7.9:4ar 12:H5:4 | 0:0=0.7.12.16:4ar 4:3:1 5:4:1h 6:5:2 8:7=0.5.9:8ar',
+            '0:7=0.5:1a 1:0:1 2:5=0.5:1 3:0:1 4:3=0.5:1a 5:0:1 6:5=0.5:2 8:7=0.5:1a 9:0:1 10:10=0.5:1 11:0:1 12:12=0.7:4a',
+
             // power chord over the open pedal, the top voice moving sus4 → 3 → 9, a b3-2-1 run and harmonics to close
-            '0:0=0.7.12.17:2a 2:0:1p 3:0:1p 4:0=0.7.12.16:2 6:0:2p 8:0:1p 9:0:1p 10:0=0.7.12.14:2 12:0:2p 14:0=0.7.12.16:2 | 0:0=0.7.12.17:2a 2:0:1p 3:0:1p 4:0=0.7.12.16:2 6:0:2p 8:0:1 9:2:1h 10:3:2 12:2:1p 13:0:1 14:H12:2',
+            '0:0=0.7.12.17:2a 2:0:1x 3:0:1p 4:0=0.7.12.16:2 6:0:2 8:0:1x 9:0:1p 10:0=0.7.12.14:2 12:0:2 14:0=0.7.12.16:2 | 0:0=0.7.12.17:2a 2:0:1x 3:0:1p 4:0=0.7.12.16:2 6:0:2 8:0:1 9:2:1h 10:3:2 12:2:1p 13:0:1 14:H12:2',
             // inverted triads (I, bVII, IV) against the muted root pedal, a 1-2-b3-2 answer
-            '0:0:2p 2:7=0.5.9:2a 4:0:2p 6:5=0.5.9:2 8:0:2p 10:7=0.5.9:2a 12:0:1p 13:0:1p 14:0=0.5.9:2 | 0:0:2p 2:7=0.5.9:2a 4:0:2p 6:5=0.5.9:2 8:7=0.5.9:4ar 12:0:1 13:2:1h 14:3:1 15:2:1p',
+            '0:0:2 2:7=0.5.9:2a 4:0:2 6:5=0.5.9:2 8:0:2 10:7=0.5.9:2a 12:0:1x 13:0:1p 14:0=0.5.9:2 | 0:0:2 2:7=0.5.9:2a 4:0:2 6:5=0.5.9:2 8:7=0.5.9:4ar 12:0:1 13:2:1h 14:3:1 15:2:1p',
             // walking 4th dyads between pedal notes, harmonics at the end
-            '0:7=0.5:2a 2:0:1p 3:0:1p 4:5=0.5:2 6:0:2p 8:7=0.5:2a 10:0:1p 11:0:1p 12:10=0.5:2 14:7=0.5:2 | 0:7=0.5:2a 2:0:1p 3:0:1p 4:5=0.5:2 6:3=0.5:2 8:2=0.5:2 10:0=0.5:2 12:H12:4',
+            '0:7=0.5:2a 2:0:1x 3:0:1p 4:5=0.5:2 6:0:2 8:7=0.5:2a 10:0:1x 11:0:1p 12:10=0.5:2 14:7=0.5:2 | 0:7=0.5:2a 2:0:1x 3:0:1p 4:5=0.5:2 6:3=0.5:2 8:2=0.5:2 10:0=0.5:2 12:H12:4',
             // chords and a bass-line run on the same guitar (b3 hammered to the 3rd, up to the 5th and the octave)
-            '0:C:2a 2:C:2 4:0:1p 5:0:1p 6:3:1 7:4:1h 8:5:2 10:7:2 12:C:3a 15:0:1p | 0:C:2a 2:C:2 4:0:1p 5:0:1p 6:3:1 7:4:1h 8:7:2 10:10:1 11:12:1h 12:7=0.5.9:4a',
+            '0:C:2a 2:C:2 4:0:1x 5:0:1p 6:3:1 7:4:1h 8:5:2 10:7:2 12:C:3a 15:0:1p | 0:C:2a 2:C:2 4:0:1x 5:0:1p 6:3:1 7:4:1h 8:7:2 10:10:1 11:12:1h 12:7=0.5.9:4a',
             // the seconds: add9 with the open string ringing, sus2 of the IV, sus2 of the I
-            '0:0=0.7.12.14:4ar 4:0:2p 6:0:2p 8:0=0.7.12.16:3a 11:0=0.7.12.14:3 14:0:2p | 0:5=0.7.9:4ar 4:0:2p 6:0:2p 8:0=0.2.7:4a 12:0:1p 13:0:1p 14:0=0.7.12:2',
+            '0:0=0.7.12.14:4ar 4:0:2 6:0:2 8:0=0.7.12.16:3a 11:0=0.7.12.14:3 14:0:2 | 0:5=0.7.9:4ar 4:0:2 6:0:2 8:0=0.2.7:4a 12:0:1x 13:0:1p 14:0=0.7.12:2',
             // 2nd dyads (4th-5th, b3-4th, b7-root) answering the muted pedal
-            '0:0:2p 2:5=0.2:2a 4:0:2p 6:3=0.2:2 8:0:2p 10:10=0.2:2a 12:0:2p 14:5=0.2:2 | 0:0:2p 2:5=0.2:2a 4:0:2p 6:3=0.2:2 8:0=0.7.12.14:6ar 14:10=0.2:2',
+            '0:0:2 2:5=0.2:2a 4:0:2 6:3=0.2:2 8:0:2 10:10=0.2:2a 12:0:2 14:5=0.2:2 | 0:0:2 2:5=0.2:2a 4:0:2 6:3=0.2:2 8:0=0.7.12.14:6ar 14:10=0.2:2',
             // quartal stacks (1-4-b7) and the sus4 on the 5th, a descending run to close
-            '0:0=0.5.10:2a 2:0:1p 3:0:1p 4:0=0.5.10:2 6:7=0.5.10:2 8:0:2p 10:0=0.5.10:2a 12:0:1p 13:0:1p 14:5=0.5.10:2 | 0:0=0.5.10:2a 2:0:1p 3:0:1p 4:0=0.5.10:2 6:7=0.5.10:2 8:0=0.7.12:4a 12:10:1 13:7:1 14:5:1 15:3:1',
+            '0:0=0.5.10:2a 2:0:1x 3:0:1p 4:0=0.5.10:2 6:7=0.5.10:2 8:0:2 10:0=0.5.10:2a 12:0:1x 13:0:1p 14:5=0.5.10:2 | 0:0=0.5.10:2a 2:0:1x 3:0:1p 4:0=0.5.10:2 6:7=0.5.10:2 8:0=0.7.12:4a 12:10:1 13:7:1 14:5:1 15:3:1',
             // single-note riff with the 2nd, an octave-5th dyad, a 4th dyad and a harmonic
-            '0:0:2a 2:0:1p 3:2:1h 4:3:2 6:2:1p 7:0:1 8:12=0.7:2 10:0:2p 12:7=0.5:2 14:H12:2 | 0:0:2a 2:0:1p 3:2:1h 4:3:2 6:2:1p 7:0:1 8:10:2 10:7:1 11:5:1 12:7=0.7.12:4a',
+            '0:0:2a 2:0:1p 3:2:1h 4:3:2 6:2:1p 7:0:1 8:12=0.7:2 10:0:2 12:7=0.5:2 14:H12:2 | 0:0:2a 2:0:1p 3:2:1h 4:3:2 6:2:1p 7:0:1 8:10:2 10:7:1 11:5:1 12:7=0.7.12:4a',
             // triads against the key pedal (the riff keeps its open note while the chords change)
-            '0:T:2a 2:k0:1p 3:k0:1p 4:S:2 6:T:2 8:k0:1p 9:k0:1p 10:T:2a 12:k0:2p 14:S:2 | 0:T:2a 2:k0:1p 3:k0:1p 4:S:2 6:T:2 8:k0:2p 10:C:4a 14:k0:2p',
-            '0:0:2p 2:0:1p 3:3:1 4:4:2h 6:0:2p 8:7:2 10:5:1 11:7:1h 12:0:2p 14:C:2a | 0:0:2p 2:0:1p 3:3:1 4:4:2h 6:0:2p 8:10:2 10:12:2 12:C:4a'],
+            '0:T:2a 2:k0:1p 3:k0:1p 4:S:2 6:T:2 8:k0:1p 9:k0:1p 10:T:2a 12:k0:2 14:S:2 | 0:T:2a 2:k0:1p 3:k0:1p 4:S:2 6:T:2 8:k0:2 10:C:4a 14:k0:2',
+            '0:0:2 2:0:1p 3:3:1 4:4:2h 6:0:2 8:7:2 10:5:1 11:7:1h 12:0:2 14:C:2a | 0:0:2 2:0:1p 3:3:1 4:4:2h 6:0:2 8:10:2 10:12:2 12:C:4a'],
+          verse: [
+            // from the user's 140 VH tabs: half of his riff bars mix chords and licks, slides 21 %, scratches 19 %,
+            // hammer-ons 18 %; a quarter of his notes on 16th off-beats, and the off-beats accented more than the beats
+            '0:C:2a 2:0:1x 3:C:1a 4:0:1 5:3:1h 6:5:2s 8:0=0.7.12:1x 9:0=0.7.12:1a 10:0:1 11:12=0.7:2a 13:10:1 14:C:2a',
+            '0:0=0.7.12.16:2a 2:0:1x 3:0:1 4:3:0.67 4.67:5:0.67 5.33:7:0.67h 6:5=0.5.9:2a 8:0:1x 9:0:1 10:7=0.5:1a 11:7=0.5:1 12:H12:2 14:5=0.5:2as',
+            '0:0:1 1:0:1x 2:7=0.5.9:2a 4:0:1 5:0:1x 6:5=0.5.9:1a 7:5=0.5.9:1 8:0:2 10:3:1 11:4:1h 12:5:1 13:7:1s 14:7=0.5.9:2a',
+            '0:7=0.5:2as 2:5=0.5:1 3:3=0.5:1s 4:0:2 6:7=0.5:1a 7:0:1x 8:10=0.5:2s 10:12=0.5:2a 12:0:1x 13:0:1 14:H7:2',
+            // power chord over the open pedal, the top voice moving sus4 → 3 → 9, a b3-2-1 run and harmonics to close
+            '0:0=0.7.12.17:2a 2:0:1x 3:0:1p 4:0=0.7.12.16:2 6:0:2 8:0:1x 9:0:1p 10:0=0.7.12.14:2 12:0:2 14:0=0.7.12.16:2 | 0:0=0.7.12.17:2a 2:0:1x 3:0:1p 4:0=0.7.12.16:2 6:0:2 8:0:1 9:2:1h 10:3:2 12:2:1p 13:0:1 14:H12:2',
+            // inverted triads (I, bVII, IV) against the muted root pedal, a 1-2-b3-2 answer
+            '0:0:2 2:7=0.5.9:2a 4:0:2 6:5=0.5.9:2 8:0:2 10:7=0.5.9:2a 12:0:1x 13:0:1p 14:0=0.5.9:2 | 0:0:2 2:7=0.5.9:2a 4:0:2 6:5=0.5.9:2 8:7=0.5.9:4ar 12:0:1 13:2:1h 14:3:1 15:2:1p',
+            // walking 4th dyads between pedal notes, harmonics at the end
+            '0:7=0.5:2a 2:0:1x 3:0:1p 4:5=0.5:2 6:0:2 8:7=0.5:2a 10:0:1x 11:0:1p 12:10=0.5:2 14:7=0.5:2 | 0:7=0.5:2a 2:0:1x 3:0:1p 4:5=0.5:2 6:3=0.5:2 8:2=0.5:2 10:0=0.5:2 12:H12:4',
+            // chords and a bass-line run on the same guitar (b3 hammered to the 3rd, up to the 5th and the octave)
+            '0:C:2a 2:C:2 4:0:1x 5:0:1p 6:3:1 7:4:1h 8:5:2 10:7:2 12:C:3a 15:0:1p | 0:C:2a 2:C:2 4:0:1x 5:0:1p 6:3:1 7:4:1h 8:7:2 10:10:1 11:12:1h 12:7=0.5.9:4a',
+            // the seconds: add9 with the open string ringing, sus2 of the IV, sus2 of the I
+            '0:0=0.7.12.14:4ar 4:0:2 6:0:2 8:0=0.7.12.16:3a 11:0=0.7.12.14:3 14:0:2 | 0:5=0.7.9:4ar 4:0:2 6:0:2 8:0=0.2.7:4a 12:0:1x 13:0:1p 14:0=0.7.12:2',
+            // 2nd dyads (4th-5th, b3-4th, b7-root) answering the muted pedal
+            '0:0:2 2:5=0.2:2a 4:0:2 6:3=0.2:2 8:0:2 10:10=0.2:2a 12:0:2 14:5=0.2:2 | 0:0:2 2:5=0.2:2a 4:0:2 6:3=0.2:2 8:0=0.7.12.14:6ar 14:10=0.2:2',
+            // quartal stacks (1-4-b7) and the sus4 on the 5th, a descending run to close
+            '0:0=0.5.10:2a 2:0:1x 3:0:1p 4:0=0.5.10:2 6:7=0.5.10:2 8:0:2 10:0=0.5.10:2a 12:0:1x 13:0:1p 14:5=0.5.10:2 | 0:0=0.5.10:2a 2:0:1x 3:0:1p 4:0=0.5.10:2 6:7=0.5.10:2 8:0=0.7.12:4a 12:10:1 13:7:1 14:5:1 15:3:1',
+            // single-note riff with the 2nd, an octave-5th dyad, a 4th dyad and a harmonic
+            '0:0:2a 2:0:1p 3:2:1h 4:3:2 6:2:1p 7:0:1 8:12=0.7:2 10:0:2 12:7=0.5:2 14:H12:2 | 0:0:2a 2:0:1p 3:2:1h 4:3:2 6:2:1p 7:0:1 8:10:2 10:7:1 11:5:1 12:7=0.7.12:4a',
+            // triads against the key pedal (the riff keeps its open note while the chords change)
+            '0:T:2a 2:k0:1p 3:k0:1p 4:S:2 6:T:2 8:k0:1p 9:k0:1p 10:T:2a 12:k0:2 14:S:2 | 0:T:2a 2:k0:1p 3:k0:1p 4:S:2 6:T:2 8:k0:2 10:C:4a 14:k0:2',
+            '0:C:2a 2:0:1x 8:C:2a 14:0:1 15:2:1h',
+            // (the guitar drops to hits under the singer: in the tabs 1 verse bar in 7 is silent or stop-time)
+            '0:0=0.7.12:3a 6:0:1x 7:0:1x 8:0=0.7.12:2a 12:3:1 13:4:1h 14:5:2',
+            '0:0:2 2:0:1p 3:3:1 4:4:2h 6:0:2 8:7:2 10:5:1 11:7:1h 12:0:2 14:C:2a | 0:0:2 2:0:1p 3:3:1 4:4:2h 6:0:2 8:10:2 10:12:2 12:C:4a'],
           pre: ['0:5=0.5:2a 2:5=0.5:2 4:7=0.5:2 6:7=0.5:2 8:10=0.5:2 10:10=0.5:2 12:0=0.7.12:2a 14:0=0.7.12:2',
                 '0:0=0.7.12.17:4a 4:0=0.7.12.16:4 8:0=0.7.12.17:4a 12:0=0.7.12.16:2 14:0=0.7.12.14:2',
-                '0:7=0.5.9:2a 2:0:2p 4:7=0.5.9:2 6:0:2p 8:5=0.5.9:2a 10:0:2p 12:2=0.5.9:2a 14:2=0.5.9:2',
-                '0:C:4a 4:C:4 8:C:4 12:C:2 14:C:2', '0:c:2p 2:c:2p 4:c:2p 6:c:2p 8:c:2p 10:c:2p 12:C:2a 14:C:2a'],
-          chorus: ['0:0=0.7.12.14:6ar 6:0=0.7.12:2 8:0=0.7.12.16:4a 12:0=0.7.12:2 14:C:2a',
-                   '0:7=0.5.9:3a 3:7=0.5.9:3 6:5=0.5.9:2 8:7=0.5.9:4a 12:0:2p 14:2=0.5.9:2',
+                '0:7=0.5.9:2a 2:0:2 4:7=0.5.9:2 6:0:2 8:5=0.5.9:2a 10:0:2 12:2=0.5.9:2a 14:2=0.5.9:2',
+                '0:C:4a 4:C:4 8:C:4 12:C:2 14:C:2', '0:c:2 2:c:2 4:c:2 6:c:2 8:c:2 10:c:2 12:C:2a 14:C:2a'],
+          chorus: ['0:0=0.7.12.16:3a 3:0=0.7.12.16:1a 4:0:1x 5:0:1 6:7=0.5.9:2a 8:5=0.7.9:3a 11:5=0.7.9:1a 12:0:1x 13:3:1 14:4:1h 15:5:1',
+                   '0:C:2a 2:C:1x 3:C:1a 4:C:2 6:C+2:2as 8:C+5:2a 10:C+5:1x 11:C+3:1a 12:C:4ar',
+                   '0:0=0.7.12.14:6ar 6:0=0.7.12:2 8:0=0.7.12.16:4a 12:0=0.7.12:2 14:C:2a',
+                   '0:7=0.5.9:3a 3:7=0.5.9:3 6:5=0.5.9:2 8:7=0.5.9:4a 12:0:2 14:2=0.5.9:2',
                    '0:0=0.7.12.17:3a 3:0=0.7.12.16:3 6:0=0.7.12:2 8:0=0.7.12.17:3a 11:0=0.7.12.16:3 14:0=0.7.12.14:2',
                    '0:C:6a 6:C:2 8:C:4 12:C:2 14:C:2 | 0:C:6a 6:C:2 8:7=0.5:2 10:5=0.5:2 12:H12:4',
                    '0:C:6a 6:C:6a 12:C:2 14:C:2', '0:O:6a 6:O:2 8:O:4 12:T:2 14:S:2', '0:C:3a 3:C:3 6:C:2 8:C:3 11:C:3 14:C:2'],
@@ -444,7 +490,7 @@
       T('synth', 'Synthesizer', 'harmony', 'Synthesizer - Warm Poly', { alt: 'keys', on: false, play: 'chords', plays: ['chords', 'pad', 'arp'], fx: 'Synth Wide', vol: 0.6, pan: 0.2,
         p: { chords: { intro: '0:6 6:6 12:4', verse: '0:6 6:6 12:4', pre: '0:4 4:4 8:4 12:4', chorus: '0:6 6:6 12:2 14:2', bridge: '0:16', solo: '0:6 6:6 12:4', outro: '0:6 6:6 12:4' } } }),
       // the same guitarist and amp as the riffs (a little echo for the solos)
-      T('lead', 'Lead Guitar', 'melody', 'Electric Guitar - Lead', { alt: 'lead', fx: 'Brown Sound Lead', vol: 0.76, pan: 0.05, lead: true, in: IN('intro:0 verse:.5 pre:0 chorus:.5 bridge:.5 solo:1 outro:.5'),
+      T('lead', 'Lead Guitar', 'melody', 'Electric Guitar - Lead', { alt: 'lead', feelMs: 8, fx: 'Brown Sound Lead', vol: 0.76, pan: 0.05, lead: true, in: IN('intro:0 verse:0 pre:0 chorus:0 bridge:.3 solo:1 outro:.3'),
         mel: { bends: true, vibrato: true, slides: true, harmonics: true, fast: true, triplets: true, complex: true } })
     ],
     vocal: { gender: 'male', range: [57, 74], voices: 2, choir: ['harmony', 'hook', 'harmony'], scoop: 0.35, melisma: 0.05, lift: 4, blue: true, above: true,
@@ -522,7 +568,7 @@
       instrumental: { n: 'Guitar instrumental — themes, tapping and harmonics, no singer', w: 1,
         d: 'No singer: the lead guitar plays the themes and the solos over the riff guitar, bass and drums — tapping, harmonic runs, tremolo runs and dive bombs.',
         set: { vocal: null, tempo: [120, 160, 138], minor: 0.45 },
-        tracks: { lead: { in: IN('intro:1 verse:1 pre:1 chorus:1 bridge:1 solo:1 outro:1') }, rhythm: { in: IN('solo:.5') } } }
+        tracks: { lead: { in: IN('intro:1 verse:1 pre:1 chorus:1 bridge:1 solo:1 outro:1') }, rhythm: { in: IN('intro:0 verse:0 pre:0 chorus:0 bridge:.5 solo:0 outro:0') } } }
     }
   });
 
@@ -856,7 +902,7 @@
   band('The Beatles', {
     band: 'beatles',
     desc: '60s pop-rock: two guitars that ring (strummed chords and a lead that answers the singer), a melodic bass, a simple swinging beat with hand claps, and two- and three-part vocal harmonies. From the early beat songs with their "middle eight" to acoustic ballads with strings and the studio years with piano, brass and borrowed chords.',
-    tempo: [124, 160, 138], swing: 0, grid: 8, key: { major: 'G', minor: 'E' }, mode: 'major',
+    tempo: [100, 150, 124], swing: 0, grid: 8, key: { major: 'G', minor: 'E' }, mode: 'major',      // the user's 353 Beatles tabs: median 120, half between 95 and 137
     keys: { major: ['G', 'A', 'E', 'D', 'C'], minor: ['E', 'A', 'D', 'B'] }, minor: 0.21,
     structures: {   // the AABA song: verse, verse, middle eight, verse
       Short: 'Intro:4 Verse:8 Verse:8 Bridge:8 Verse:8 Outro:4',
@@ -895,7 +941,8 @@
     ],
     tracks: [
       T('drums', 'Drums', 'drums', 'Acoustic Kit', { kit: 'set', vol: 0.8, pat: {
-        intro: { kick: 'X.......X.......', snare: '....X.......X...', hhc: 'x.x.x.x.x.x.x.x.' },
+        // the most common intro groove of the tabs: kick 1 · '&1' · 3 · '&3' · '&4', snare 2 · '&2' · 4 · '&4', open hi-hat 8ths
+        intro: { kick: 'X.X.....X.X...X.', snare: '....X.X.....X.X.', hho: 'x.x.x.x.x.x.x.x.' },
         verse: { kick: 'X.......X.......X.......X.x.....', snare: '....X.......X.......X.......X...', hhc: 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.' },
         chorus: { kick: 'X.......X.x...x.', snare: '....X.......X...', hho: 'x.x.x.x.x.x.x.x.', clap: '....x.......x...' },
         bridge: { kick: 'X.....x.X.....x.', snare: '....X.......X...', ride: 'x.x.x.x.x.x.x.x.' },
@@ -1697,7 +1744,7 @@
   band('Joe Satriani', {
     band: 'satriani',
     desc: 'Instrumental rock where the guitar sings: a theme you can hum over a pumping 8th-note bass and palm-muted rhythm guitar, modal colours (Lydian, Mixolydian, Dorian) on two-chord vamps, then a solo of liquid legato, whammy-bar dives and harmonics. Driving rockers, boogie shuffles, modal grooves and clean ballads.',
-    tempo: [116, 156, 132], swing: 0, grid: 8, key: { major: 'E', minor: 'E' }, mode: 'major',
+    tempo: [96, 154, 124], swing: 0, grid: 8, key: { major: 'E', minor: 'E' }, mode: 'major',      // the user's 176 Satriani tabs: median 120 BPM, half between 86 and 154
     keys: { major: ['E', 'A', 'C', 'G', 'D'], minor: ['E', 'B', 'A', 'C#', 'F#'] }, minor: 0.5,
     structures: {
       Short: 'Intro:4 Verse:8 Chorus:8 Solo:8 Chorus:8 Outro:4',
@@ -1726,12 +1773,14 @@
       T('drums', 'Drums', 'drums', 'Acoustic Kit', { kit: 'set', vol: 0.86, pat: {
         intro: { kick: 'X.......X.......', snare: '....X.......X...', hhc: 'x.x.x.x.x.x.x.x.' },
         verse: { kick: 'X.......X.x.....X.......X.x...x.', snare: '....X.......X.......X.......X...', hhc: 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.' },
-        chorus: { kick: 'X.....x.X.x.....', snare: '....X.......X...', ride: 'x.x.x.x.x.x.x.x.' },
+        // the chorus grooves of the tabs: kick 1 · '&3' · '&4' under the ride, or 1 · '&2' · '&3' · '&4' with open hi-hat quarters
+        chorus: { kick: 'X.........X...X.X.....X...X...X.', snare: '....X.......X.......X.......X...', ride: 'x.x.x.x.x.x.x.x.x...x...x...x...', hho: '................x...x...x...x...' },
         solo: { kick: 'X.....x.X.x...x.', snare: '....X.......X...', hho: 'X...X...X...X...', hhc: '..x...x...x...x.' },
         bridge: { kick: 'X.......X.......', snare: '....X.......X...', ride: 'x...x...x...x...' },
         fill: { snare: '........X.XX.XX.', tom1: '..........X.....', tom2: '...............X', kick: 'X.......X.......' } } }),
       T('bass', 'Bass', 'bass', 'Electric Bass - Pick', { play: 'style', plays: ['style', '8ths', 'roots'], fx: 'Dry', vol: 0.88, p: { style: {
-        intro: '0:R:16', verse: '0:R:2 2:R:2 4:R:2 6:R:2 8:R:2 10:R:2 12:R:2 14:R:2', chorus: '0:R:2 2:R:2 4:R:2 6:R:2 8:R:2 10:R:2 12:5:2 14:A:2',
+        // his bass in the tabs: 8ths 52 %, 16ths 31 %, the same note repeated 66 % — a pumping pedal with 16th pairs
+        intro: '0:R:16', verse: '0:R:2 2:R:1 3:R:1 4:R:2 6:R:1 7:R:1 8:R:2 10:R:1 11:R:1 12:R:2 14:R:1 15:R:1', chorus: '0:R:2 2:R:2 4:R:2 6:R:2 8:R:2 10:R:2 12:5:2 14:A:2',
         solo: '0:R:2 2:R:2 4:R:2 6:R:2 8:R:2 10:R:2 12:R:2 14:b7:2', bridge: '0:R:6 6:R:2 8:R:8' } } }),
       T('rhythm', 'Rhythm Guitar', 'strum', 'Electric Guitar - Clean', { alt: 'guitar', play: 'bandriff', plays: ['bandriff', 'power', 'pedal', 'octriff', 'stabs', 'sus4'], fx: 'Rock Distortion (DS-1)', vol: 0.58, pan: -0.45,
         riffs: {
@@ -1958,7 +2007,7 @@
   band('Santana', {
     band: 'santana',
     desc: 'Latin rock: a rock rhythm section with congas, timbales and güiro, Hammond organ and piano montunos over two-chord minor vamps, coros that answer the singer — and a lead guitar with endless sustain that sings the melody, repeats short motifs and holds one note over the whole band. Cha-cha grooves, fast Afro-Latin jams, slow instrumentals and Latin pop.',
-    tempo: [104, 132, 118], swing: 0, grid: 8, key: { major: 'A', minor: 'A' }, mode: 'minor',
+    tempo: [96, 126, 114], swing: 0, grid: 8, key: { major: 'A', minor: 'A' }, mode: 'minor',      // the user's 49 Santana tabs: median 118, half between 96 and 120
     keys: { major: ['A', 'G', 'D', 'E'], minor: ['A', 'E', 'D', 'G', 'B'] }, minor: 0.75,
     structures: {
       Short: 'Intro:4 Verse:8 Chorus:8 Solo:8 Chorus:8 Outro:4',
@@ -1981,7 +2030,8 @@
       P('Slow major: Imaj7–IVmaj7', 'major', 'verse intro', 'Imaj7 IVmaj7 Imaj7 IVmaj7', 'slow'), P('Slow bridge: bVI–bVII–i', 'minor', 'bridge', 'bVI bVII i i', 'slow')
     ],
     tracks: [
-      T('drums', 'Drums', 'drums', 'Acoustic Kit', { kit: 'set', vol: 0.76, pat: {
+      // in the tabs the drum kit is silent in 2 of 3 intro bars (percussion, organ and guitar open the song)
+      T('drums', 'Drums', 'drums', 'Acoustic Kit', { kit: 'set', vol: 0.76, in: IN('intro:.3'), pat: {
         intro: { kick: 'X.......X.......', hho: 'x.x.x.x.x.x.x.x.' },
         verse: { kick: 'X.....x.X.......', snare: '....X.......X...', hho: 'x.x.x.x.x.x.x.x.' },
         chorus: { kick: 'X..x..x.X..x..x.', snare: '....X.......X...', ride: 'X.x.x.X.x.x.X.x.' },
@@ -1997,7 +2047,9 @@
         chorus: { ride: 'X...x.x.X.x.x.x.X.x.x...X.x.x.x.' },
         fill: { tom1: '........X.x.x.xx', tom2: '...............X' } } }),
       T('guiro', 'Güiro', 'drums', 'Güiro', { kit: 'guiro', vol: 0.36, pan: 0.6, in: IN('intro:0'), pat: { verse: { hho: 'X.......X.......', hhc: '....x.x.....x.x.' } } }),
-      T('bass', 'Bass', 'bass', 'Electric Bass - Finger', { play: 'style', plays: ['style', 'tumbao', 'roots'], fx: 'Dry', vol: 0.88, p: { style: {
+      // his bass lines in the tabs move: steps 23 %, repeated notes only 31 %, 16ths 19 % — motion up
+      T('bass', 'Bass', 'bass', 'Electric Bass - Finger', { play: 'style', plays: ['style', 'tumbao', 'roots'], fx: 'Dry', vol: 0.88,
+        motion: 0.9, motionFigures: { walk: 3, climb: 3, approach: 3, fifths: 1 }, p: { style: {
         intro: '0:R:6 6:5:2 8:R:8', verse: '0:R:6 6:5:2 8:b7:2 10:b7:2 12:8:2 14:b7:2', chorus: '0:R:3 3:R:1 4:5:2 6:8:2 8:R:3 11:5:3 14:N:2',
         solo: '0:R:3 3:5:3 6:8:2 8:R:3 11:5:3 14:A:2', bridge: '0:R:8 8:5:8' } } }),
       T('organ', 'Organ', 'harmony', 'Organ', { alt: 'keys', play: 'chords', plays: ['chords', 'pad', 'montuno-light'], fx: 'Room', vol: 0.5, pan: 0.3,

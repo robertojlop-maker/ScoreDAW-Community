@@ -437,8 +437,9 @@
     renderPalette();
     inp.setMode('fretboard');
     initMidi();
-    SDAW.bus.on('change', () => { inp.drawFretboard(); if (inp.mode === 'piano') inp.buildPiano(); if (inp.mode === 'chords') inp.buildChords(); });
-    SDAW.bus.on('selection', () => { inp.drawFretboard(); renderPalette(); });
+    // redraw once per screen frame, however many events one gesture sends (renderSoon, util.js)
+    SDAW.bus.on('change', () => SDAW.renderSoon('input-change', () => { inp.drawFretboard(); if (inp.mode === 'piano') inp.buildPiano(); if (inp.mode === 'chords') inp.buildChords(); }));
+    SDAW.bus.on('selection', () => SDAW.renderSoon('input-sel', () => { inp.drawFretboard(); renderPalette(); }));
     SDAW.bus.on('songLoaded', () => renderOptions());
   };
 

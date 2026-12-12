@@ -18,11 +18,18 @@
  *    • Library → Synths → "Voz Viva — Real Singers (optional)": 4 female
  *      and 4 male voices. Drag one onto the Arrange (new track) or onto a
  *      track (replace its sound), or double-click it.
- *    • Track type 'vocal', engine 'vozviva'. Nothing chooses these voices
- *      by itself: the song generators, the default instruments and every
- *      existing project keep their own sounds.
+ *    • Track type 'vocal', engine 'vozviva'. The full-song generator offers these voices explicitly.
+ *      Existing projects keep their own sounds; English lyrics add Kokoro diction.
  *    • Inspector → Sound Slot: voice, vowel, technique and room for the
  *      selected Voz Viva track.
+ *
+ *  OPENED FROM THE DISK (file:///…/index.html)
+ *    The browser blocks module workers there, so the phrases used to be
+ *    sung on the main thread (the whole program froze for seconds). Now a
+ *    classic background worker is built from build/voz-viva-engine.js +
+ *    neural-runtime/ort.wasm.min.source.js; the page reads each voice pack
+ *    (script packs) and hands it to the worker. If that worker cannot be
+ *    made, the old main-thread path is used.
  *
  *  HOW A TRACK IS SUNG
  *    The engine sings whole PHRASES, not single notes (a phrase needs to
@@ -62,11 +69,22 @@
 
   /* ================================================================ CONFIG == */
   const CONFIG_VV = {
-    base: 'tools/voz-viva/',               // unchanged copy of the Voz Viva engine + voice bank
-    workerFile: 'src/render-worker.mjs',   // the engine's own render worker (ES module worker)
-    engineFile: 'src/engine.mjs',          // used on the main thread if module workers fail
-    workers: 2,                            // renders running at the same time
-    renderTimeoutSec: 30,                  // a render that takes longer is retried (then rendered on the main thread)
+    base: 'tools/voz-viva/',               // Voz Viva engine + VocalSet and English diction banks
+    workerFile: 'src/render-worker.mjs?v=20261212-thread1',   // the engine's own render worker (ES module worker)
+    engineFile: 'src/engine.mjs?v=20261212-thread1',          // used on the main thread if module workers fail
+    // renders running at the same time. 'auto' = one per 4 processor threads, at most maxWorkers
+    // (measured on a 32-thread PC: 1 worker ≈ 6.8 s per 8.8 s phrase, 4 workers ≈ 3× faster, 8 ≈ 5.7×).
+    // Each worker keeps its own copy of the singing model (~300 MB), so less memory = fewer workers.
+    workers: 'auto',
+    maxWorkers: 6,
+    idleWorkerSec: 90,                     // workers with nothing to sing for this long are closed (their memory is freed)
+    // file:// pages: background workers built from the classic engine bundle (the page loads the voice
+    // packs for them). They keep the screen responsive. Each one loads the ~100 MB singing model once.
+    diskWorkers: 'auto',                   // same rule, at most 4 (on file:// the page reads the voice packs for each worker)
+    ortSourcePack: 'neural-runtime/ort.wasm.min.source.js?v=5cb7741463a7',   // the ONNX runtime as text, for that worker
+    bankErrorRe: /Could not load|has no data|outside the voice bank|Invalid voice resource/,   // missing voice files: not the worker's fault
+    renderTimeoutSec: 120,
+    playWaitSec: 12,                        // ▶ waits only for the phrases of the first seconds of song (the rest is sung as it gets ready)                  // a render that takes longer is retried (then rendered on the main thread)
     errorToastEverySec: 30,                // at most one error message on screen in this time
 
     // timing of the engine (src/engine.mjs: time = 0.17 s + beat · 60 / tempo)
@@ -125,7 +143,7 @@
     ],
     vowels: [['a', 'Aah'], ['e', 'Eh'], ['i', 'Ee'], ['o', 'Oh'], ['u', 'Ooh'], ['mix', 'Mixed (aah · oh · eh)']],
     mixVowels: ['a', 'o', 'e'],
-    defaults: { technique: 'straight', vowel: 'a', room: true },
+    defaults: { technique: 'straight', vowel: 'a', room: true, expression: 100 },
     // ScoreDAW note techniques → engine technique of that note (else the track technique)
     noteTech: { vib: 'vibrato', trill: 'trill' }
   };
@@ -180,6 +198,7 @@
     if (!CONFIG_VV.techniques.some(([id]) => id === p.technique)) p.technique = CONFIG_VV.defaults.technique;
     if (!CONFIG_VV.vowels.some(([id]) => id === p.vowel)) p.vowel = CONFIG_VV.defaults.vowel;
     p.room = p.room !== false;
+    p.expression = clamp(Number.isFinite(p.expression) ? p.expression : 100,0,100);
     return p;
   };
   VV.isTrack = t => !!t && t.engine === 'vozviva';
@@ -212,7 +231,9 @@
       vowel: P.vowel === 'mix' ? CONFIG_VV.mixVowels[i % CONFIG_VV.mixVowels.length] : P.vowel,
       technique: n.tech || 'auto',
       part: 'lead',
-      lyric: ''
+      lyric: track.lyrics?.enabled !== false ? String(n.lyric || '') : '',
+      lyricWord: n.lyricWord || '', lyricKey: n.lyricKey || '', lyricIndex: n.lyricIndex || 0,
+      ...(Number.isFinite(n.energy)?{vocalEnergy:n.energy,vocalClimax:n.climax}: {})
     }));
     const vibrato = CONFIG_VV.vibrato;
     const vibratos = notes.filter((n, i) => {
@@ -223,17 +244,20 @@
       return { start: end - Math.min(vibrato.tailSec, n.dur * 0.45), end };
     });
     const controls = Object.assign({}, CONFIG_VV.voiceControls);
-    const body = JSON.stringify([voice.id, voice.mode, P.technique, P.room, engineNotes, controls, vibratos]);
+    const neuralLyrics = track.lyrics?.language === 'en' && voice.mode !== 'choir' && engineNotes.some(n => n.lyric.trim());
+    const identity = [track.lyrics?.language || 'es', voice.id, voice.mode, P.technique, P.room, engineNotes, controls, vibratos];
+    if (neuralLyrics) identity.unshift('approved-neural-1', P.expression);
+    const body = JSON.stringify(identity);
     const project = {
-      schema: 'voz-viva', version: 1, name: 'ScoreDAW phrase',
+      schema: 'voz-viva', version: 1, name: 'ScoreDAW phrase', language: track.lyrics?.language || 'es',
       mode: voice.mode, voice: voice.id, vowel: 'auto', technique: P.technique, harmony: 'written',
-      tempo: CONFIG_VV.engineTempo,
+      tempo: CONFIG_VV.engineTempo, lyricExpression: P.expression,
       seed: 1 + (hash53(body, 7) % 4294967294),            // the same phrase always sounds the same (and is cached)
       controls,
       notes: engineNotes
     };
     const last = notes.reduce((m, n) => Math.max(m, n.start + n.dur), startSec);
-    return { key: 'vv' + hash53(body).toString(36), project, vibratos, dry: !P.room, trackId: track.id, startSec, endSec: last, firstTick };
+    return { key: 'vv' + hash53(body).toString(36), project, vibratos: neuralLyrics ? [] : vibratos, dry: !P.room, trackId: track.id, startSec, endSec: last, firstTick };
   }
 
   /** bars where playback jumps (repeats, alternate endings): a phrase never crosses them */
@@ -251,6 +275,12 @@
   /** the notes of one track, as the transport would play them (seconds from tick 0) */
   function trackNotes(track, index, td) {
     const a = A(), DYN = a.DYN || {}, notes = [];
+    const projected = SDAW.store.trackNotes(track);
+    const pattern = a.patternMode ? SDAW.store.selPattern() : null;
+    const chosenClip = pattern ? (track.clips.find(c => c.id === SDAW.store.sel.clipId && c.patternId === pattern.id) || track.clips.find(c => c.patternId === pattern.id)) : null;
+    const lyricsByNote = new Map(projected.filter(n => !chosenClip || n._clip.id === chosenClip.id).map(n => [
+      (chosenClip ? n._ref.start : n.start).toFixed(5) + '|' + n.id, n
+    ]));
     const swing = a.swingShift || (() => 0);
     Object.keys(index).map(Number).sort((x, y) => x - y).forEach(tick => {
       (index[tick] || []).forEach(ev => {
@@ -264,7 +294,9 @@
         const frac = ev.frac || 0;
         let nt = 'auto';
         Object.keys(CONFIG_VV.noteTech).forEach(k => { if (tech[k]) nt = CONFIG_VV.noteTech[k]; });
-        notes.push({ tick, start: (tick + frac + swing(tick, frac)) * td, dur, midi: clamp(Math.round(n.pitch), 34, 88), vel: vel || 100, tech: nt });
+        const underlay = lyricsByNote.get((tick + frac).toFixed(5) + '|' + n.id) || n;
+        notes.push({ tick, start: (tick + frac + swing(tick, frac)) * td, dur, midi: clamp(Math.round(n.pitch), 34, 88), vel: vel || 100, tech: nt, energy: Number.isFinite(tech.vocalEnergy)?tech.vocalEnergy:undefined, climax: !!tech.vocalClimax,
+          lyric: underlay.lyric || '', lyricWord: underlay.lyricWord || '', lyricKey: underlay.lyricKey || '', lyricIndex: underlay.lyricIndex || 0 });
       });
     });
     return notes.sort((x, y) => x.start - y.start || y.midi - x.midi);
@@ -321,7 +353,7 @@
   let wanted = new Set();                // phrase keys of the latest plans (kept in the cache)
   function plansFor(index, td) {
     const tracks = vozTracks();
-    const sig = td + '|' + tracks.map(t => t.id + JSON.stringify(t.params && t.params.vv)).join('|');
+    const sig = td + '|' + tracks.map(t => t.id + JSON.stringify([t.params && t.params.vv, t.lyrics])).join('|');
     if (memo.index === index && memo.sig === sig) return memo.plans;
     const plans = {};
     tracks.forEach(t => { plans[t.id] = buildPlan(t, index || {}, td); });
@@ -339,7 +371,7 @@
   /* ========================================================== RENDERING == */
   const cache = new Map();               // key → { key, state: queued|rendering|ready|error, promise, buffer, dur, used }
   const queue = [];                      // jobs waiting for a worker
-  const pool = { slots: [], failures: 0, broken: false, mainBusy: false, engine: null, bankWarned: false };
+  const pool = { slots: [], failures: 0, broken: false, mainBusy: false, engine: null, bankWarned: false, diskFailures: 0, diskBroken: false };
   let jobN = 0, useN = 0;
 
   const baseURL = file => new URL(CONFIG_VV.base + file, document.baseURI).href;
@@ -367,6 +399,13 @@
       }
     };
   }
+  VV.fetchBankJSON = async function(path) {
+    if (!/^[a-zA-Z0-9_./-]+$/.test(path) || path.includes('..')) throw new Error('Invalid voice resource');
+    const response = await (fromDisk ? diskFetch : fetch)(baseURL('assets/voices/' + path));
+    if (!response.ok) throw new Error('Could not read voice resource: ' + path);
+    return response.json();
+  };
+  VV.phraseProjects = function(track) { return freshPlans()[track.id]?.phrases.map(p => p.project) || []; };
   function diskFetch(url) {
     const bankRoot = baseURL('assets/voices/');
     const resource = new URL(url, bankRoot).href;
@@ -376,13 +415,15 @@
     if (existing) return existing.promise;
     const pack = {};
     pendingPacks.set(path, pack);
-    pack.promise = loadScript(baseURL('packs/' + path + '.js')).then(() => {
+    pack.promise = loadScript(baseURL(path.startsWith('neural/') && path.endsWith('.json.js') ? 'assets/voices/' + path : 'packs/' + path + '.js')).then(() => {
       if (typeof pack.data !== 'string') throw new Error('Voice pack has no data: ' + path);
       const data = pack.data;
       return {
         ok: true, status: 200,
         json: async () => JSON.parse(data),
+        text: async () => data,
         arrayBuffer: async () => {
+          if (Uint8Array.fromBase64) return Uint8Array.fromBase64(data).buffer;
           const bytes = atob(data);
           const output = new Uint8Array(bytes.length);
           for (let i = 0; i < bytes.length; i++) output[i] = bytes.charCodeAt(i);
@@ -429,14 +470,122 @@
     updateStatus();
   }
 
+  /** how many render workers this computer gets ('auto': processor threads / 4, memory permitting) */
+  function workerLimit(disk) {
+    const v = disk ? CONFIG_VV.diskWorkers : CONFIG_VV.workers;
+    if (typeof v === 'number') return Math.max(1, v);
+    const threads = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 8;
+    let n = Math.floor(threads / 4);
+    if (mem < 4) n = 1; else if (mem < 8) n = Math.min(n, 2);
+    return Math.max(1, Math.min(n, CONFIG_VV.maxWorkers || 6, disk ? 4 : 99));
+  }
+  // Keep English phrases on one shared multi-threaded model where available.
+  // For plain HTTP or file URLs at most two single-thread sessions run concurrently.
+  function slotsFor(project, disk) {
+    const limit = workerLimit(disk);
+    if (SDAW.desktop?.info?.nativeSinging || project.language !== 'en' ||
+        project.mode === 'choir' || !project.notes.some(n => n.lyric?.trim())) return limit;
+    // one thread per session now (see tools/voz-viva/src/neural.mjs): isolated pages also run two sessions
+    return Math.min(limit, 2);
+  }
+  /** close the workers that have had nothing to sing for idleWorkerSec (frees their copy of the model) */
+  function scheduleIdleClose() {
+    clearTimeout(pool.idleTimer);
+    if (!pool.slots.length) return;
+    pool.idleTimer = setTimeout(() => {
+      if (queue.length) return;
+      pool.slots.filter(s => !s.job).forEach(s => { try { s.w.terminate(); } catch (x) { /* gone */ } });
+      pool.slots = pool.slots.filter(s => s.job);
+    }, (CONFIG_VV.idleWorkerSec || 90) * 1000);
+  }
+
+  /* ------------------------------------------------ file:// background worker --
+   * A page opened from the disk (file://) cannot start the engine's module worker, so every phrase
+   * used to be sung on the main thread: the whole program froze for seconds per phrase. Instead a
+   * classic worker is built from a blob: the classic engine bundle (build/voz-viva-engine.js, unchanged)
+   * + the ONNX runtime source; it asks this page for each voice pack (only the page can read file://). */
+  let diskWorkerURL = null, diskWorkerPrep = null;
+  const useDiskWorker = () => fromDisk && !pool.broken && !pool.diskBroken && typeof Worker !== 'undefined' && typeof Blob !== 'undefined';
+  function prepareDiskWorker() {
+    if (diskWorkerPrep) return diskWorkerPrep;
+    diskWorkerPrep = (async () => {
+      if (!diskEngine) diskEngine = loadScript(baseURL('build/voz-viva-engine.js?v=20261212-thread1')).catch(err => { diskEngine = null; throw err; });
+      await diskEngine;
+      if (typeof window.VozVivaOrtSource !== 'string') await loadScript(baseURL(CONFIG_VV.ortSourcePack));
+      const factory = typeof window.VozVivaFactory === 'function' ? window.VozVivaFactory.toString() : '';
+      if (!factory || typeof window.VozVivaOrtSource !== 'string') throw new Error('engine bundle unavailable');
+      const source = '"use strict";\n' + window.VozVivaOrtSource + '\n;self.VozVivaFactory = ' + factory + ';\n(' +
+        diskWorkerMain.toString() + ')(' + JSON.stringify(baseURL(CONFIG_VV.engineFile)) + ');\n';
+      diskWorkerURL = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+      return diskWorkerURL;
+    })().catch(err => {
+      pool.diskBroken = true;
+      console.warn('Voz Viva: no background worker on file:// pages, singing on the main thread —', err.message || err);
+      throw err;
+    });
+    return diskWorkerPrep;
+  }
+  /** runs INSIDE the file:// worker (stringified): the engine, with a fetcher that asks the page */
+  function diskWorkerMain(engineURL) {
+    const waiting = new Map();
+    let n = 0;
+    const bytes = text => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(text).buffer; const b = atob(text), out = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out.buffer; };
+    const fetcher = url => new Promise((resolve, reject) => {
+      const reqId = ++n;
+      waiting.set(reqId, { resolve, reject });
+      self.postMessage({ type: 'vv-fetch', reqId, url: String((url && url.href) || url) });
+    }).then(data => ({ ok: true, status: 200, json: async () => JSON.parse(data), text: async () => data, arrayBuffer: async () => bytes(data) }));
+    const engine = new (self.VozVivaFactory(engineURL).VoiceEngine)({ fetcher });
+    self.onmessage = async ({ data }) => {
+      if (data && data.type === 'vv-fetch-result') {
+        const w = waiting.get(data.reqId); waiting.delete(data.reqId);
+        if (w) { if (data.error) w.reject(new Error(data.error)); else w.resolve(data.data); }
+        return;
+      }
+      if (!data || data.action !== 'render') return;
+      const { id, project, dryRoom } = data;
+      try {
+        const result = await engine.render(project, { dryRoom, onProgress(progress) { self.postMessage({ id, progress }); } });
+        self.postMessage({ id, result }, result.channels.map(c => c.buffer));
+      } catch (error) {
+        self.postMessage({ id, error: String((error && error.message) || error) });
+      }
+    };
+  }
+
   function makeWorker() {
-    const w = new Worker(baseURL(CONFIG_VV.workerFile), { type: 'module', name: 'voz-viva-render' });
-    const slot = { w, job: null };
+    const disk = useDiskWorker() && !!diskWorkerURL;
+    const w = disk ? new Worker(diskWorkerURL, { name: 'voz-viva-render-file' }) : new Worker(baseURL(CONFIG_VV.workerFile), { type: 'module', name: 'voz-viva-render' });
+    const slot = { w, job: null, disk };
     w.onmessage = ({ data }) => {
+      if(data?.type==='vv-native') {
+        if(!slot.job||slot.job.id!==data.id)return;
+        const encode=array=>{const bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength);if(bytes.toBase64)return bytes.toBase64();let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw);};
+        SDAW.desktop.call('sing',{frames:data.frames,mel:encode(data.mel),f0:encode(data.f0)}).then(result=>{
+          try{w.postMessage({type:'vv-native-result',token:data.token,result});}catch(_){}
+        },error=>{try{w.postMessage({type:'vv-native-result',token:data.token,error:error.message});}catch(_){}});
+        return;
+      }
+      // the file:// worker asks for a voice pack: this page loads it (script pack) and sends the text
+      if (data && data.type === 'vv-fetch') {
+        diskFetch(data.url).then(r => r.text()).then(text => w.postMessage({ type: 'vv-fetch-result', reqId: data.reqId, data: text }),
+          err => w.postMessage({ type: 'vv-fetch-result', reqId: data.reqId, error: String((err && err.message) || err) }));
+        return;
+      }
       const job = slot.job;
       if (!job || !data || data.id !== job.id) return;
       if (data.progress !== undefined && !data.result && !data.error) { if (job.onProgress) job.onProgress(data.progress); return; }
       slot.job = null;
+      // the file:// worker failed for a reason of its own (not a missing voice file, which the main thread
+      // could not read either): this phrase is sung once on the main thread; after two such failures
+      // the worker is retired and every phrase is sung on the main thread (as before)
+      if (data.error && slot.disk && !job.mainRetry && !CONFIG_VV.bankErrorRe.test(data.error)) {
+        job.mainRetry = true; clearTimeout(job.timer);
+        if (++pool.diskFailures >= 2) { pool.diskBroken = true; try { w.terminate(); } catch (x) { /* gone */ } pool.slots = pool.slots.filter(s => s !== slot); }
+        console.warn('Voz Viva: the file:// worker could not sing (' + data.error + '), this phrase is sung on the main thread');
+        queue.unshift(job); pump();
+        return;
+      }
       finishJob(job, data.error ? new Error(data.error) : null, data.result);
       pump();
     };
@@ -454,11 +603,16 @@
   }
 
   /** main-thread fallback: the same engine, imported as a module */
+  let neuralRuntimeScript;
   async function renderMain(job) {
+    if (fromDisk && job.project.language === 'en' && job.project.notes.some(n=>n.lyric)) {
+      neuralRuntimeScript ??= loadScript(baseURL('neural-runtime/ort.wasm.min.js')).catch(e=>{neuralRuntimeScript=null;throw e;});
+      await neuralRuntimeScript;
+    }
     if (!pool.engine) {
       let mod;
       if (fromDisk) {
-        if (!diskEngine) diskEngine = loadScript(baseURL('build/voz-viva-engine.js')).catch(err => {
+        if (!diskEngine) diskEngine = loadScript(baseURL('build/voz-viva-engine.js?v=20261212-thread1')).catch(err => {
           diskEngine = null;
           throw err;
         });
@@ -478,15 +632,18 @@
       const job = queue[0];
       // a background job whose phrase changed meanwhile is not rendered any more
       if (job.prio === 'bg' && !wanted.has(job.key)) { queue.shift(); finishJob(job, new Error('stale')); continue; }
-      if (fromDisk || pool.broken || typeof Worker === 'undefined') {
+      const disk = useDiskWorker() && !job.mainRetry;
+      if (disk && !diskWorkerURL) { prepareDiskWorker().then(pump, pump); return; }      // built once, then pump again
+      if (job.mainRetry || (!disk && (fromDisk || pool.broken || typeof Worker === 'undefined'))) {
         if (pool.mainBusy) return;
         queue.shift(); pool.mainBusy = true;
         renderMain(job).then(r => finishJob(job, null, r), err => finishJob(job, err))
           .finally(() => { pool.mainBusy = false; setTimeout(pump, 0); });
         return;
       }
-      let slot = pool.slots.find(s => !s.job);
-      if (!slot && pool.slots.length < CONFIG_VV.workers) {
+      const limit = slotsFor(job.project, disk);
+      let slot = pool.slots.slice(0, limit).find(s => !s.job);
+      if (!slot && pool.slots.length < limit) {
         try { slot = makeWorker(); pool.slots.push(slot); } catch (err) { pool.broken = true; continue; }
       }
       if (!slot) return;
@@ -504,8 +661,9 @@
         else finishJob(job, new Error('render timeout'));
         pump();
       }, CONFIG_VV.renderTimeoutSec * 1000);
-      slot.w.postMessage({ id: job.id, action: 'render', project: job.project, dryRoom: job.dry });
+      slot.w.postMessage({ id: job.id, action: 'render', project: job.project, dryRoom: job.dry, nativeSinging: !disk && !!SDAW.desktop?.info?.nativeSinging });
     }
+    scheduleIdleClose();                 // the queue is empty: idle workers close after a while
   }
 
   /**
@@ -513,12 +671,13 @@
    * rendered first), 'bg' = prepared in advance while you edit (dropped if the phrase changes).
    * Returns the cache entry; entry.promise resolves when it is ready.
    */
-  function request(ph, prio = 'bg', onProgress) {
+  function request(ph, prio = 'bg', onProgress, defer = false) {
     let e = cache.get(ph.key);
     if (e && e.state === 'error' && Date.now() - e.at > 4000) { cache.delete(ph.key); e = null; }
     if (e) {
       e.used = ++useN;
-      if (prio === 'fg' && e.job && e.job.prio !== 'fg') {
+      // someone waits for it now: to the front of the queue (even if it was already 'fg' — ▶ from another place)
+      if (prio === 'fg' && e.job) {
         e.job.prio = 'fg';
         const i = queue.indexOf(e.job); if (i > 0) { queue.splice(i, 1); queue.unshift(e.job); }
       }
@@ -527,12 +686,12 @@
     }
     e = { key: ph.key, state: 'queued', used: ++useN, dur: 0 };
     e.promise = new Promise((resolve, reject) => {
-      e.job = { id: ++jobN, key: ph.key, project: ph.project, dry: ph.dry, prio, resolve, reject, onProgress };
+      e.job = { id: ++jobN, key: ph.key, project: ph.project, dry: ph.dry, prio, resolve, reject, onProgress, at: ph.startSec };
     });
     e.promise.catch(() => { /* reported by finishJob */ });
     cache.set(ph.key, e);
     if (prio === 'fg') queue.unshift(e.job); else queue.push(e.job);
-    pump();
+    if (!defer) pump();
     return e;
   }
 
@@ -657,12 +816,40 @@
   };
 
   /** ▶: a promise while the phrases of this track are rendering (null when ready or not a Voz Viva track) */
-  VV.whenReady = function (track) {
+  /**
+   * ▶ is about to play from `fromTick`: the phrases are rendered in song order from there (the first one
+   * first) and ▶ waits only for those of the first CONFIG_VV.playWaitSec seconds; the later ones keep
+   * rendering in the background and sing as soon as they are ready. (It used to wait for every phrase of
+   * the song, and asked for them in reverse order, so the beginning of the song was rendered last.)
+   */
+  VV.whenReady = function (track, fromTick) {
     if (!VV.isTrack(track)) return null;
     let plans; try { plans = freshPlans(); } catch (err) { console.warn('Voz Viva plan', err); return null; }
     const plan = plans[track.id]; if (!plan) return null;
-    const waits = plan.phrases.map(ph => request(ph, 'fg')).filter(e => e.state !== 'ready' && e.state !== 'error').map(e => e.promise.catch(() => null));
-    return waits.length ? Promise.all(waits).then(() => { updateStatus(); return true; }) : null;
+    const a = A();
+    const from = a.patternMode ? 0 : Math.max(0, fromTick !== undefined && fromTick !== null ? fromTick : (a.stopTick || 0));
+    const ordered = plan.phrases.slice().sort((x, y) => x.firstTick - y.firstTick || x.startSec - y.startSec);
+    // the phrase that may still sound at the start position + every phrase after it
+    let first = ordered.findIndex(ph => ph.firstTick >= from);
+    if (first < 0) first = ordered.length;
+    if (first > 0) {                     // the phrase before still sounds at the start position?
+      const prev = ordered[first - 1], fromSec = prev.startSec + (from - prev.firstTick) * a.tickDur();
+      if (prev.endSec > fromSec) first--;
+    }
+    const ahead = ordered.slice(first), before = ordered.slice(0, first);
+    // wait only for the phrases that start within playWaitSec of the place ▶ starts from (2026-12-12: it used to
+    // count from the first sung phrase, so a long instrumental intro still waited for the first verse); the others
+    // keep rendering while the song plays and a phrase that is ready late enters with a short fade-in
+    const fromSec = from * a.tickDur();
+    const limit = ahead.length ? fromSec + CONFIG_VV.playWaitSec : -Infinity;
+    // asked from the last to the first: each 'fg' request goes to the front of the queue, so the first phrase ends up first
+    // Start workers only after sorting. Otherwise the last phrases occupy all slots before the first is even queued.
+    const entries = ahead.slice().reverse().map(ph => ({ ph, e: request(ph, 'fg', null, true) })).reverse();
+    pump();
+    before.forEach(ph => request(ph, 'bg'));
+    const waits = entries.filter(({ ph, e }) => ph.startSec < limit && e.state !== 'ready' && e.state !== 'error').map(({ e }) => e.promise.catch(() => null));
+    if (!waits.length) { updateStatus(); return null; }
+    return Promise.all(waits).then(() => { updateStatus(); return true; });
   };
 
   /** export: every phrase of every Voz Viva track is rendered before the offline render starts */
@@ -770,11 +957,18 @@
     const states = {}; cache.forEach(e => { states[e.state] = (states[e.state] || 0) + 1; });
     return {
       tracks: vozTracks().map(t => ({ name: t.name, voice: VV.params(t).voice, phrases: VV.status(t) })),
-      workers: pool.slots.length, busy: pool.slots.filter(s => s.job).length, workerFailures: pool.failures,
+      workers: pool.slots.length, workerLimit: workerLimit(useDiskWorker()), busy: pool.slots.filter(s => s.job).length, workerFailures: pool.failures,
       mainThreadFallback: pool.broken, queued: queue.length, cache: states, lastError: pool.lastError || null,
-      renderMode: fromDisk ? 'local-script-packs' : pool.broken ? 'main-thread' : 'module-workers',
+      singing: pool.slots.filter(s => s.job).map(s => s.job.at), next: queue.slice(0, 6).map(j => j.at),   // song seconds of the phrases
+      renderMode: fromDisk ? (useDiskWorker() ? 'local-script-packs + background worker' : 'local-script-packs (main thread)') : pool.broken ? 'main-thread' : 'module-workers',
       base: baseURL(''), moduleWorkers: typeof Worker !== 'undefined'
     };
+  };
+
+  /** sing one engine project now (diagnostics and tests): resolves to { buffer, warnings } */
+  VV.renderProject = function (project, dry) {
+    const ph = { key: 'test:' + (++jobN) + ':' + Date.now(), project, dry: !!dry };
+    return request(ph, 'fg').promise.then(e => { const out = { buffer: e.buffer, warnings: e.warnings }; cache.delete(ph.key); return out; });
   };
 
   /* ============================================================= STATUS == */
@@ -794,6 +988,7 @@
   };
   function statusText(track) {
     const s = VV.status(track);
+    if (!s.total && SDAW.store.trackNotes(track).length) return 'Preparing vocal phrases…';
     if (!s.total) return 'No notes yet — write a melody in the score, the piano roll or with the MIDI keyboard.';
     return s.ready + ' / ' + s.total + ' phrase' + (s.total > 1 ? 's' : '') + ' ready' +
       (s.pending ? ' · ' + s.pending + ' rendering…' : '') + (s.failed ? ' · ⚠ ' + s.failed + ' failed' + (pool.lastError ? ' (' + pool.lastError + ')' : '') : '');
@@ -811,7 +1006,7 @@
     const el = SDAW.el, s = SDAW.store, P = VV.params(t);
     const set = (label, k, v) => s.mutate(label, () => {
       t.params = t.params || {}; t.params.vv = Object.assign({}, VV.params(t), { [k]: v });
-      if (k === 'voice') { const it = VV.items.find(x => x.params.vv.voice === v); if (it) t.instrument = it.name; }
+      if (k === 'voice') { const it = VV.items.find(x => x.params.vv.voice === v); if (it) t.instrument = it.name; SDAW.rockVoices?.pin(s.song,t); }
     });
     const select = (label, help, value, options, onPick) => el('div', { class: 'insp-row' }, [
       el('span', {}, label),
@@ -828,14 +1023,17 @@
     setTimeout(prefetch, 0);
     return [
       select('Singer', 'Voz Viva singer of this track (real VocalSet recordings). Best range shown in brackets.', P.voice, voiceOpts, val => set('Voz Viva singer', 'voice', val)),
-      select('Vowel', 'The vowel the singer uses for every note ("Mixed" alternates aah · oh · eh). ScoreDAW notes have no lyrics.', P.vowel, CONFIG_VV.vowels, val => set('Voz Viva vowel', 'vowel', val)),
+      select('Vowel', 'The vowel the singer uses for every note ("Mixed" alternates aah · oh · eh). Used when lyrics are off or no text is assigned.', P.vowel, CONFIG_VV.vowels, val => set('Voz Viva vowel', 'vowel', val)),
+      ...(SDAW.lyrics ? SDAW.lyrics.inspectorRows(t) : []),
+      t.lyrics ? el('div', {class:'insp-row'}, [el('span',{},'Expression'),el('input',{type:'range',min:0,max:100,step:5,value:P.expression,'aria-label':'Sung lyric expression','data-help':'Natural pitch and intensity variation from recorded singing. 100 uses the approved performance. The melody stays as written.',onchange:e=>set('Vocal expression','expression',Number(e.target.value))})]) : null,
+      ...(SDAW.vocalArc ? SDAW.vocalArc.rows(t) : []),
       select('Technique', 'How the voice is produced. Notes marked Vibrato use the natural-vibrato recordings.', P.technique, CONFIG_VV.techniques, val => set('Voz Viva technique', 'technique', val)),
       el('div', { class: 'insp-row' }, [
         el('span', {}, 'Room'),
         el('button', { class: 'chip-btn' + (P.room ? ' on' : ''), 'data-help': 'The small room of the Voz Viva engine. Turn it off to use only the reverb of ScoreDAW.', onclick: () => set('Voz Viva room', 'room', !P.room) }, P.room ? '◉ Engine room' : '○ Dry')
       ]),
       el('div', { class: 'rig-status', id: 'vvStatus', 'data-track': t.id, 'data-help': 'Voz Viva renders the track as phrases. ▶ waits until they are ready.' }, statusText(t)),
-      el('div', { class: 'insp-row', style: { opacity: 0.7, fontSize: '11px' } }, 'Best range of ' + v.name + ': ' + noteName(v.range[0]) + '–' + noteName(v.range[1]) + ' · voices: VocalSet (CC BY 4.0)')
+      el('div', { class: 'insp-row', style: { opacity: 0.7, fontSize: '11px' } }, 'Best range of ' + v.name + ': ' + noteName(v.range[0]) + '–' + noteName(v.range[1]) + (t.lyrics?.enabled ? ' · English diction: Kokoro-82M (Apache 2.0)' : ' · voices: VocalSet (CC BY 4.0)'))
     ];
   };
 })(window.SDAW);

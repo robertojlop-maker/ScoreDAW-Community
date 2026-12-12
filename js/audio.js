@@ -1000,7 +1000,8 @@
         const t = ev.track;
         if (!audibleTrack(t, anySolo)) return;
         if (t.engine === 'vozviva' && SDAW.vozViva) return;   // sung as whole phrases (SDAW.vozViva.onTick)
-        const time = at + ((ev.frac || 0) + swingShift(tick, ev.frac || 0)) * td;
+        // t.feelMs: the player's place on the pulse (+ behind the beat, - ahead), from the style (bands.js)
+        const time = at + ((ev.frac || 0) + swingShift(tick, ev.frac || 0)) * td + (t.feelMs || 0) / 1000;
         if (ev.drum) { if (!(t.midiOut && SDAW.midiOut.drum(t, ev.drum, ev.vel, time))) playDrum(t, ev.drum, time, ev.vel); }
         else if (ev.audio) playAudioClip(t, ev.audio, time, 0);
         else {
@@ -1166,14 +1167,15 @@
     }
   };
 
-  A.prepareTracks = function () {
+  /** fromTick: where ▶ starts (Voz Viva renders and waits only for the phrases from there) */
+  A.prepareTracks = function (fromTick) {
     const waits = SDAW.store.song.tracks.flatMap(t =>
       [SDAW.bowed.whenReady(t, A.ctx), SDAW.harp.whenReady(t, A.ctx)]).filter(Boolean);
     SDAW.store.song.tracks.forEach(t => [SDAW.guitarRig, SDAW.pianoRig, SDAW.windRig].forEach(rig => {
       const ready = rig?.whenReady?.(t); if (ready) waits.push(ready);
     }));
     if (SDAW.vozViva) SDAW.store.song.tracks.forEach(t => {
-      const ready = SDAW.vozViva.whenReady(t); if (ready) waits.push(ready);
+      const ready = SDAW.vozViva.whenReady(t, fromTick); if (ready) waits.push(ready);
     });
     return waits;
   };
@@ -1184,7 +1186,7 @@
     // real instruments (Guitar / Piano / Wind Rig) still loading their recordings, amp captures or
     // IRs: wait for them, so the first notes already have the real sound (Stop cancels the wait)
     if (!(popts && popts.noWait)) {
-      const waits = A.prepareTracks();
+      const waits = A.prepareTracks(fromTick || 0);
       if (waits.length) {
         const id = A.prepId = (A.prepId || 0) + 1;
         A.preparing = true;

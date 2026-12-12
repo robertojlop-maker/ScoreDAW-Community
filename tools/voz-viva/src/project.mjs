@@ -83,8 +83,13 @@ export function sanitizeProject(input) {
       velocity: limited(note.velocity, .78, .05, 1),
       vowel: allowed(note.vowel, VOWELS, "a"),
       technique: allowed(note.technique, ["auto", ...namedTechniques], "auto"),
+      vocalEnergy: Number.isFinite(note.vocalEnergy)?clamp(note.vocalEnergy,0,1):null,
+      vocalClimax: note.vocalClimax===true,
       part: allowed(note.part, ["lead", ...PARTS], "lead"),
       lyric: typeof note.lyric === "string" ? note.lyric.slice(0, 48) : "",
+      lyricWord: typeof note.lyricWord === "string" ? note.lyricWord.slice(0, 48) : "",
+      lyricKey: typeof note.lyricKey === "string" ? note.lyricKey.slice(0, 80) : "",
+      lyricIndex: Math.max(0, Math.min(12, Math.floor(numeric(note.lyricIndex, 0)))),
     }];
   });
   const used = new Set();
@@ -94,6 +99,8 @@ export function sanitizeProject(input) {
   }
   return {
     schema: DEFAULT_PROJECT.schema, version: DEFAULT_PROJECT.version,
+    language: input.language === "en" ? "en" : "es",
+    lyricExpression: Math.max(0,Math.min(100,numeric(input.lyricExpression,100))),
     name: typeof input.name === "string" && input.name.trim() ? input.name.trim().slice(0, 72) : DEFAULT_PROJECT.name,
     mode: allowed(input.mode, MODES, DEFAULT_PROJECT.mode),
     voice: typeof input.voice === "string" && /^[fm][0-9]{2}$/.test(input.voice) ? input.voice : DEFAULT_PROJECT.voice,

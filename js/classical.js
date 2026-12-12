@@ -29,13 +29,94 @@
       notes: [0, 1, 2, 4, 3, 2, 1, 0], rhythm: [6, 2, 4, 2, 2], texture: 'arpeggio',
       major: ['I vi ii V7', 'I III7 vi V', 'IV iv V7 I'], minor: ['i bVI iv V7', 'i bIII bVI V7', 'iv iio V7 i']
     },
+    /* ---- the eras (classical.js 2026-12-12): medieval, renaissance, baroque trio sonata, impressionist,
+     *      Spanish nationalist, 20th-century neoclassical and modern minimalist chamber music.
+     *      Optional fields: steps (scale per mode: the modes), roles (default part per instrument),
+     *      meters (weighted, drawn per idea), reply (answering instrument), cadence (closing chords per mode),
+     *      form (Standard form), on (instruments the type plays: the rest start silent).
+     *      All themes, progressions and figures are generated: nothing is quoted from any piece. */
+    medieval: {
+      name: 'Medieval · Estampie and drones', tempo: [76, 138, 104], mode: 'minor', lead: 'flute', reply: 'violin', interaction: 'dialogue',
+      notes: [0, 1, 2, 1, 0, -1, 0, 2], rhythm: [2, 2, 4, 2, 2, 4], texture: 'arpeggio',
+      steps: { minor: [0, 2, 3, 5, 7, 9, 10], major: [0, 2, 4, 5, 7, 9, 10] },            // dorian / mixolydian
+      roles: { cello: 'drone', viola: 'drone', organ: 'drone', harp: 'arpeggio', guitar: 'arpeggio' },
+      meters: [['6/8', 5], ['3/4', 3], ['4/4', 2]],
+      major: ['I bVII I I', 'I IV bVII I', 'bVII IV I I'], minor: ['i bVII i i', 'i IV i bVII', 'bVII bVI bVII i'],
+      cadence: { major: 'bVII bVII I I', minor: 'bVII v bVII i' },
+      form: 'Prelude (Intro):4 Estampie (Verse):8 Second strain (Chorus):8 Interlude (Bridge):4 Estampie return (Verse):8 Postlude (Outro):4',
+      on: ['flute', 'violin', 'harp', 'guitar', 'cello']
+    },
+    renaissance: {
+      name: 'Renaissance · Pavane and galliard (lute and consort)', tempo: [60, 124, 84], mode: 'minor', lead: 'guitar', reply: 'flute', interaction: 'imitation',
+      notes: [0, 1, 2, 2, 1, 0, -1, 0], rhythm: [4, 2, 2, 4, 4], texture: 'blend',
+      roles: { cello: 'counter', viola: 'counter', violin: 'counter', organ: 'harmony' },
+      meters: [['4/4', 5], ['3/4', 4]],
+      major: ['I IV V I', 'I vi IV V', 'vi iii IV V'], minor: ['i bVII bIII V', 'i iv bVII bIII', 'bVI bIII iv V'],
+      cadence: { major: 'IV V I I', minor: 'iv V i I' },                                    // the minor piece ends on a major chord (Picardy third)
+      form: 'Intro:4 Pavane (Verse):8 Second strain (Pre-Chorus):4 Galliard (Bridge):8 Pavane return (Chorus):8 Coda (Outro):4',
+      on: ['guitar', 'flute', 'violin', 'viola', 'cello']
+    },
+    baroque: {
+      name: 'Baroque · Trio sonata (two violins and continuo)', tempo: [66, 132, 96], mode: 'major', lead: 'violin', reply: 'violin2', interaction: 'imitation',
+      notes: [0, 2, 1, 3, 2, 4, 3, 1], rhythm: [2, 2, 2, 2, 4, 4], texture: 'harmony',
+      roles: { cello: 'walking', organ: 'harmony', harp: 'harmony' },
+      meters: [['4/4', 5], ['3/4', 3], ['6/8', 1]],
+      major: ['I IV viio iii', 'vi ii V I', 'I V vi iii'], minor: ['i iv bVII bIII', 'bVI iio V i', 'i bVII bVI V'],
+      cadence: { major: 'ii V7 I I', minor: 'iv V7 i i' },
+      form: 'Grave (Intro):4 Allegro (Verse):8 Answer (Pre-Chorus):4 Sequence (Bridge):8 Allegro return (Chorus):8 Final cadence (Outro):4',
+      on: ['violin', 'violin2', 'cello', 'organ']
+    },
+    impressionist: {
+      name: 'Impressionist · Debussy and Ravel colours', tempo: [50, 88, 64], mode: 'major', lead: 'flute', reply: 'violin', interaction: 'dialogue',
+      notes: [0, 2, 4, 2, 5, 4, 2, 0], rhythm: [6, 2, 4, 4], texture: 'arpeggio',
+      steps: { major: [0, 2, 4, 6, 7, 9, 11], minor: [0, 2, 3, 5, 7, 9, 10] },            // lydian / dorian
+      roles: { cello: 'sustain', viola: 'sustain', harp: 'arpeggio', piano: 'arpeggio' },
+      meters: [['4/4', 3], ['3/4', 3], ['6/8', 3]],
+      major: ['Imaj7 IVmaj7 Imaj7 IVmaj7', 'Imaj9 II7 IVmaj7 Imaj7', 'iii7 vi7 IVmaj7 bVIImaj7'], minor: ['im7 IV7 im7 IV7', 'im9 bVImaj7 bIIImaj7 IV7', 'bVImaj7 bVIImaj7 im9 im9'],
+      cadence: { major: 'IVmaj7 bVIImaj7 Imaj9 Imaj9', minor: 'bVImaj7 IV7 im9 im9' },
+      form: 'Intro:4 Reverie (Verse):8 Ripples (Bridge):8 Reverie return (Chorus):8 Coda (Outro):4',
+      on: ['flute', 'harp', 'piano', 'violin', 'viola', 'cello']
+    },
+    spanish: {
+      name: 'Spanish · Albéniz and Granados (guitar)', tempo: [72, 152, 108], mode: 'minor', lead: 'guitar', reply: 'violin', interaction: 'dialogue',
+      notes: [0, 1, 0, -1, -2, -1, 0, 1], rhythm: [2, 2, 4, 2, 2, 4], texture: 'harmony',
+      steps: { minor: [0, 1, 3, 5, 7, 8, 10], major: [0, 1, 4, 5, 7, 8, 10] },            // phrygian / phrygian dominant
+      roles: { piano: 'arpeggio', cello: 'counter', viola: 'sustain' },
+      meters: [['3/4', 5], ['6/8', 3], ['4/4', 2]],
+      major: ['I bII I bII', 'I bII bIII bII', 'iv bIII bII I'], minor: ['i bVII bVI V', 'iv bIII bII i', 'i bII i bII'],
+      cadence: { major: 'bIII bII bII I', minor: 'bVI bII V i' },
+      form: 'Intro:4 Copla (Verse):8 Answer (Pre-Chorus):4 Falseta (Bridge):8 Copla return (Chorus):8 Coda (Outro):4',
+      on: ['guitar', 'violin', 'cello', 'piano']
+    },
+    neoclassical: {
+      name: 'Neoclassical · Stravinsky and Prokofiev (20th century)', tempo: [100, 160, 126], mode: 'major', lead: 'violin', reply: 'flute', interaction: 'dialogue',
+      notes: [0, 4, 1, 5, 2, -1, 3, 0], rhythm: [2, 2, 1, 1, 2, 4, 4], texture: 'ostinato',
+      roles: { cello: 'walking', viola: 'arpeggio' },
+      meters: [['4/4', 4], ['3/4', 2], ['6/8', 2]],
+      major: ['I bVII I bVI', 'I bIII IV I', 'I bII I V'], minor: ['i bII i bVII', 'i bVI i bII', 'iv bII V V'],
+      cadence: { major: 'bII bII I I', minor: 'bII V i i' },
+      on: ['violin', 'flute', 'piano', 'cello']
+    },
+    modern: {
+      name: 'Modern · Minimalist and contemporary piano', tempo: [64, 132, 88], mode: 'minor', lead: 'piano', reply: 'violin', interaction: 'solo',
+      notes: [0, 2, 4, 2, 0, 2, 4, 5], rhythm: [4, 4, 4, 4], texture: 'ostinato',
+      roles: { cello: 'sustain', viola: 'sustain', violin2: 'ostinato' },
+      meters: [['4/4', 6], ['3/4', 2], ['6/8', 2]],
+      major: ['vi IV I V', 'I Vsus4 vi IV', 'IVmaj7 IVmaj7 I I'], minor: ['i bVI bIII bVII', 'i i bVI bVI', 'iv bVI bIII bVII'],
+      cadence: { major: 'IVmaj7 IVmaj7 I I', minor: 'bVI bVI i i' },
+      form: 'Intro:4 Pulse (Verse):8 Rise (Pre-Chorus):4 Stillness (Bridge):8 Pulse return (Chorus):8 Coda (Outro):4',
+      on: ['piano', 'violin', 'viola', 'cello']
+    },
     romantic: SDAW.romantic.profile
   };
 
-  const labels = { harp: 'Concert harp', piano: 'Piano', guitar: 'Classical guitar', violin: 'Solo violin', viola: 'Viola', cello: 'Cello' };
+  const labels = { harp: 'Concert harp', piano: 'Piano', guitar: 'Classical guitar', violin: 'Solo violin', viola: 'Viola', cello: 'Cello', flute: 'Flute', organ: 'Chamber organ' };
   const violinIds = ['violin', 'violin2', 'violin3', 'violin4'];
   const isViolin = id => violinIds.includes(id);
   const isBowed = id => isViolin(id) || id === 'viola' || id === 'cello';
+  // the flute plays single lines like the bowed strings (no bowing); the organ plays like the keyboards
+  const isLine = id => isBowed(id) || id === 'flute';
+  const isKeys = id => id === 'piano' || id === 'harp' || id === 'organ';
   const tracks = [
     { id: 'piano', name: 'Piano', role: 'harmony', inst: 'Grand Piano', range: [39, 90], vol: .71, pan: -.10 },
     { id: 'harp', name: 'Concert Harp', role: 'arp', inst: 'Concert Harp', range: [36, 89], vol: .76, pan: .08, on: false },
@@ -47,7 +128,10 @@
     })),
     { id: 'viola', name: 'Viola', role: 'counter', inst: 'Solo Viola', alternatives: ['Viola Section'], range: [48, 76], vol: .40, pan: .25 },
     // the cello (VSCO 2 cello section): bass lines, countermelodies and warm tenor melodies
-    { id: 'cello', name: 'Cello', role: 'counter', inst: 'Cello Section', range: [36, 76], vol: .62, pan: .3, on: false }
+    { id: 'cello', name: 'Cello', role: 'counter', inst: 'Cello Section', range: [36, 76], vol: .62, pan: .3, on: false },
+    // the era types (medieval, renaissance, baroque…): flute (recorder / pipe) and chamber organ (continuo, drones)
+    { id: 'flute', name: 'Flute', role: 'counter', inst: 'Orchestral Flute', range: [60, 93], vol: .6, pan: -.05, on: false },
+    { id: 'organ', name: 'Chamber Organ', role: 'harmony', inst: 'Chamber Organ', range: [36, 84], vol: .4, pan: .12, on: false }
   ];
 
   const progressions = p => p.romantic ? SDAW.romantic.progressions() : ['major', 'minor'].flatMap(mode => {
@@ -57,7 +141,7 @@
       { n: 'Answer and return', m: mode, c: answer, use: 'chorus verse' },
       { n: 'Development', m: mode, c: development, use: 'bridge solo pre' },
       { n: 'Opening', m: mode, c: theme, use: 'intro' },
-      { n: 'Closing cadence', m: mode, c: mode === 'minor' ? 'i iv V7 i' : 'I ii V7 I', use: 'outro' }
+      { n: 'Closing cadence', m: mode, c: p.cadence?.[mode] || (mode === 'minor' ? 'i iv V7 i' : 'I ii V7 I'), use: 'outro' }
     ];
   });
 
@@ -75,18 +159,26 @@
   };
   SDAW.STYLES.Classical = {
     family: 'Classical', classical: true, desc: 'Instrumental chamber music with piano, nylon guitar, concert harp, violins, viola and cello.',
-    tracks, types: Object.fromEntries(Object.entries(profiles).map(([id, p]) => [id, {
-      n: p.name, set: { mode: p.mode, tempo: p.tempo, profile: p, structures: p.romantic ? romanticForms : { ...structures, Standard: standardForms[id] || structures.Standard } }
-    }])),
+    tracks, types: Object.fromEntries(Object.entries(profiles).map(([id, p]) => [id, Object.assign({
+      n: p.name, set: { mode: p.mode, tempo: p.tempo, profile: p, structures: p.romantic ? romanticForms : { ...structures, Standard: p.form || standardForms[id] || structures.Standard } }
+    }, p.on ? { tracks: Object.fromEntries(tracks.map(t => [t.id, { on: p.on.includes(t.id) }])) } : {})])),
     key: { major: 'C', minor: 'A' }, tempo: profiles.bach.tempo, structures,
     progs: Object.entries(profiles).flatMap(([id, p]) => progressions(p).map(prog => ({ ...prog, t: id })))
   };
 
-  const defaults = profile => ({
-    lead: profile.lead, reply: profile.lead === 'violin' ? 'piano' : 'guitar',
-    interaction: profile.interaction, role: {}, sections: {}, meter: '4/4', bow: 'auto', intro: 'auto', opening: 'lead', soloist: 'auto', soloDetail: 'ornaments'
+  // the meter of an era type is drawn per idea (seed) from its weighted list; the other types stay in 4/4
+  const meterOf = (profile, seed) => {
+    if (!profile.meters) return '4/4';
+    const total = profile.meters.reduce((a, [, w]) => a + w, 0);
+    let r = SDAW.autogen.util.makeRand(SDAW.autogen.util.hash('classical-meter/' + (seed || 1))).next() * total;
+    for (const [m, w] of profile.meters) { r -= w; if (r <= 0) return m; }
+    return profile.meters[0][0];
+  };
+  const defaults = (profile, seed) => ({
+    lead: profile.lead, reply: profile.reply || (profile.lead === 'violin' ? 'piano' : 'guitar'),
+    interaction: profile.interaction, role: {}, sections: {}, meter: meterOf(profile, seed), bow: 'auto', intro: 'auto', opening: 'lead', soloist: 'auto', soloDetail: 'ornaments'
   });
-  C.settings = (opts, style) => Object.assign(defaults(style.profile || profiles.bach), opts.chamber);
+  C.settings = (opts, style) => Object.assign(defaults(style.profile || profiles.bach, opts.seed), opts.chamber);
 
   C.controls = function (parent, sectionColumn, opts, style, sections, row, render) {
     const { el } = SDAW;
@@ -118,10 +210,12 @@
       parent.append(select('Answering instrument', answers, settings.reply, v => { settings.reply = v; }));
     }
     parent.append(el('div', { class: 'ag-sub' }, 'Instrument roles'));
-    const choices = [['auto', 'Follow style'], ['blend', 'Melody, arpeggios and chords'], ['arpeggio', 'Arpeggios'], ['harmony', 'Chord accompaniment'], ['counter', 'Countermelody'], ['rest', 'Tacit unless featured']];
+    const choices = [['auto', 'Follow style'], ['blend', 'Melody, arpeggios and chords'], ['arpeggio', 'Arpeggios'], ['harmony', 'Chord accompaniment'], ['counter', 'Countermelody'],
+      ['ostinato', 'Ostinato (repeated cell)'], ['walking', 'Walking bass (continuo)'], ['drone', 'Drone (open fifth)'], ['rest', 'Tacit unless featured']];
     parts.forEach(([id, label]) => {
-      const roles = isBowed(id)
-        ? [['auto', 'Follow style'], ['counter', 'Countermelody'], ['sustain', 'Sustained background'], ['arpeggio', 'Broken chords'], ['rest', 'Tacit unless featured']]
+      const roles = isLine(id)
+        ? [['auto', 'Follow style'], ['counter', 'Countermelody'], ['sustain', 'Sustained background'], ['arpeggio', 'Broken chords'],
+          ['ostinato', 'Ostinato (repeated cell)'], ['walking', 'Walking bass (continuo)'], ['drone', 'Drone on the tonic'], ['rest', 'Tacit unless featured']]
         : choices;
       parent.append(select(label, roles, settings.role[id] || 'auto', v => { settings.role[id] = v; }));
     });
@@ -176,8 +270,9 @@
    * dominant, the raised sixth of iv in melodic minor…). Before, the line ran through the
    * natural scale over chords that alter it, and long passing notes clashed with the harmony.
    */
-  function barScale(mode, key, pcs) {
-    const steps = mode === 'minor' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+  function barScale(mode, key, pcs, modal) {
+    // modal = the type's own scale (steps per mode: dorian, mixolydian, lydian, phrygian…); default major / natural minor
+    const steps = modal?.[mode] || (mode === 'minor' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]);
     const scale = steps.map(x => pc(x + key));
     pcs.forEach(tone => {
       if (scale.includes(tone)) return;
@@ -210,7 +305,7 @@
     const notes = [], B = context.length;
     const material = profile.notes;
     const variant = section === 'bridge' ? -1 : 1;
-    const ordered = barScale(mode, key, pcs);
+    const ordered = barScale(mode, key, pcs, profile.steps);
     const anchor = nearest(bar % 4 === 0 ? upper : state.pitch ?? upper, pcs, low, high);
     const scaleNotes = [];
     for (let n = low; n <= high; n++) if (ordered.includes(pc(n))) scaleNotes.push(n);
@@ -288,7 +383,34 @@
     const velocity = section === 'intro' ? 57 : section === 'bridge' ? 67 : 62;
     const add = (at, dur, pitch, voice = 2, shift = 0, pos) => notes.push(Object.assign({ at, dur, pitch, voice, vel: velocity + shift }, pos));
     if (texture === 'rest') return notes;
+    const tonic = pc(context.key ?? chord.root), beat = context.beat || 4;
     if (bowed) {
+      // drone: the tonic (the lowest part) or its fifth (the others), held through the bar, whatever the chord
+      if (texture === 'drone') {
+        const pitch = nearest(state.back ?? low + 5, [violinPart > 0 || context.id === 'viola' ? pc(tonic + 7) : tonic], low, low + 14);
+        state.back = pitch;
+        add(0, B, pitch, 2, -6);
+        return notes;
+      }
+      // walking bass (baroque continuo): a chord tone or a passing step on every beat
+      if (texture === 'walking') {
+        const base = nearest(state.back ?? low + 3, [root], low, low + 12);
+        state.back = base;
+        const tones = [base, nearest(base + 4, pcs, base + 1, base + 9), nearest(base + 7, pcs, base + 3, base + 12)];
+        for (let at = 0, i = 0; at < B; at += beat, i++) {
+          const pitch = i === 0 ? base : i % 2 ? tones[1 + (bar + i) % 2] : nearest(tones[(i / 2) % 3] + (bar % 2 ? 2 : -1), pcs.concat([pc(base + 2), pc(base + 5)]), low, low + 15);
+          add(at, Math.min(beat, B - at), pitch, 2, i ? -4 : 2);
+        }
+        return notes;
+      }
+      // ostinato: a two-note cell repeated in eighths (minimalism, neoclassical motor rhythm)
+      if (texture === 'ostinato') {
+        const a = nearest(state.back ?? low + 7, pcs, low, low + 14);
+        state.back = a;
+        const b = nearest(a + 3, pcs.filter(n => n !== pc(a)), a + 1, a + 9);
+        for (let at = 0, i = 0; at < B; at += 2, i++) add(at, Math.min(2, B - at), i % 2 ? b : a, 2, i % 4 ? -6 : 0);
+        return notes;
+      }
       const harmony = violinPart > 0 ? [pcs[(violinPart + Math.floor(bar / 2)) % pcs.length]] : pcs;
       const pitch = nearest(state.back ?? low + 7, harmony, low, low + 14);
       state.back = pitch;
@@ -306,6 +428,7 @@
       const shape = guitarShape(chord, 4);
       if (!shape.length) return notes;
       const at0 = (at, dur, n, shift) => add(at, dur, n.pitch, 2, shift, { string: n.string, fret: n.fret });
+      if (texture === 'drone' || texture === 'walking') texture = 'counter';
       if (texture === 'harmony' || (texture === 'blend' && bar % 4 === 3)) {
         shape.forEach((n, i) => at0(0, B, n, i ? 0 : 4));
         notes.forEach(n => { n.tech = { strum: 'down' }; });
@@ -333,6 +456,25 @@
       .filter(p => p > bass && p <= top && pcs.includes(pc(p)));
     triad = [...new Set(triad)].sort((a, b) => a - b);
     const voices = [bass, ...triad];
+    if (texture === 'drone') {
+      // open fifth on the tonic held all bar (medieval organ / harp drone)
+      const d = nearest(low + 5, [tonic], low, low + 12);
+      add(0, B, d); add(0, B, d + 7, 2, -4);
+      return notes;
+    }
+    if (texture === 'walking') {
+      // continuo: walking left hand on the beats under a held chord
+      for (let at = 0, i = 0; at < B; at += beat, i++) add(at, Math.min(beat, B - at), i === 0 ? bass : nearest(bass + [0, 4, 7, 5][i % 4], pcs, low, low + 14), 2, i ? -4 : 2);
+      triad.forEach(pitch => add(0, B, pitch, 3, -10));
+      return notes;
+    }
+    if (texture === 'ostinato') {
+      // a repeated broken-chord cell in eighths, the same every bar (minimalism)
+      const cell = [0, 2, 1, 2];
+      for (let at = 0, i = 0; at < B; at += 2, i++) add(at, Math.min(2, B - at), voices[Math.min(voices.length - 1, cell[i % 4] + (voices.length > 3 ? 1 : 0))], 2, i % 4 ? -5 : 3);
+      add(0, B, bass, 3, -8);
+      return notes;
+    }
     if (texture === 'harmony' || (texture === 'blend' && bar % 4 === 3)) {
       voices.forEach(pitch => add(0, B, pitch));
     } else if (texture === 'counter') {
@@ -419,24 +561,25 @@
         const available = opening ? entranceOrder.slice(0, introMode === 'solo' ? 1
           : 1 + Math.floor(bar * (entranceOrder.length - 1) / Math.max(1, section.length - 1))) : ordering;
         song.tracks.forEach(track => {
-          const id = track.styleTrack, bowed = isBowed(id), piano = id === 'piano' || id === 'harp';
+          const id = track.styleTrack, bowed = isBowed(id), line = isLine(id), piano = isKeys(id);
           if (!available.includes(id)) return;
           const violinPart = violinIds.indexOf(id);
           const spec = tracks.find(t => t.id === id), [nativeLow, high] = spec.range;
           const low = nativeLow + (violinPart >= 0 ? Math.max(0, 6 - violinPart * 2) : 0);
-          const upper = violinPart >= 0 ? 76 - violinPart * 2 : id === 'viola' ? 68 : id === 'guitar' ? 67 : 72;
+          const upper = violinPart >= 0 ? 76 - violinPart * 2 : id === 'viola' ? 68 : id === 'guitar' ? 67 : id === 'flute' ? 79 : 72;
           const state = states.get(id);
           const texture = settings.role[id] && settings.role[id] !== 'auto' ? settings.role[id]
-            : bowed ? section.type === 'bridge' || violinPart === 1 && bar % 4 >= 2 ? 'counter' : 'sustain' : profile.texture;
+            : profile.roles?.[id] ? profile.roles[id]
+            : line ? section.type === 'bridge' || violinPart === 1 && bar % 4 >= 2 ? 'counter' : 'sustain' : profile.texture;
           const solo = id === foreground;
           const imitation = !manual && !opening && !isCadenza && id === reply && id !== foreground && settings.interaction === 'imitation' && bar % 4 > 0 && !final;
-          const virtuosic = solo && (isViolin(id) || id === 'guitar') && !opening && (isCadenza || section.type === 'bridge')
+          const virtuosic = solo && (isViolin(id) || id === 'guitar' || id === 'flute') && !opening && (isCadenza || section.type === 'bridge')
             && settings.soloDetail !== 'lyrical' && opts.complexity > .5 && (!bowed || ['auto', 'arco'].includes(settings.bow));
           const ornament = virtuosic && bar % 2 === 1
             ? isViolin(id) && settings.soloDetail === 'ornaments' && bar % 4 === 3 ? 'trill' : 'run' : null;
           const phrasing = { length, bar, texture, index: themeStart, voice: 1, upper, low, high, chord, pcs: pitches, section: section.type,
             rng, profile, density: opts.density, complexity: opts.complexity, mode: opts.mode, key: opts.key, guitar: id === 'guitar',
-            ornament, violinPart, beat: settings.meter === '6/8' ? 6 : 4 };
+            ornament, violinPart, id, beat: settings.meter === '6/8' ? 6 : 4 };
           let notes = [];
           if (final) {
             if (solo || texture !== 'rest') {
@@ -445,7 +588,7 @@
                 notes = guitarShape(chord, 5).map((n, i) => ({ at: 0, dur: length, pitch: n.pitch, string: n.string, fret: n.fret, voice: 2, vel: 62 + (i ? 0 : 4), tech: { strum: 'down' } }));
               } else {
                 notes = [{ at: 0, dur: length, pitch: nearest(solo ? upper : low + 4, [chord.root], low, high), voice: 1, vel: solo ? 94 : 62 }];
-                if (!bowed) pitches.slice(1, 3).forEach(n => notes.push({ at: 0, dur: length, pitch: nearest(low + 15, [n], low + 7, high), voice: 2, vel: 65 }));
+                if (!line) pitches.slice(1, 3).forEach(n => notes.push({ at: 0, dur: length, pitch: nearest(low + 15, [n], low + 7, high), voice: 2, vel: 65 }));
               }
             }
           } else if (solo || imitation) {
@@ -457,7 +600,7 @@
               notes.push(...backing(state, phrasing, texture, false, true, ceiling));
             }
           } else {
-            notes = backing(state, phrasing, texture, bowed, piano);
+            notes = backing(state, phrasing, texture, line, piano);
           }
           if (bowed && !final) {
             const art = settings.bow === 'auto'

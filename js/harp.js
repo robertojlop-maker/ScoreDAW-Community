@@ -33,7 +33,7 @@
         const samples = [];
         for (let i = 0; i < rows.length; i += 6) {
           samples.push(...await Promise.all(rows.slice(i, i + 6).map(async ([root, audio]) => {
-            const data = Uint8Array.from(atob(audio), char => char.charCodeAt(0));
+            const data = (Uint8Array.fromBase64 ? Uint8Array.fromBase64(audio) : Uint8Array.from(atob(audio), char => char.charCodeAt(0)));
             const buffer = await context.decodeAudioData(data.buffer);
             const channel = buffer.getChannelData(0);
             let peak = 0;

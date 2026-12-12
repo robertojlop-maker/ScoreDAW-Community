@@ -9,10 +9,11 @@
  *    KEYBOARDS  concert harp · piano · chamber organ
  *    STRINGS    violins I · violins II · violas · cellos · double basses
  *
- *  17 CHARACTERS (the "kind of piece"), each with its own sound, orchestra, harmony and craft:
+ *  23 CHARACTERS (the "kind of piece"), each with its own sound, orchestra, harmony and craft:
  *    Classical symphony (Haydn) · Romantic symphony (Tchaikovsky) · Epic film score · Gentle romantic ·
  *    Heroic adventure · Dark dramatic · Beethoven · Mozart · Bach · Vivaldi · Medieval · Impressionist ·
- *    Modern minimalist · Viennese waltz · Grand march · Piano concerto · Guitar concerto
+ *    Modern minimalist · Viennese waltz · Grand march · Piano concerto · Guitar concerto · Renaissance ·
+ *    Handel · Baroque ground bass · Spanish nationalist · 20th-century neoclassical · Contemporary piano
  *  The craft of each master: Beethoven's motifs, unison openings and sforzandi; Mozart's Alberti
  *  basses and balance; Bach's walking basses, organ continuo, motor rhythms and canons; Vivaldi's
  *  ritornello with a virtuoso solo violin; medieval drones, open fifths, modes and tabor; Debussy's
@@ -107,11 +108,18 @@
       ['guitar-concerto', 'Guitar + orchestra', ['guitar', 'flute', 'oboe', 'clarinet', 'bassoon', 'horn', 'violin', 'violin2', 'viola', 'cello', 'bass']],
       ['guitar-strings', 'Guitar + strings', ['guitar', 'violin', 'violin2', 'viola', 'cello', 'bass']],
       ['woodwinds', 'Woodwind quintet', ['flute', 'oboe', 'clarinet', 'bassoon', 'horn']],
+      // the eras added on 2026-12-12 (Renaissance, Spanish, neoclassical, contemporary)
+      ['renaissance', 'Renaissance consort (recorder, shawm, lute, viols, organ, tabor)', ['flute', 'oboe', 'bassoon', 'guitar', 'organ', 'soloviolin', 'viola', 'cello', 'perc']],
+      ['renaissance-viols', 'Renaissance viols + lute and organ', ['soloviolin', 'violin2', 'viola', 'cello', 'bass', 'guitar', 'organ']],
+      ['spanish', 'Spanish orchestra (guitar, harp, percussion)', ['guitar', 'flute', 'oboe', 'clarinet', 'bassoon', 'horn', 'trumpet', 'timpani', 'perc', 'harp', 'violin', 'violin2', 'viola', 'cello', 'bass']],
+      ['neoclassical', 'Neoclassical chamber orchestra (dry winds, piano, strings)', ['flute', 'oboe', 'clarinet', 'bassoon', 'horn', 'trumpet', 'trombone', 'timpani', 'perc', 'piano', 'violin', 'violin2', 'viola', 'cello', 'bass']],
+      ['modern-piano', 'Contemporary piano + string quartet', ['piano', 'violin', 'violin2', 'viola', 'cello']],
+      ['modern-piano-cello', 'Contemporary piano, cello and violin', ['piano', 'violin', 'cello']],
       ['brass', 'Brass ensemble + timpani', ['horn', 'trumpet', 'trombone', 'tuba', 'timpani']]
     ],
     // orchestras whose protagonist is a soloist (the orchestra answers it)
     soloistOf: { 'piano-orchestra': 'piano', 'piano-concerto': 'piano', 'piano-strings': 'piano', 'guitar-concerto': 'guitar', 'guitar-strings': 'guitar',
-      'violin-concerto': 'soloviolin', 'violin-orchestra': 'soloviolin' },
+      'violin-concerto': 'soloviolin', 'violin-orchestra': 'soloviolin', 'modern-piano': 'piano', 'modern-piano-cello': 'piano' },
 
     /*  EMOTIONAL JOURNEYS (applied to any character)
      *    arc = level per section type · curve = level from the position in the piece (growing, farewell, waves)
@@ -419,6 +427,97 @@
         tex: { strings: ['pizz', 'sustain', 'pizz', 'tremolo'], winds: ['sustain', 'arpeggio'], brass: ['chorale'], timpani: ['cadence'], perc: ['none'],
           keys: ['rolling'], guitar: ['pimami', 'pima', 'tremolo', 'travis', 'bassChords'] },
         rhythms: 'lyrical', emotions: [['character', 4], ['serene', 2], ['farewell', 1], ['mystery', 1]]
+      },
+      /* ---- the eras added on 2026-12-12: every theme, chord path and figure is generated (no quotations) ---- */
+      renaissance: {
+        n: 'Renaissance (dances and consort: pavane, galliard)', tempo: [60, 132, 92], minor: .55, big: ['flute', 'soloviolin', 'oboe'], dyn: -3,
+        keys: { major: ['G', 'F', 'D', 'C'], minor: ['D', 'G', 'A', 'E'] },
+        meters: [['4/4', 5], ['3/4', 4], ['6/8', 1]], forms: [['Pavane', 4], ['Estampie', 2], ['Variations', 1], ['Short', 2]],
+        presets: [['renaissance', 6], ['renaissance-viols', 3], ['medieval-small', 1]],
+        harmony: ['renaissance', 'renaissance', 'modal'], leads: ['flute', 'soloviolin', 'oboe', 'guitar'], styles: ['simple', 'expressive'],
+        arcs: [
+          { intro: 'solo', verse: 'chamber', pre: 'winds', chorus: 'tutti', bridge: 'calm', solo: 'chamber', outro: 'tutti' },
+          { intro: 'calm', verse: 'winds', pre: 'chamber', chorus: 'tutti', bridge: 'solo', solo: 'winds', outro: 'chamber' }
+        ],
+        intros: ['solo', 'continuo', 'drone', 'harp'],
+        tex: { strings: ['sustain', 'sustain', 'pizz', 'walking'], bass: ['pizz', 'drone', 'walking'], winds: ['sustain', 'staccato'], brass: ['chorale'],
+          timpani: ['cadence'], perc: ['tabor', 'tabor', 'none'], keys: ['rolled', 'continuo', 'rolling'], guitar: ['pima', 'block', 'bassChords'] },
+        rhythms: 'renaissance', canon: .45, emotions: [['character', 4], ['serene', 2], ['joyful', 2], ['farewell', 1]]
+      },
+      handel: {
+        n: 'Handel (baroque grandeur: overture, water music)', tempo: [60, 132, 100], minor: .3, big: ['trumpet', 'violin', 'oboe'], terraced: true,
+        keys: { major: ['D', 'G', 'F', 'C', 'A'], minor: ['D', 'G', 'B', 'E'] },
+        meters: [['4/4', 5], ['3/4', 3], ['6/8', 1]], forms: [['Overture', 3], ['Ritornello', 3], ['Standard', 2], ['Rondo', 1]],
+        presets: [['baroque', 6], ['baroque-winds', 3], ['baroque-strings', 1]],
+        harmony: ['baroque', 'circle', 'classical'], leads: ['trumpet', 'violin', 'oboe', 'flute'], styles: ['simple', 'expressive', 'virtuoso'],
+        arcs: [
+          { intro: 'tutti', verse: 'strings', pre: 'winds', chorus: 'tutti', bridge: 'chamber', solo: 'brass', outro: 'tutti' },
+          { intro: 'brass', verse: 'chamber', pre: 'strings', chorus: 'tutti', bridge: 'winds', solo: 'strings', outro: 'tutti' }
+        ],
+        intros: ['chords', 'fanfare', 'continuo', 'unison'],
+        tex: { strings: ['motor', 'stabs', 'sustain', 'motor', 'tremolo'], bass: ['walking', 'walking', 'ostinato8'], winds: ['sustain', 'staccato', 'trill'],
+          brass: ['fanfare', 'fanfare', 'hits', 'chorale'], timpani: ['beats', 'cadence', 'rolls'], perc: ['none'], keys: ['continuo'] },
+        rhythms: 'heroic', canon: .2, emotions: [['character', 5], ['joyful', 2], ['triumph', 2]]
+      },
+      ground: {
+        n: 'Baroque ground bass (passacaglia / chaconne variations)', tempo: [56, 104, 72], minor: .6, big: ['violin', 'cello', 'oboe'], terraced: true,
+        keys: { major: ['D', 'G', 'C', 'F'], minor: ['D', 'G', 'C', 'A', 'E'] },
+        meters: [['3/4', 5], ['4/4', 4]], forms: [['Variations', 6], ['Ritornello', 1]],
+        presets: [['baroque-strings', 5], ['baroque', 2], ['baroque-winds', 2], ['violin-concerto', 2]],
+        harmony: ['ground', 'ground', 'chaconne'], leads: ['violin', 'oboe', 'flute', 'cello', 'soloviolin'], styles: ['expressive', 'lyrical', 'virtuoso'],
+        arcs: [
+          { intro: 'calm', verse: 'chamber', pre: 'strings', chorus: 'tutti', bridge: 'winds', solo: 'strings', outro: 'tutti' },
+          { intro: 'solo', verse: 'strings', pre: 'chamber', chorus: 'strings', bridge: 'calm', solo: 'tutti', outro: 'climax' }
+        ],
+        intros: ['continuo', 'continuo', 'solo', 'strings'],
+        tex: { strings: ['sustain', 'motor', 'arpeggio', 'pizz', 'syncop'], bass: ['walking', 'walking', 'pizz'], winds: ['sustain', 'arpeggio', 'trill'],
+          brass: ['chorale'], timpani: ['cadence'], perc: ['none'], keys: ['continuo', 'continuo', 'rolled'] },
+        rhythms: 'baroque', canon: .55, emotions: [['character', 4], ['growing', 3], ['farewell', 1], ['serene', 1]]
+      },
+      spanish: {
+        n: 'Spanish nationalist (Albéniz / Falla / Granados)', tempo: [72, 160, 112], minor: .65, big: ['violin', 'oboe', 'trumpet'], accents: true,
+        keys: { major: ['A', 'E', 'D', 'G'], minor: ['E', 'A', 'D', 'B'] },
+        meters: [['3/4', 5], ['6/8', 3], ['4/4', 2]], forms: [['Standard', 3], ['Rondo', 2], ['Arch', 2], ['Short', 1]],
+        presets: [['spanish', 6], ['guitar-concerto', 2], ['romantic', 1]],
+        harmony: ['spanish', 'spanish', 'dark'], leads: ['oboe', 'violin', 'guitar', 'flute', 'trumpet', 'clarinet'], styles: ['expressive', 'virtuoso', 'lyrical'],
+        arcs: [
+          { intro: 'tutti', verse: 'chamber', pre: 'build', chorus: 'tutti', bridge: 'solo', solo: 'winds', outro: 'climax' },
+          { intro: 'solo', verse: 'winds', pre: 'strings', chorus: 'tutti', bridge: 'calm', solo: 'cadenza', outro: 'tutti' }
+        ],
+        intros: ['chords', 'solo', 'soloist', 'unison'],
+        tex: { strings: ['pizz', 'stabs', 'syncop', 'tremolo', 'sustain'], winds: ['staccato', 'trill', 'arpeggio'], brass: ['hits', 'fanfare', 'chorale'],
+          timpani: ['beats', 'rolls'], perc: ['triangle', 'cymbals', 'tabor'], keys: ['rolling', 'rolled'], guitar: ['bassChords', 'tremolo', 'block', 'pimami'] },
+        rhythms: 'spanish', canon: .08, emotions: [['character', 4], ['tense', 2], ['joyful', 2], ['mystery', 1]]
+      },
+      neoclassical: {
+        n: '20th-century neoclassical (Stravinsky / Prokofiev)', tempo: [96, 160, 128], minor: .4, big: ['trumpet', 'violin', 'clarinet'], accents: true,
+        keys: { major: ['C', 'G', 'D', 'F', 'Bb'], minor: ['C', 'D', 'G', 'A'] },
+        meters: [['4/4', 4], ['3/4', 2], ['6/8', 2]], forms: [['Rondo', 3], ['Standard', 3], ['Short', 2], ['March', 1]],
+        presets: [['neoclassical', 6], ['chamber', 2], ['woodwinds', 1]],
+        harmony: ['neoclassical', 'neoclassical', 'dark'], leads: ['trumpet', 'clarinet', 'violin', 'oboe', 'bassoon', 'flute'], styles: ['simple', 'virtuoso'],
+        arcs: [
+          { intro: 'tutti', verse: 'winds', pre: 'chamber', chorus: 'tutti', bridge: 'solo', solo: 'brass', outro: 'climax' },
+          { intro: 'winds', verse: 'chamber', pre: 'build', chorus: 'tutti', bridge: 'calm', solo: 'winds', outro: 'tutti' }
+        ],
+        intros: ['chords', 'unison', 'ostinato', 'solo'],
+        tex: { strings: ['stabs', 'ostinato8', 'pizz', 'motor', 'syncop'], bass: ['ostinato8', 'pizz', 'walking'], winds: ['staccato', 'staccato', 'arpeggio', 'stabs'],
+          brass: ['hits', 'fanfare', 'chorale'], timpani: ['beats', 'cadence'], perc: ['cymbals', 'none', 'march'], keys: ['block', 'ostinato', 'octaves'] },
+        rhythms: 'neoclassical', canon: .15, emotions: [['character', 4], ['tense', 2], ['joyful', 2]]
+      },
+      contemporary: {
+        n: 'Contemporary neo-classical (piano and strings, Einaudi / Pärt)', tempo: [60, 108, 76], minor: .65, big: ['violin', 'cello'], dyn: -6,
+        keys: { major: ['C', 'G', 'D', 'F', 'A'], minor: ['A', 'E', 'D', 'B', 'F#', 'C'] },
+        meters: [['4/4', 6], ['3/4', 2], ['6/8', 2]], forms: [['Film', 3], ['Arch', 3], ['Minimal', 2], ['Short', 1]],
+        presets: [['modern-piano', 6], ['modern-piano-cello', 3], ['piano-strings', 2], ['minimal-keys', 1]],
+        harmony: ['contemporary', 'contemporary', 'minimal'], leads: ['piano', 'cello', 'violin'], styles: ['simple', 'lyrical'],
+        arcs: [
+          { intro: 'solo', verse: 'solo', pre: 'chamber', chorus: 'strings', bridge: 'calm', solo: 'cadenza', outro: 'solo' },
+          { intro: 'calm', verse: 'chamber', pre: 'build', chorus: 'climax', bridge: 'solo', solo: 'strings', outro: 'calm' }
+        ],
+        intros: ['soloist', 'soloist', 'pulse', 'strings'],
+        tex: { strings: ['sustain', 'sustain', 'minimal', 'pizz', 'tremolo'], bass: ['drone', 'pizz'], winds: ['sustain'], brass: ['swell'],
+          timpani: ['cadence'], perc: ['none'], keys: ['minimal', 'flowing', 'ostinato', 'rolling', 'wave'] },
+        rhythms: 'contemporary', canon: .1, emotions: [['character', 3], ['growing', 3], ['serene', 2], ['farewell', 2]]
       }
     },
     // the theme rhythms (two bars, in 16ths of a 4/4 bar; 3/4 and 6/8 bars are 12) per pool — every rhythm lands on the barline
@@ -434,7 +533,11 @@
         minimal: [[16, 16], [16, 8, 8], [12, 4, 16], [8, 8, 16]],
         impressionist: [[12, 4, 16], [8, 4, 4, 16], [4, 4, 8, 16], [6, 2, 8, 16], [12, 2, 2, 16]],
         march: [[6, 2, 8, 6, 2, 8], [4, 4, 4, 4, 8, 8], [6, 2, 6, 2, 16], [4, 2, 2, 8, 4, 4, 8]],
-        waltz: [[8, 4, 4, 16]]
+        waltz: [[8, 4, 4, 16]],
+        renaissance: [[8, 4, 4, 8, 8], [4, 4, 8, 8, 8], [8, 8, 4, 4, 8], [4, 2, 2, 8, 4, 4, 8], [12, 4, 8, 8]],
+        spanish: [[2, 2, 4, 8, 4, 4, 8], [4, 2, 2, 4, 4, 12, 4], [1, 1, 2, 4, 8, 8, 8], [3, 1, 4, 8, 4, 4, 8]],
+        neoclassical: [[2, 2, 4, 2, 2, 4, 8, 8], [4, 2, 2, 2, 2, 4, 16], [2, 2, 2, 2, 8, 4, 4, 8], [6, 2, 2, 2, 4, 16]],
+        contemporary: [[4, 4, 4, 4, 16], [8, 4, 4, 16], [4, 4, 8, 8, 8], [12, 4, 16]]
       },
       '3/4': {
         classical: [[4, 4, 4, 8, 4], [2, 2, 4, 4, 12], [4, 2, 2, 4, 12], [8, 4, 4, 4, 4]],
@@ -447,7 +550,11 @@
         minimal: [[12, 12], [12, 6, 6], [12, 8, 4]],
         impressionist: [[8, 4, 12], [12, 4, 8], [6, 2, 4, 12]],
         waltz: [[8, 4, 12], [4, 4, 4, 12], [12, 4, 4, 4], [2, 2, 8, 12], [12, 12]],
-        march: [[6, 2, 4, 12], [4, 4, 4, 12]]
+        march: [[6, 2, 4, 12], [4, 4, 4, 12]],
+        renaissance: [[8, 4, 8, 4], [4, 4, 4, 12], [8, 4, 12], [6, 2, 4, 12]],
+        spanish: [[2, 2, 4, 4, 12], [4, 4, 4, 4, 8], [4, 2, 2, 4, 12], [8, 4, 4, 4, 4]],
+        neoclassical: [[2, 2, 4, 4, 12], [4, 2, 2, 4, 12], [2, 2, 2, 2, 4, 12]],
+        contemporary: [[4, 4, 4, 12], [8, 4, 12], [12, 12]]
       },
       '6/8': {
         classical: [[4, 2, 6, 6, 6], [2, 2, 2, 6, 12], [6, 2, 4, 6, 6]],
@@ -459,7 +566,11 @@
         medieval: [[4, 2, 4, 2, 12], [6, 6, 4, 2, 6], [4, 2, 6, 4, 2, 6]],
         minimal: [[12, 12], [12, 6, 6], [12, 8, 4]],
         impressionist: [[6, 6, 12], [12, 6, 6], [6, 2, 4, 12]],
-        march: [[4, 2, 4, 2, 6, 6], [6, 4, 2, 12], [4, 2, 6, 12]]
+        march: [[4, 2, 4, 2, 6, 6], [6, 4, 2, 12], [4, 2, 6, 12]],
+        renaissance: [[4, 2, 4, 2, 12], [6, 6, 6, 6], [4, 2, 6, 12]],
+        spanish: [[2, 2, 2, 6, 6, 6], [4, 2, 4, 2, 6, 6], [6, 6, 4, 2, 6]],
+        neoclassical: [[2, 2, 2, 6, 12], [4, 2, 6, 12], [2, 2, 2, 2, 2, 2, 12]],
+        contemporary: [[6, 6, 12], [12, 6, 6], [12, 12]]
       }
     },
     // theme contours (scale degrees from the tonic; the last value is where the phrase rests)
@@ -578,6 +689,40 @@
         chorus: ['IV V I vi IV bII I I', 'I bII bIII bII I IV V I'], bridge: ['bVI bVII I I', 'IV IV bII I'], outro: ['bII bII I I', 'IV V I I'] },
       minor: { intro: ['i bVII bVI V', 'i bII i bII'], verse: ['i bVII bVI V i bVII bVI V', 'i iv bVII bIII bVI bII V V', 'i bII i bVII bVI bVII bII V', 'iv bIII bII i iv bIII bII V'],
         chorus: ['iv bVII bIII bVI bII bII V V', 'i bVII bVI V iv bVI bII V', 'bVI bVII i i bVI bII V V'], bridge: ['bII bII i i', 'iv iv V V', 'bVI bII V V'], outro: ['bII bII V i', 'bVI bII i i'] }
+    },
+    // Renaissance: modal triads, plagal and phrygian cadences, the minor piece ending on a major chord (Picardy third)
+    renaissance: {
+      major: { intro: ['I IV I V', 'I bVII IV I'], verse: ['I IV V I vi IV V I', 'I vi IV V I IV I V', 'I V vi iii IV I IV V', 'I bVII IV I ii V I I'],
+        chorus: ['IV I V vi IV I V I', 'vi iii IV I ii V I I', 'IV V I vi ii IV V I'], bridge: ['vi iii IV V', 'ii vi IV V', 'bVII IV V V'], outro: ['IV IV I I', 'IV V I I'] },
+      minor: { intro: ['i bVII i V', 'i iv i V'], verse: ['i bVII bIII bVII i iv V i', 'i bVII bVI V i iv V I', 'i bIII bVII i iv i V V', 'i iv bVII bIII bVI iv V V'],
+        chorus: ['bIII bVII i V bIII bVII iv V', 'bVI bIII iv V i bVII V I', 'bIII bVII bVI V i iv V V'], bridge: ['bIII bVII bVI V', 'iv i bVII bIII', 'bVI iv V V'], outro: ['iv V I I', 'iv iv I I'] }
+    },
+    // the ground bass: one loop repeated under every variation (Pachelbel-type ground, the lament tetrachord)
+    ground: {
+      major: { intro: ['I V vi iii IV I IV V'], verse: ['I V vi iii IV I IV V'], chorus: ['I V vi iii IV I IV V'],
+        bridge: ['I V vi iii IV I IV V'], outro: ['IV V I I'] },
+      minor: { intro: ['i v/bVII bVI V'], verse: ['i v/bVII bVI V'], chorus: ['i v/bVII bVI V'], bridge: ['i v/bVII bVI V'], outro: ['iv V i i'] }
+    },
+    // the chaconne: a repeated chord pattern over a descending bass, the dominant closing every 4 bars
+    chaconne: {
+      major: { intro: ['I V/VII vi V'], verse: ['I V/VII vi iii IV I ii V'], chorus: ['I V/VII vi iii IV I ii V'],
+        bridge: ['I V/VII vi iii IV I ii V'], outro: ['ii V I I'] },
+      minor: { intro: ['i bVII bVI V'], verse: ['i bVII bVI V i bVII bVI V'], chorus: ['i bVII bVI V i bVII bVI V'],
+        bridge: ['i bVII bVI V i bVII bVI V'], outro: ['iv V i i'] }
+    },
+    // Stravinsky / Prokofiev: "wrong-note" side-steps (bII, bIII, bVI against the tonic), sudden shifts, dry cadences
+    neoclassical: {
+      major: { intro: ['I bVII I bVI', 'I bIII I IV'], verse: ['I bVI I bVII I bIII IV I', 'I bII I V I bVI bVII I', 'I IV bIII bVII I bVI IV V', 'I I bIII bIII IV IV bII I'],
+        chorus: ['bVI bVII I I bIII IV bII I', 'IV bVII I bVI bIII bVII I I', 'I bVI bVII I IV bIII bII I'], bridge: ['bII bII bIII bIII', 'bVI bVI bII V', 'IV bVII bIII bVI'], outro: ['bII bII I I', 'bVI bVII I I'] },
+      minor: { intro: ['i bII i bII', 'i bVI i bII'], verse: ['i bII i bVII i bVI V i', 'i iv bII bVI i bIII V i', 'i bVII bVI bII i iv V i', 'i i bIII bIII iv bII V V'],
+        chorus: ['bVI bII i i bIII bII V V', 'iv bII i bVI bIII bVII bII V', 'i bVI bII V i bIII bII i'], bridge: ['bII bVI bII V', 'iv bII V V', 'bVI bIII bII V'], outro: ['bII V i i', 'bVI bII i i'] }
+    },
+    // contemporary neo-classical piano: slow, open, suspended chords that circle back
+    contemporary: {
+      major: { intro: ['vi vi IV IV', 'I I IVmaj7 IVmaj7'], verse: ['vi IV I V vi IV I Vsus4', 'I Vsus4 vi IV I Vsus4 IV IV', 'vi vi IVmaj7 IVmaj7 I I Vsus4 V', 'I iii vi IV I iii IV IV'],
+        chorus: ['IV V vi vi IV V I I', 'IVmaj7 I vi Vsus4 IVmaj7 I Vsus4 V', 'vi IV I V vi IV Vsus4 V'], bridge: ['ii IV vi V', 'IVmaj7 IVmaj7 vi vi', 'vi V IV IV'], outro: ['IVmaj7 IVmaj7 I I', 'IV IV I I'] },
+      minor: { intro: ['i i bVI bVI', 'i bVI i bVI'], verse: ['i bVI bIII bVII i bVI bIII bVII', 'i i bVI bVI iv iv bVII bVII', 'i bVII bVI bVII i bVII bVI V', 'i bIII bVII iv i bIII bVI bVI'],
+        chorus: ['bVI bIII bVII i bVI bIII bVII bVII', 'iv bVI bIII bVII iv bVI V V', 'bVI bVII i i bVI bVII bIII bIII'], bridge: ['bVI bVII bIII bIII', 'iv iv bVI bVII', 'bIII bVII bVI bVI'], outro: ['bVI bVI i i', 'iv iv i i'] }
     }
   };
   S.harmonicFamilies = [
@@ -585,7 +730,9 @@
     ['descending', 'Flowing descending bass'], ['ballad', 'Lyrical ballad'], ['pastoral', 'Pastoral / modal'], ['pop', 'Simple and singable'],
     ['cinematic', 'Cinematic'], ['epic', 'Epic minor (film)'], ['heroic', 'Heroic major (film)'], ['dark', 'Dark / phrygian'],
     ['baroque', 'Baroque (sequences, lament bass)'], ['modal', 'Medieval modes (dorian, mixolydian)'], ['impressionist', 'Impressionist 7ths and 9ths'],
-    ['minimal', 'Minimalist slow harmony'], ['spanish', 'Spanish (Andalusian cadence)']
+    ['minimal', 'Minimalist slow harmony'], ['spanish', 'Spanish (Andalusian cadence)'],
+    ['renaissance', 'Renaissance modes (Picardy third)'], ['ground', 'Ground bass (repeated loop)'], ['chaconne', 'Chaconne (descending bass loop)'],
+    ['neoclassical', 'Neoclassical side-steps (20th century)'], ['contemporary', 'Contemporary piano (suspended, open)']
   ];
   const library = () => Object.assign({}, R().harmonyLibrary, EXTRA_HARMONY);
   S.progressions = function () {
@@ -636,7 +783,9 @@
     Estampie: 'Prelude (Intro):4 Dance I (Verse):8 Dance II (Chorus):8 Interlude (Bridge):8 Dance I return (Verse):8 Dance II finale (Chorus):8 Postlude (Outro):4',
     Minimal: 'Pulse (Intro):8 Phase I (Verse):8 Phase II (Pre-Chorus):8 Phase III (Chorus):8 Stillness (Bridge):8 Phase IV (Chorus):8 Fade (Outro):4',
     Waltz: 'Introduction (Intro):8 First waltz (Verse):8 Second waltz (Chorus):8 Third waltz (Bridge):8 First waltz return (Verse):8 Second waltz finale (Chorus):8 Coda (Outro):4',
-    March: 'Intro:4 First strain (Verse):8 Second strain (Chorus):8 Trio (Bridge):8 Trio grandioso (Chorus):8 Stinger (Outro):4'
+    March: 'Intro:4 First strain (Verse):8 Second strain (Chorus):8 Trio (Bridge):8 Trio grandioso (Chorus):8 Stinger (Outro):4',
+    Pavane: 'Intro:4 Pavane (Verse):8 Second strain (Pre-Chorus):8 Galliard (Chorus):8 Interlude (Bridge):4 Pavane return (Verse):8 Galliard finale (Chorus):8 Coda (Outro):4',
+    Variations: 'Ground (Intro):4 Variation I (Verse):8 Variation II (Pre-Chorus):8 Variation III (Chorus):8 Variation IV (Bridge):8 Variation V (Verse):8 Final variation (Chorus):8 Coda (Outro):4'
   };
   const tracks = CONFIG.instruments.map(i => ({ id: i.id, name: i.name, role: i.family === 'percussion' ? 'counter' : i.id === 'violin' ? 'melody' : 'counter',
     inst: i.inst, range: [i.reg.acc[0], (i.reg.lead || i.reg.acc)[1]], vol: i.vol, pan: i.pan, on: true }));

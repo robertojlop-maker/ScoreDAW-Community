@@ -266,6 +266,7 @@
           if (tech.accent) vel += 20; if (tech.ghost) vel *= 0.45;
           vel = Math.max(1, Math.min(127, Math.round(vel)));
           const on = (n.start + swingTicks(n.start)) * T16;
+          if (n.lyric) ev.push(textEv(on, 0x05, n.lyric));
           let len = (t.midiExpr?.sustain && Number.isFinite(n.keyDur) ? n.keyDur : n.dur) * T16; if (tech.stacc) len *= 0.5;
           const off = { t: on + Math.max(10, len - 4), o: 2, d: [0x80 | ch, n.pitch, 0] };
           ev.push({ t: on, o: 3, d: [0x90 | ch, n.pitch, vel] }, off);
@@ -464,6 +465,7 @@
                   if (tech.strum && ni === 0) no += `<arpeggiate direction="${tech.strum === 'down' ? 'up' : 'down'}"/>`;
                 }
                 if (no) nt += `<notations>${no}</notations>`;
+                if (firstPc && !tieStop && ni === 0 && SDAW.lyrics) nt += SDAW.lyrics.exportLyric(n);
                 nt += '</note>';
                 // hammer-on / pull-off / slide: the START mark goes on the previous note of this voice
                 if (firstPc && ni === 0 && prevIdx !== null) {

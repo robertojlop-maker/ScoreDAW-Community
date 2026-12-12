@@ -575,6 +575,12 @@
    * resolves once its engine runs and its recordings, amp capture and cabinet IR are loaded (or failed — then the
    * status tells which file, and the fallback that plays is named there).
    */
+  R.libraryKey = function (track) {
+    if (!R.active(track)) return null;
+    const model = R.model(track), settings = R.settings(track, model);
+    return R.wantedLib(model, settings);
+  };
+  R.preload = function (track) { const id = R.libraryKey(track); return id ? loadLib(id) : null; };
   R.whenReady = function (track) {
     if (!R.active(track)) return null;
     SDAW.audio.updateTrack(track);

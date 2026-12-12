@@ -235,6 +235,7 @@
     }
     t.styleTrack = spec.id;
     if (spec.kit) t.kit = spec.kit;
+    if (spec.feelMs) t.feelMs = spec.feelMs;       // behind (+) / ahead (-) of the beat, in ms (audio.js)
     t.vol = SG.mixVolume(spec); t.pan = spec.pan || 0;
     SG.applyFx(t, spec.fxChoice || spec.fx || (spec.role === 'drums' ? 'Room' : 'Room'));
     // Piano / Guitar / Wind Rig: the rig has its own reverb and effects — no second reverb from the pedalboard
@@ -546,6 +547,7 @@
     let toks = str.split(/\s+/).filter(Boolean).map(t => { const [p, tok, len] = t.split(':'); return { p: +p, tok, len: +len }; });
     if (ctx.level === 0.5) toks = toks.filter(t => t.p === 0 || t.p === 8).map(t => Object.assign(t, { len: 8 }));
     if (!toks.length) toks = [{ p: 0, tok: 'R', len: 8 }, { p: 8, tok: 'R', len: 8 }];
+    toks = bassMotion(c, toks, play);
     const bases = {};      // one octave per chord inside the bar (the figure does not jump around)
     toks.forEach(t => {
       const tick = bar * BAR + t.p, ch = an.chordAt(tick), nextCh = an.chordAt((bar + 1) * BAR);
@@ -566,6 +568,63 @@
       }
       push(t.p, t.len, U().fold(pitch, lo, hi), ctx.baseVel + (t.p === 0 ? 8 : 0) + (t.p % 4 === 0 ? 3 : -2) + R.range(-3, 3));
     });
+    return out;
+  }
+
+  /**
+   * BASS MOTION (Roberto, 2026-12-12: "the bass hardly changes notes, the same note repeated in many songs;
+   * it can happen, but it must not be the dominant pattern"). A bass figure made only of roots (8ths of the
+   * root, roots in half notes…) gets movement written in the idiom of the bass: octaves on the offbeats,
+   * fifths on 2 and 4, a walk-up or a chromatic approach into the next chord, a climb 1-3-5 to the change.
+   * The idea (seed) picks ONE figure per section type, so a verse keeps its groove all the way through,
+   * and two songs of the same style get different bass lines. How much: SG.BASS_MOTION.amount, or the
+   * style's bassMotion, or the bass track's spec.motion (0 = only roots, as written; 1 = always moves).
+   */
+  SG.BASS_MOTION = {
+    amount: 0.8,                 // default share of root-only sections that get a moving figure
+    rootShare: 0.75,             // a figure counts as "root only" when this share of its notes are roots
+    phraseApproach: 0.8,         // chance of a chromatic approach note at the end of a 4-bar phrase (chord change)
+    plays: ['style', '8ths', 'roots'],
+    // figure → weight (picked per song and section type)
+    figures: { octaves: 3, fifths: 3, walk: 3, climb: 2, approach: 2 }
+  };
+  function bassMotion(c, toks, play) {
+    const C = SG.BASS_MOTION, { ctx, spec, type, k, bar } = c;
+    if (!C.plays.includes(play) || ctx.level !== 1 || c.finalBar || toks.length < 1) return toks;
+    const roots = toks.filter(t => t.tok === 'R').length;
+    if (roots / toks.length < C.rootShare) return toks;                       // the figure already moves
+    const amount = spec.motion !== undefined ? spec.motion : (ctx.style && ctx.style.bassMotion !== undefined ? ctx.style.bassMotion : C.amount);
+    if (amount <= 0) return toks;
+    const an = ctx.an, chNow = an.chordAt(bar * BAR), chNext = an.chordAt((bar + 1) * BAR);
+    const change = chNext.name !== chNow.name;
+    // the seed goes inside the hashed string (XOR with a small seed gave poorly spread first draws)
+    const Rs = U().makeRand(U().hash('bassmotion|' + type + '|' + ((((ctx.opts && ctx.opts.seed) >>> 0) || 1))));
+    const moves = Rs.chance(amount);                                           // this section type moves (or stays on roots)
+    const fig = Rs.weighted(Object.entries(spec.motionFigures || (ctx.style && ctx.style.bassFigures) || C.figures));   // a band can prefer its own figures
+    // which bars of the 4-bar phrase carry the figure: every bar (busy) or the 2nd and 4th (lighter)
+    const everyBar = Rs.chance(Math.min(1, amount + 0.1));
+    const onBar = moves && (everyBar || k % 2 === 1);
+    const out = toks.map(t => Object.assign({}, t));
+    const at = p => out.find(t => t.p === p && t.tok === 'R');
+    const set = (p, tok) => { const t = at(p); if (t) t.tok = tok; return !!t; };
+    const longNotes = out.every(t => t.len >= 4);
+    if (onBar) {
+      if (longNotes) {
+        // roots in long notes (ballads, half notes): split the last note into a passing / approach note
+        const last = out[out.length - 1];
+        if (last && last.len >= 8) { const half = last.len / 2; last.len = half; out.push({ p: last.p + half, tok: change ? 'A' : (fig === 'octaves' ? '8' : '5'), len: half }); }
+        else if (last && last.len >= 4 && last.p >= 8) last.tok = change ? 'A' : '5';
+      } else if (fig === 'octaves') { [2, 6, 10, 14].forEach((p, i) => { if (everyBar || i % 2 === 1) set(p, '8'); }); }
+      else if (fig === 'fifths') { set(4, '5'); set(12, '5'); if (change) set(14, 'A'); }
+      else if (fig === 'walk') { set(10, '3'); set(12, '5'); set(14, change ? 'A' : '6'); }
+      else if (fig === 'climb') { set(8, 'R'); set(10, '3'); set(12, '5'); set(14, change ? 'A' : '8'); }
+      else if (fig === 'approach') { if (!set(14, change ? 'A' : '5')) set(12, change ? 'A' : '5'); set(6, '8'); }
+    }
+    // the end of a phrase leads into the next chord, even on a driving root figure (AC/DC style)
+    if ((k % 4 === 3 || c.lastBar) && change && c.R.chance(C.phraseApproach * Math.max(0.35, amount))) {
+      const tail = out.filter(t => t.p >= 12).sort((a, b) => b.p - a.p)[0];
+      if (tail && tail.tok === 'R') tail.tok = 'A';
+    }
     return out;
   }
 
@@ -824,6 +883,27 @@
   SG.INSTRUMENTAL_HEROES = ['malmsteen', 'satriani', 'vai'];
   /** the lead plan of an instrumental: the guitar sings the themes, riffs before the chorus, solos in the solo */
   SG.INSTRUMENTAL_PLAN = { intro: 'melody', verse: 'melody', pre: 'riff', chorus: 'melody', bridge: 'melody', solo: 'solo', outro: 'melody' };
+  /* Default lead vocal of a NEW full song (Roberto, 2026-12-11): the songs that can have a singer get one,
+   * sung by Voz Viva with automatic rock casting or the default voice and an English lyric. Instrumental guitarists (Hendrix,
+   * Malmsteen, Satriani, Vai…) stay instrumental. Everything can still be changed in the panel. */
+  SG.VOCAL_DEFAULTS = {
+    singByDefault: true,       // false = genres without a band start instrumental (as before)
+    realisticSinger: 'm01',    // Voz Viva voice id (m01 = Bruno, baritone · f01 = Luz, soprano) — 'off' = synth vowels
+    lyricsId: 'auto'           // 'auto' = an original lyric picked for each idea
+  };
+  /** fills the singer / lyric options a new song does not have yet (never overrides a choice) */
+  function withVocalDefaults(o) {
+    const D = SG.VOCAL_DEFAULTS;
+    if (!o) return o;
+    const voice = SDAW.CONFIG_VV && SDAW.CONFIG_VV.voices.find(v => v.id === D.realisticSinger);
+    if (o.realisticSinger === undefined) o.realisticSinger = voice ? (SDAW.rockVoices?.supports(o) ? 'auto' : voice.id) : 'off';
+    if (o.lyricsId === undefined) o.lyricsId = D.lyricsId;
+    if (o.vocalArc === undefined) o.vocalArc = 'natural';
+    // the voice of the arrangement follows the Voz Viva singer (Bruno = male)
+    if (voice && o.realisticSinger === voice.id) o.voice = voice.mode;
+    return o;
+  }
+  SG.withVocalDefaults = withVocalDefaults;
   SG.defaults = function (genre, seed, songType) {
     seed = seed || SG.newSeed();
     const base = SDAW.STYLES[genre] || SDAW.STYLES.Pop;
@@ -835,19 +915,20 @@
       // instrumental guitarists (Malmsteen, Satriani, Vai): no singer by default — the lead guitar plays the
       // melody of every section (a singer can still be chosen in the panel)
       const instrumental = SG.INSTRUMENTAL_HEROES.includes(st.melody?.heroes?.[0]);
-      return { genre, songType: songType && base.types && base.types[songType] ? songType : 'auto', key: SDAW.noteIndex(st.key[mode]), mode, tempo: st.tempo[2], structure: 'Standard', complexity: 1, density: 1, seed, progs: {}, tracks,
+      return withVocalDefaults({ genre, songType: songType && base.types && base.types[songType] ? songType : 'auto', key: SDAW.noteIndex(st.key[mode]), mode, tempo: st.tempo[2], structure: 'Standard', complexity: 1, density: 1, seed, progs: {}, tracks,
         vocals: st.vocal && !instrumental ? 'singer' : 'instrumental', voice: (st.vocal && st.vocal.gender) || 'auto',
         choir: instrumental ? 'none' : st.vocal && st.vocal.voices !== undefined ? (st.vocal.voices ? String(st.vocal.voices) : 'none') : 'auto',
         leadPlan: Object.assign({}, instrumental ? SG.INSTRUMENTAL_PLAN : st.leadPlan || {}),
-        melody: Object.assign({ complex: false, fast: false, triplets: false, modes: false, slides: false, harmonics: false, bends: false, vibrato: true, hero: st.melody?.heroes?.[0] || 'auto' }, lead.mel || {}) };
+        melody: Object.assign({ complex: false, fast: false, triplets: false, modes: false, slides: false, harmonics: false, bends: false, vibrato: true, hero: st.melody?.heroes?.[0] || 'auto' }, lead.mel || {}) });
     }
     const mode = st.mode || 'major';
     const tracks = {};
     st.tracks.forEach(t => { tracks[t.id] = { on: t.on !== false, inst: t.inst, play: t.play || null, fx: t.fx || 'Room' }; });
     const lead = st.tracks.find(t => t.lead) || {};
     const options = { genre, songType: st.type || 'auto', key: SDAW.noteIndex(st.key[mode]), mode, tempo: st.tempo[2], structure: 'Standard', complexity: 1, density: 1, seed, progs: {}, tracks,
-      vocals: 'instrumental', voice: 'auto', choir: 'auto', leadPlan: {},
+      vocals: SG.VOCAL_DEFAULTS.singByDefault && !st.classical && SDAW.vocals && SDAW.vocals.supports(genre) ? 'singer' : 'instrumental', voice: 'auto', choir: 'auto', leadPlan: {},
       melody: Object.assign({ complex: false, fast: false, triplets: false, modes: false, slides: false, harmonics: false, bends: false, vibrato: true, hero: 'auto' }, lead.mel || {}) };
+    withVocalDefaults(options);
     const engine = SG.chamberEngine(st);
     return engine ? engine.prepare(options, st, true) : options;
   };
@@ -1073,18 +1154,21 @@
     if (opts.vocals !== 'singer' || !V || !V.supports(opts.genre)) return null;
     const R = U().makeRand(U().hash('vocal plan|' + opts.genre + '|' + (opts.seed || 1)));
     const sv = SG.styleOf(opts).vocal || {};
-    const gender = opts.voice === 'male' || opts.voice === 'female' ? opts.voice : sv.gender || (R.next() < (SG.MALE_LEAN[opts.genre] || 0.5) ? 'male' : 'female');
+    const cast = SDAW.rockVoices?.plan(opts);
+    const realistic = SDAW.CONFIG_VV?.voices.find(v => v.id === (cast?.voice || opts.realisticSinger));
+    const gender = realistic ? realistic.mode : opts.voice === 'male' || opts.voice === 'female' ? opts.voice : sv.gender || (R.next() < (SG.MALE_LEAN[opts.genre] || 0.5) ? 'male' : 'female');
     let voices = opts.choir === 'none' ? 0 : opts.choir === 2 || opts.choir === '2' ? 2 : opts.choir === 3 || opts.choir === '3' ? 3 : sv.voices !== undefined ? sv.voices : R.pick([2, 2, 3]);
     let choirMode = voices ? V.chooseChoir(opts.genre, opts.seed || 1) : null;
     const singer = { id: 'vox', name: 'Lead Vocal', role: 'vocal', inst: gender === 'female' ? 'Female Vocal' : 'Lead Vocal', vol: 0.9, pan: 0, fx: 'Vocal Plate',
       range: (sv.range && sv.gender === gender ? sv.range : V.ranges[gender]).slice(), in: { intro: 0, solo: 0 } };
+    if (realistic) { singer.inst = SDAW.vozViva.items.find(i => i.params.vv.voice === realistic.id).name; singer.range = (cast?.range || realistic.range).slice(); }
     const choir = [];
     const pans = [-0.4, 0.4, 0];
     for (let v = 1; v <= voices; v++) {
       choir.push({ id: 'bv' + v, name: 'Backing Vocal ' + v, role: 'choir', inst: choirMode === 'oohs' ? 'Choir Ooh' : 'Choir Aah', vol: choirMode === 'call' || choirMode === 'hook' ? 0.6 : 0.46,
         pan: pans[v - 1], fx: 'Choir Hall', range: gender === 'female' ? [53, 79] : [48, 74], voice: v, in: { intro: 0, solo: 0 } });
     }
-    return { gender, voices, choirMode, singer, choir };
+    return { gender, voices, choirMode, singer, choir, cast };
   };
   /** With a singer the soloists step back: answers in the vocal sections, a solo where there is none */
   SG.vocalForm = function (secs) {
@@ -1318,9 +1402,11 @@
         SDAW.classical.phrase(song);
         // Part Director cells, expression, resolution, key change (maestro-hooks.js)
         if (SDAW.maestro && SDAW.maestro.afterParts) SDAW.maestro.afterParts(song, opts, st, secs);
+      if (SDAW.lyrics) SDAW.lyrics.generated(song, opts);
         return song;
       }
       const vox = plan ? song.tracks.find(x => x.styleTrack === 'vox') : null;
+      if (vox?.params?.vv && plan.cast) vox.params.vv.casting = plan.cast;
       const order = ['drums', 'bass', 'harmony', 'strum', 'arp', 'vocal', 'choir', 'melody', 'horns', 'counter', 'horn2'];
       const sorted = specs.slice().sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
       sorted.forEach(sp => {
@@ -1342,6 +1428,7 @@
       sustainEnding(song, specs);
       // Part Director cells, expression, resolution, key change (maestro-hooks.js)
       if (SDAW.maestro && SDAW.maestro.afterParts) SDAW.maestro.afterParts(song, opts, st, secs);
+      if (SDAW.lyrics) SDAW.lyrics.generated(song, opts);
     } finally { s.song = prev; }
     return song;
   };
@@ -1426,6 +1513,7 @@
             next.structure = o.structure;
             if (!SG.chamberEngine(st) && !SG.chamberEngine(SG.styleOf(next))) next.tracks = o.tracks;
           }
+          if (SDAW.rockVoices?.supports(o)) Object.assign(next,{vocals:o.vocals,voice:o.voice,choir:o.choir,realisticSinger:o.realisticSinger,lyricsId:o.lyricsId,vocalArc:o.vocalArc});
           o = next;
           render(); } },
           (st.classical ? [] : [el('option', { value: 'auto', selected: cur === 'auto' ? true : null }, 'Pick a kind for this idea')]).concat(Object.keys(base.types).map(id => el('option', { value: id, selected: cur === id ? true : null }, base.types[id].n)))));
@@ -1477,18 +1565,32 @@
         else {
           c1.appendChild(row('Song', el('select', { onchange: e => { o.vocals = e.target.value; render(); } }, [['instrumental', 'Instrumental (the lead plays the melody)'], ['singer', 'With singer (+ backing vocals)']].map(([v, l]) => el('option', { value: v, selected: o.vocals === v ? true : null }, l)))));
           if (o.vocals === 'singer') {
-            c1.appendChild(row('Voice', el('select', { onchange: e => { o.voice = e.target.value; } }, [['auto', 'Auto (changes with the idea)'], ['male', 'Male'], ['female', 'Female']].map(([v, l]) => el('option', { value: v, selected: o.voice === v ? true : null }, l)))));
+            if (!o.realisticSinger || o.realisticSinger === 'off') c1.appendChild(row('Voice', el('select', { onchange: e => { o.voice = e.target.value; } }, [['auto', 'Auto (changes with the idea)'], ['male', 'Male'], ['female', 'Female']].map(([v, l]) => el('option', { value: v, selected: o.voice === v ? true : null }, l)))));
+            if (SDAW.vozViva && SDAW.lyrics) {
+              const cast = SDAW.rockVoices?.plan(o);
+              const autoChoice = SDAW.rockVoices?.supports(o) ? [el('option', {value:'auto', selected:o.realisticSinger==='auto'?true:null}, 'Auto · Match style')] : [];
+              c1.appendChild(row('Singing sound', el('select', { 'aria-label': 'Singing sound', 'data-order': 'keep', onchange: e => { o.realisticSinger = e.target.value; const voice = SDAW.CONFIG_VV.voices.find(v => v.id === o.realisticSinger); if (voice) o.voice = voice.mode; render(); } },
+                [...autoChoice,el('option', { value: 'off', selected: !o.realisticSinger || o.realisticSinger === 'off' ? true : null }, 'Synth vowels (existing sound)')].concat(SDAW.CONFIG_VV.voices.map(v => el('option', { value: v.id, selected: o.realisticSinger === v.id ? true : null }, 'Voz Viva · ' + v.name + ' — ' + v.role))))));
+              if (o.realisticSinger && o.realisticSinger !== 'off') {
+                if (cast?.auto) c1.appendChild(el('div', {class:'st-note', 'aria-live':'polite', 'data-help':'This idea chooses a local singer and a range for the style. Choose a named singer to lock the voice.'}, SDAW.rockVoices.describe(cast)));
+                const choices = SDAW.LYRIC_LIBRARY.slice().sort((a,b) => a.title.localeCompare(b.title, 'en'));
+                c1.appendChild(row('English lyrics', el('select', { 'aria-label': 'Generated English lyrics', 'data-order': 'keep', onchange: e => { o.lyricsId = e.target.value; } },
+                  [el('option', { value: 'auto', selected: !o.lyricsId || o.lyricsId === 'auto' ? true : null }, 'Auto — an original lyric for this idea')].concat(choices.map(e => el('option', { value: e.id, selected: o.lyricsId === e.id ? true : null }, e.title + ' · ' + e.theme))))));
+                c1.appendChild(row('Vocal arc', el('select', { 'aria-label':'Generated vocal arc', 'data-order':'keep', onchange:e=>{o.vocalArc=e.target.value;} }, [['off','Original interpretation'],['natural','Natural build and release'],['dramatic','Dramatic climax']].map(([value,label])=>el('option',{value,selected:(o.vocalArc||'natural')===value?true:null},label)))));
+                c1.appendChild(el('div', { class: 'st-note' }, '100 original English lyrics. Words appear under the vocal notes; only the vocal rhythm is fitted to the syllables. Edit afterwards with ♪ Lyrics.'));
+              }
+            }
             c1.appendChild(row('Backing', el('select', { 'data-order': 'keep', onchange: e => { o.choir = e.target.value; } }, [['auto', 'Auto (2–3 voices, style of the genre)'], ['2', '2 voices'], ['3', '3 voices'], ['none', 'No backing vocals']].map(([v, l]) => el('option', { value: v, selected: String(o.choir) === v ? true : null }, l)))));
           }
         }
       }
       c1.appendChild(row('Complexity', slider('complexity', v => v < 0.3 ? 'Simple' : v < 0.7 ? 'Normal' : 'Advanced')));
       c1.appendChild(row('Density', slider('density', v => v < 0.3 ? 'Sparse' : v < 0.7 ? 'Medium' : 'Busy')));
-      const seedIn = el('input', { type: 'number', min: 1, value: o.seed, style: { width: '80px' }, onchange: e => { o.seed = +e.target.value || 1; if (SG.chamberEngine(st)) render(); } });
+      const seedIn = el('input', { type: 'number', min: 1, value: o.seed, style: { width: '80px' }, onchange: e => { o.seed = +e.target.value || 1; if (SG.chamberEngine(st) || o.realisticSinger==='auto') render(); } });
       c1.appendChild(row('Idea', el('div', { class: 'sg-inline', 'data-help': 'Every new song is a new idea. The idea number is saved in the song: the same options with the same idea rebuild the same song.' }, [seedIn,
-        el('button', { class: 'btn small', 'data-help': 'A new composition with the same options', onclick: () => { o.seed = SG.newSeed(); seedIn.value = o.seed; if (SG.chamberEngine(st)) { SG.chamberEngine(st).varyDefaults?.(o, st); render(); return; } if (base.types && !(o.songType && base.types[o.songType])) { o = SG.startDefaults(Object.assign(SG.variedDefaults(o.genre, o.seed), { songType: 'auto', complexity: o.complexity, density: o.density, structure: o.structure, extras: o.extras, ending: o.ending })); render(); } } }, '🎲 New idea'),
-        SG.last && SG.last.seed ? el('button', { class: 'btn small', 'data-help': 'Use again the idea (seed) of the last generated song: same options + same idea = the same song', onclick: () => { o.seed = SG.last.seed; seedIn.value = o.seed; if (SG.chamberEngine(st)) render(); } }, '↺ Last #' + SG.last.seed) : null,
-        songGen ? el('button', { class: 'btn small', 'data-help': 'Load every option and the idea saved in the current song (to rebuild it or make a variation)', onclick: () => { o = Object.assign(SG.defaults(songGen.opts.genre, songGen.seed), SDAW.deepCopy(songGen.opts)); render(); } }, '📄 This song #' + songGen.seed) : null])));
+        el('button', { class: 'btn small', 'data-help': 'A new composition with the same options', onclick: () => { o.seed = SG.newSeed(); seedIn.value = o.seed; if (SG.chamberEngine(st)) { SG.chamberEngine(st).varyDefaults?.(o, st); render(); return; } if (base.types && !(o.songType && base.types[o.songType])) { o = SG.startDefaults(Object.assign(SG.variedDefaults(o.genre, o.seed), { songType: 'auto', complexity: o.complexity, density: o.density, structure: o.structure, extras: o.extras, ending: o.ending, vocals:o.vocals, voice:o.voice, choir:o.choir, realisticSinger: o.realisticSinger, lyricsId: o.lyricsId, vocalArc: o.vocalArc })); render(); } else if(o.realisticSinger==='auto') render(); } }, '🎲 New idea'),
+        SG.last && SG.last.seed ? el('button', { class: 'btn small', 'data-help': 'Use again the idea (seed) of the last generated song: same options + same idea = the same song', onclick: () => { o.seed = SG.last.seed; seedIn.value = o.seed; if (SG.chamberEngine(st) || o.realisticSinger==='auto') render(); } }, '↺ Last #' + SG.last.seed) : null,
+        songGen ? el('button', { class: 'btn small', 'data-help': 'Load every option and the idea saved in the current song (to rebuild it or make a variation)', onclick: () => { o = Object.assign(SG.defaults(songGen.opts.genre, songGen.seed), SDAW.deepCopy(songGen.opts)); pickKind=SG.groupOfStyle(o.genre); render(); } }, '📄 This song #' + songGen.seed) : null])));
 
       /* ---- column 2: progressions ---- */
       const c2 = el('div', { class: 'sg-col' });

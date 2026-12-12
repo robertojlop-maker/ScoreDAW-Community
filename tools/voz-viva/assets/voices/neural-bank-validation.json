@@ -1,0 +1,74 @@
+[
+  {
+    "voice": "f08",
+    "fallbackWords": []
+  },
+  {
+    "voice": "f01",
+    "fallbackWords": [
+      "lit"
+    ]
+  },
+  {
+    "voice": "f02",
+    "fallbackWords": []
+  },
+  {
+    "voice": "f05",
+    "fallbackWords": [
+      "hearts",
+      "pace",
+      "packed",
+      "page",
+      "part",
+      "pass",
+      "past",
+      "joys",
+      "rough",
+      "chafed",
+      "clapped",
+      "coat",
+      "coats",
+      "curse",
+      "keep",
+      "safe",
+      "ship",
+      "shout",
+      "split",
+      "square",
+      "did",
+      "less",
+      "lights",
+      "like",
+      "lit",
+      "loud",
+      "that",
+      "took",
+      "match",
+      "more",
+      "not",
+      "gap",
+      "gate",
+      "gates",
+      "get",
+      "white",
+      "wide"
+    ]
+  },
+  {
+    "voice": "m02",
+    "fallbackWords": []
+  },
+  {
+    "voice": "m08",
+    "fallbackWords": []
+  },
+  {
+    "voice": "m01",
+    "fallbackWords": []
+  },
+  {
+    "voice": "m11",
+    "fallbackWords": []
+  }
+]

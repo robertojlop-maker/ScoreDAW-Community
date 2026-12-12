@@ -130,6 +130,7 @@
   }
 
   ins.render = function () {
+    if (SDAW.cancelRender) SDAW.cancelRender('inspector');   // drawn now: no second redraw on the next frame
     const body = $('#inspBody');
     const keepScroll = body.scrollTop;
     body.innerHTML = '';
@@ -370,8 +371,9 @@
       const box = document.getElementById('inspRigStatus'), t = SDAW.store.selTrack();
       if (box && t && SDAW.guitarRig.isRigTrack(t)) { box.innerHTML = ''; rigStatusText(t).forEach(n => box.appendChild(n)); }
     });
-    SDAW.bus.on('change', ins.render);
-    SDAW.bus.on('selection', e => { if (!e || e.type !== 'cursor') ins.render(); });
+    // redraw once per screen frame, however many events one gesture sends (renderSoon, util.js)
+    SDAW.bus.on('change', () => SDAW.renderSoon('inspector', ins.render));
+    SDAW.bus.on('selection', e => { if (!e || e.type !== 'cursor') SDAW.renderSoon('inspector', ins.render); });
   };
 
 })(window.SDAW);

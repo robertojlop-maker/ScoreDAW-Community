@@ -87,6 +87,7 @@
       const lane = 'staff' + group.staff;
       group.notes.forEach(note => {
         const tech = note.tech || {};
+        if (L.showLyrics && note.lyric) { const half = String(note.lyric).length * 3.8 + 5; reserve(group.start, 'lyrics', half, half); }
         if (L.showScore) {
           const left = Math.max(SDAW.isBlack(note.pitch) ? 22 : tech.ghost ? 16 : 8, flagged && !group.stemUp ? 17 : 0);
           const right = Math.max(symbol.dot || tech.ghost ? 16 : 8, flagged && group.stemUp ? 17 : 0);
@@ -286,6 +287,12 @@
     const written = (p) => isGuitar ? p + 12 : p;
     const staves = [{ offset: L.staffOff, bass: bassClef }];
     if (L.grandStaff) staves.push({ offset: L.lowerStaffOff, bass: true });
+    L.showLyrics = !!(t.lyrics && t.lyrics.show !== false && vnotes.some(n => n.lyric || n.lyricExtend));
+    if (L.showLyrics) {
+      const lowest = Math.max(L.scoreBottomOff, ...vnotes.map(n => L.scoreBottomOff - (stepOf(written(n.pitch)) - (bassClef ? stepOf(43) : stepOf(64))) * STEP));
+      L.lyricOffset = Math.max(L.showTab ? L.tabOff + (L.nStr - 1) * TAB_SP + 36 : L.scoreBottomOff + 64, lowest + 26);
+      L.sysH = Math.max(L.sysH, L.lyricOffset + 36);
+    }
     const marks = song.barMarks || {};
     const multiVoiceTrack = vnotes.some(n => n.voice);
 
@@ -593,6 +600,17 @@
         if (n0.tup) (tupletRuns[vk] = tupletRuns[vk] || []).push({ g, x, up, yEnd, ln });
       }
 
+      if (L.showLyrics) {
+        g.notes.forEach(note => {
+          const y = y0 + L.lyricOffset;
+          if (note.lyric) {
+            const label = T(x, y, note.lyric, { class: 'lyric-syllable', 'text-anchor': 'middle', 'font-size': 12, 'data-lyric-note': note.id });
+            // svg helper returns the node through add(); keep editing separate from note entry.
+            const node = root.lastChild;
+            if (node && !nt.printTarget) { node.addEventListener('mousedown', e => e.stopPropagation()); node.addEventListener('dblclick', e => { e.stopPropagation(); SDAW.lyrics.editNote(t, note); }); }
+          } else if (note.lyricExtend) add(svg('line', { x1: x - 4, x2: x + 11, y1: y + 3, y2: y + 3, class: 'lyric-extender' }));
+        });
+      }
       if (L.showTab) {
         const tabBot = tabTop + (L.nStr - 1) * TAB_SP;
         const above = tabTop - 16;
@@ -702,19 +720,49 @@
     const cTop = cy0 + (L.showScore ? L.staffOff - 14 : L.tabOff - 14);
     const cBot = cy0 + (L.showTab ? L.tabOff + (L.nStr - 1) * TAB_SP + 12 : L.scoreBottomOff + 14);
     const vc = VOICE_COLORS[s.sel.voice];
-    add(svg('rect', { x: cx - 9, y: cTop, width: 18, height: cBot - cTop, rx: 4, fill: s.sel.voice ? vc + '22' : 'rgba(255,190,40,.18)', stroke: s.sel.voice ? vc : 'rgba(230,160,0,.8)', 'stroke-width': 1 }));
+    nt.cursorEl = svg('rect', { x: cx - 9, y: cTop, width: 18, height: cBot - cTop, rx: 4, fill: s.sel.voice ? vc + '22' : 'rgba(255,190,40,.18)', stroke: s.sel.voice ? vc : 'rgba(230,160,0,.8)', 'stroke-width': 1 });
+    add(nt.cursorEl);
+    nt.cursorStrEl = null; nt.cursorTrackId = t.id;
     if (L.showTab) {
       const cs = SDAW.clamp(s.sel.cursorString, 0, L.nStr - 1);
-      add(svg('rect', { x: cx - 9, y: cy0 + L.tabOff + (L.nStr - 1 - cs) * TAB_SP - 7, width: 18, height: 14, rx: 3, fill: 'none', stroke: '#e0a000', 'stroke-width': 2 }));
+      nt.cursorStrEl = svg('rect', { x: cx - 9, y: cy0 + L.tabOff + (L.nStr - 1 - cs) * TAB_SP - 7, width: 18, height: 14, rx: 3, fill: 'none', stroke: '#e0a000', 'stroke-width': 2 });
+      add(nt.cursorStrEl);
     }
     nt.playheadEl = svg('line', { x1: 0, y1: 0, x2: 0, y2: 0, stroke: '#e00098', 'stroke-width': 3, opacity: 0, 'pointer-events': 'none', class: 'score-playhead' });
     add(nt.playheadEl);
+    /* the playhead that moves is an HTML bar on its own layer ABOVE the score: moving a line inside the
+     * big score SVG made the browser repaint and re-send the whole score every frame of playback */
+    paper.style.position = 'relative';
+    nt.playheadBar = el('div', { class: 'score-playhead-bar', style: { position: 'absolute', left: '0px', top: '0px', width: '3px', height: '0px',
+      background: '#e00098', borderRadius: '1.5px', pointerEvents: 'none', willChange: 'transform', opacity: '0' } });
+    nt.phOff = null;
     nt.selRect = svg('rect', { x: 0, y: 0, width: 0, height: 0, fill: 'rgba(155,92,255,.12)', stroke: ACCENT, 'stroke-dasharray': '4 3', opacity: 0 });
     add(nt.selRect);
     nt.L = L;
     paper.appendChild(root);
+    paper.appendChild(nt.playheadBar);
     nt.svgEl = root;
+    nt.phLast = {};
     nt.updatePlayhead(SDAW.audio.getTick());
+  };
+
+  /**
+   * Only the cursor moved (click, arrows, a new note): move the cursor boxes of the score / tab
+   * instead of drawing the whole score again. false = a full redraw is needed (other track, other view…).
+   */
+  nt.moveCursor = function () {
+    if (!['score', 'tab', 'scoretab'].includes(SDAW.app.view) || nt.printTarget) return false;
+    const s = SDAW.store, t = s.selTrack(), L = nt.L;
+    if (!t || !L || !nt.cursorEl || !nt.cursorEl.isConnected || nt.cursorTrackId !== t.id) return false;
+    const cl = lineOf(L, s.sel.cursor), cy0 = L.systemTop + cl * L.sysH, cx = tickX(L, s.sel.cursor);
+    const cTop = cy0 + (L.showScore ? L.staffOff - 14 : L.tabOff - 14);
+    const cBot = cy0 + (L.showTab ? L.tabOff + (L.nStr - 1) * TAB_SP + 12 : L.scoreBottomOff + 14);
+    nt.cursorEl.setAttribute('x', cx - 9); nt.cursorEl.setAttribute('y', cTop); nt.cursorEl.setAttribute('height', cBot - cTop);
+    if (nt.cursorStrEl && L.showTab) {
+      const cs = SDAW.clamp(s.sel.cursorString, 0, L.nStr - 1);
+      nt.cursorStrEl.setAttribute('x', cx - 9); nt.cursorStrEl.setAttribute('y', cy0 + L.tabOff + (L.nStr - 1 - cs) * TAB_SP - 7);
+    }
+    return true;
   };
 
   /**
@@ -739,19 +787,41 @@
 
   nt.updatePlayhead = function (tick) {
     if (!nt.playheadEl || !nt.L) return;
-    const L = nt.L;
-    if (!SDAW.audio.playing && tick === 0) { nt.playheadEl.setAttribute('opacity', 0); return; }
+    const L = nt.L, last = nt.phLast || (nt.phLast = {});
+    // the bar (HTML, own layer) moves with a transform: no repaint of the score. Only changes are written.
+    const bar = nt.playheadBar && nt.playheadBar.isConnected ? nt.playheadBar : null;
+    const ph = nt.playheadEl;
+    const setOp = v => { if (last.op === v) return; last.op = v; if (bar) bar.style.opacity = String(v); else ph.setAttribute('opacity', v); };
+    if (!SDAW.audio.playing && tick === 0) { setOp(0); return; }
     if (SDAW.audio.patternMode) tick += (SDAW.app.patPreview ? SDAW.app.previewOffset : 0);
     const ln = lineOf(L, tick), y0 = L.systemTop + ln * L.sysH;
     const x = tickX(L, Math.min(tick, SDAW.store.songTicks() - 0.01));
-    nt.playheadEl.setAttribute('x1', x); nt.playheadEl.setAttribute('x2', x);
-    nt.playheadEl.setAttribute('y1', y0 + (L.showScore ? L.staffOff - 16 : L.tabOff - 16));
-    nt.playheadEl.setAttribute('y2', y0 + (L.showTab ? L.tabOff + (L.nStr - 1) * TAB_SP + 14 : L.scoreBottomOff + 16));
-    nt.playheadEl.setAttribute('opacity', 1);
+    const xr = Math.round(x * 10) / 10;
+    const y1 = y0 + (L.showScore ? L.staffOff - 16 : L.tabOff - 16);
+    const y2 = y0 + (L.showTab ? L.tabOff + (L.nStr - 1) * TAB_SP + 14 : L.scoreBottomOff + 16);
+    if (bar) {
+      // where the score SVG starts inside the paper = the paper's padding (read once per render)
+      if (!nt.phOff) { const cs = getComputedStyle(bar.parentElement); nt.phOff = { x: parseFloat(cs.paddingLeft) || 0, y: parseFloat(cs.paddingTop) || 0 }; }
+      if (xr !== last.x || y0 !== last.y0) {
+        bar.style.transform = 'translate(' + (nt.phOff.x + xr - 1.5) + 'px,' + (nt.phOff.y + y1) + 'px)';
+        if (y0 !== last.y0) bar.style.height = (y2 - y1) + 'px';
+        last.x = xr; last.y0 = y0;
+      }
+    } else {
+      if (xr !== last.x) { ph.setAttribute('x1', xr); ph.setAttribute('x2', xr); last.x = xr; }
+      if (y0 !== last.y0) { ph.setAttribute('y1', y1); ph.setAttribute('y2', y2); last.y0 = y0; }
+    }
+    setOp(1);
     if (SDAW.audio.playing) keepPlayheadVisible(x, y0, L);
   };
 
+  /* reading positions forces a layout of the whole page: follow the playhead ~8 times a second
+   * (at once when it moves to another line of music) instead of every frame */
+  let keepAt = 0, keepLine = null;
   function keepPlayheadVisible(x, systemTop, L) {
+    const now = performance.now();
+    if (now - keepAt < 120 && systemTop === keepLine) return;
+    keepAt = now; keepLine = systemTop;
     const view = $('#view-notation');
     const bounds = view.getBoundingClientRect(), paper = nt.svgEl.getBoundingClientRect();
     if (!paper.width || !view.clientHeight) return;
@@ -1016,6 +1086,7 @@
    * Active state reflects the selected notes (or the next note settings).
    */
   function renderPalette() {
+    if (SDAW.cancelRender) SDAW.cancelRender('npal');
     const box = $('#npal'); if (!box) return;
     box.classList.toggle('hidden', !nt.paletteOpen);
     if (!nt.paletteOpen) return;
@@ -1136,7 +1207,7 @@
     $('#paper').addEventListener('mousedown', onDown);
     $('#paper').setAttribute('data-help', 'Click = cursor / select a note · drag a box = select several notes · in the tab type fret numbers (0-9) · ←/→ move · palette on the left for durations, techniques and bars.');
     SDAW.makeDropTarget(view, 'progression rhythm finst instrument sample', p => dropOnEditor(p));
-    SDAW.bus.on('selection', () => { if (['score', 'tab', 'scoretab'].includes(SDAW.app.view)) renderPalette(); });
+    SDAW.bus.on('selection', () => { if (['score', 'tab', 'scoretab'].includes(SDAW.app.view)) SDAW.renderSoon('npal', renderPalette); });
   };
 
 })(window.SDAW);

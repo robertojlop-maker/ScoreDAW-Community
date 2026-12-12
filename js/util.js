@@ -118,6 +118,31 @@ window.LSS = window.SDAW;
     emit(evt, data) { (this._h[evt] || []).forEach(fn => { try { fn(data); } catch (e) { console.error(evt, e); } }); }
   };
 
+  /* ------------------------------------------------ RENDER SCHEDULER ---- */
+  /**
+   * Frame-coalesced redraws (performance). One gesture fires several events: clicking a block
+   * sends 2–3 'selection' events, a drag dozens of 'change' events — and every view used to
+   * rebuild itself for EACH of them (the score / tab three times per click). Views now ask:
+   *     SDAW.renderSoon('arrange', arr.render)
+   * and each key is drawn ONCE, just before the next screen frame, with the latest state.
+   *   SDAW.cancelRender(key)  a view that has just drawn itself directly drops its pending redraw
+   *   SDAW.renderNow()        draw everything pending immediately (tests, exports)
+   */
+  const renderJobs = new Map();
+  let renderFrame = 0;
+  function flushRenders() {
+    renderFrame = 0;
+    const jobs = Array.from(renderJobs.values());
+    renderJobs.clear();
+    jobs.forEach(fn => { try { fn(); } catch (e) { console.error('render', e); } });
+  }
+  SDAW.renderSoon = function (key, fn) {
+    renderJobs.set(key, fn);
+    if (!renderFrame) renderFrame = requestAnimationFrame(flushRenders);
+  };
+  SDAW.cancelRender = function (key) { renderJobs.delete(key); };
+  SDAW.renderNow = function () { if (renderFrame) cancelAnimationFrame(renderFrame); flushRenders(); };
+
   /* -------------------------------------------------- MUSIC THEORY ---- */
   const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];

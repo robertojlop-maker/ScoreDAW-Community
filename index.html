@@ -21,7 +21,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ScoreDAW</title>
   <link rel="icon" type="image/svg+xml" href="assets/scoredaw-icon.svg">
-  <link rel="stylesheet" href="css/styles.css?v=f79041abbd98">
+  <link rel="stylesheet" href="css/styles.css?v=d7870b0460bf">
   <link rel="stylesheet" href="css/live-recording.css?v=3aff32ca9630">
   <link rel="stylesheet" href="css/guitarrig.css?v=9d8a6ec8e95a">
   <link rel="stylesheet" href="css/pianorig.css?v=86ee683fad62">
@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="css/partdirector.css?v=b353ede5294b">
   <!-- Clean UI: simpler, calmer layout (visual only; remove this line and js/clean-ui.js to go back) -->
   <link rel="stylesheet" href="css/clean-ui.css?v=ui2">
+<link rel="stylesheet" href="css/lyrics.css?v=20261211-lyrics1">
 </head>
 <body class="mode-pro">
 
@@ -244,65 +245,77 @@
 </div>
 
 <!-- Scripts (plain scripts, no build step needed) -->
-<script src="js/config.js?v=9262739e36b7"></script>
-<script src="js/util.js?v=6f580cda71f9"></script>
+<script src="js/config.js?v=bb1072701d19"></script>
+<script src="js/util.js?v=ad99ab3703e4"></script>
 <script src="js/pedals.js?v=ed1c9d15ed92"></script>
-<script src="js/model.js?v=a9d5a816de66"></script>
-<script src="js/bowed.js?v=14a74c048d06"></script>
-<script src="js/harp.js?v=4cc5ca24bc06"></script>
-<script src="js/audio.js?v=aa29f40cb5cc"></script>
+<script src="js/model.js?v=20261211-lyrics1"></script>
+<script src="js/bowed.js?v=20261211-performance1"></script>
+<script src="js/harp.js?v=20261211-performance1"></script>
+<script src="js/audio.js?v=6468a6d7500c"></script>
 <!-- Guitar Rig: the Guitar Lab engine (tools/guitar-lab) — gl-base.js tells it where its files are -->
 <script src="js/gl-base.js?v=610fdec45b89"></script>
 <script src="tools/guitar-lab/presets.js?v=1c3f1c5d45c9"></script>
 <script src="tools/guitar-lab/airwindows.js?v=95f81ac1b411"></script>
 <script src="tools/guitar-lab/sampler.js?v=eab5ac4f66f3"></script>
 <script src="tools/guitar-lab/engine.js?v=29dbaab46376"></script>
-<script src="js/guitarrig.js?v=9a94d7aea063"></script>
+<script src="js/guitarrig.js?v=20261211-performance1"></script>
 <!-- Piano Rig: the Piano Lab engine (tools/piano-lab) — pl-base.js tells it where its files are -->
 <script src="js/pl-base.js?v=b9e08905d9b9"></script>
 <script src="tools/piano-lab/presets.js?v=65987691ed65"></script>
 <script src="tools/piano-lab/sampler.js?v=fdfa44e7388d"></script>
 <script src="tools/piano-lab/engine.js?v=53be308d942a"></script>
-<script src="js/pianorig.js?v=4349fcd5af3a"></script>
+<script src="js/pianorig.js?v=20261211-performance1"></script>
 <!-- Wind Rig: the Wind Lab engine (tools/wind-lab) — wl-base.js tells it where its files are -->
 <script src="js/wl-base.js?v=a695a149f238"></script>
 <script src="tools/wind-lab/presets.js?v=d53670a4b4c3"></script>
 <script src="tools/wind-lab/engine.js?v=dcd09c524c74"></script>
-<script src="js/windrig.js?v=07a533173b82"></script>
+<script src="js/windrig.js?v=20261211-performance1"></script>
 <script src="js/samples.js?v=c6e40732e44f"></script>
 <script src="js/factory.js?v=37765f2a77ee"></script>
 <script src="js/views/library.js?v=48e5d7f6b382"></script>
-<script src="js/views/arrange.js?v=782fcab4aa51"></script>
-<script src="js/views/input.js?v=e6ea4f72fdb1"></script>
+<script src="js/views/arrange.js?v=f44777d7dd91"></script>
+<script src="js/views/input.js?v=c68e538239b3"></script>
 <script src="js/views/pattern.js?v=db19092a55c3"></script>
 <script src="js/views/pianoroll.js?v=5f12a1037eac"></script>
-<script src="js/views/notation.js?v=6f5723211de7"></script>
-<script src="js/views/mixer.js?v=39ba4aeb1413"></script>
-<script src="js/views/inspector.js?v=fx-audit1"></script>
-<!-- Voz Viva: OPTIONAL real singers (Library → Synths). Engine + voice bank: tools/voz-viva (unchanged copy) -->
-<script src="js/vozviva.js?v=c3cb57838f5f"></script>
+<script src="js/views/notation.js?v=61b47e7ed2d7"></script>
+<script src="js/views/mixer.js?v=3f510a12fc32"></script>
+<script src="js/views/inspector.js?v=e3fbc62e2194"></script>
+<!-- Voz Viva real singers, English diction and editable lyric underlay. -->
+<script src="js/vozviva.js?v=3acd18d497ea"></script>
+<script src="js/english-words.js?v=20261211-lyrics1"></script>
+<script src="js/lyric-library.js?v=d8a99dd3cb92"></script>
+<script src="js/lyrics.js?v=6f1f7b351f0c"></script>
 <script src="js/settings.js?v=8f1330eae7ca"></script>
 <script src="js/generators.js?v=bba59da0f221"></script>
-<script src="js/autogen.js?v=9d1c2442adca"></script>
+<script src="js/autogen.js?v=20261211-rock012"></script>
 <script src="js/styles.js?v=19107a860e2a"></script>
-<script src="js/bands.js?v=f5d19ef085bd"></script>
+<script src="js/bands.js?v=13d0f139e87a"></script>
 <script src="js/styledata.js?v=30496b68a63e"></script>
 <script src="js/legends.js?v=0b924186d187"></script>
 <script src="js/artist-profile-data.js?v=697f6e2f7d17"></script>
+<script src="js/artist-profile-data-2.js?v=37a1c8f70555"></script>
+<script src="js/artist-profile-data-3.js?v=0e97d3707be0"></script>
 <script src="js/artist-profiles.js?v=7be63b096aa8"></script>
+<script src="js/bands-classic.js?v=605828f88172"></script>
+<script src="js/bands-groove.js?v=aefbef4efea8"></script>
+<script src="js/rock-arc.js?v=6f0b1c5d5360"></script>
 <script src="js/romantic.js?v=19e62a3cb134"></script>
-<script src="js/classical.js?v=09af33c668f6"></script>
-<script src="js/symphonic.js?v=ebe42a9907d4"></script>
+<script src="js/classical.js?v=1fdcd468c29b"></script>
+<script src="js/symphonic.js?v=06471871f010"></script>
 <script src="js/christmas.js?v=456ff88434e1"></script>
-<script src="js/songgen.js?v=68d093093be6"></script>
+<script src="js/vocal-arc.js?v=20261211-rock012"></script>
+<script src="js/songgen.js?v=51f5b28ae9e0"></script>
 <script src="js/hendrix.js?v=1accdc554cec"></script>
+<script src="js/guitarists.js?v=7b63722ba57a"></script>
+<script src="js/flamenco.js?v=c86270b331c0"></script>
 <script src="js/vocals.js?v=5cf280bb53dc"></script>
+<script src="js/rock-voices.js?v=df21ae6c2f55"></script>
 <!-- Maestro engine: composition core, Part Director roles and hooks, Part Director panel -->
 <script src="js/maestro.js?v=314aaa70e22e"></script>
 <script src="js/maestro-roles.js?v=2a084bf290d3"></script>
-<script src="js/maestro-hooks.js?v=52dc2d022479"></script>
-<script src="js/partdirector.js?v=cd6e6dd26ce4"></script>
-<script src="js/export.js?v=11708a954b62"></script>
+<script src="js/maestro-hooks.js?v=20261211-rock012"></script>
+<script src="js/partdirector.js?v=20261211-rock012"></script>
+<script src="js/export.js?v=20261211-lyrics1"></script>
 <script src="js/midiout.js?v=87e3d1b7d70c"></script>
 <script src="js/recorder.js?v=3e0477f8ba79"></script>
 <script src="js/recstudio.js?v=71046c25c920"></script>
@@ -323,7 +336,9 @@
 <script src="js/layout.js?v=bbf47c9cfb94"></script>
 <script src="js/recovery-points.js?v=0734140e8b30"></script>
 <script src="js/workflow.js?v=7d0c60117f88"></script>
-<script src="js/app.js?v=b9b9abdcbb81"></script>
+<script src="js/instrument-preparation.js?v=20261211-web011"></script>
+<script src="js/app.js?v=f16a268d6b57"></script>
+<script src="js/auto-rewind.js?v=55b36bf121d4"></script>
 <!-- Clean UI: regroups the toolbars (one-row Song toolbar, More menu, foldable palette) -->
 <script src="js/clean-ui.js?v=ui2"></script>
 </body>

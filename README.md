@@ -37,6 +37,12 @@ For the optional Windows edition, see [desktop/README.md](desktop/README.md). Bu
 
 Browser storage and local recovery points are not a replacement for saving a portable project file. External sample folders and optional sound packs may need to be reconnected on another computer. Imported audio is not automatically time-stretched when the project tempo changes.
 
+## New in the December 12 web update
+
+Use **Auto Generate Full Song** to explore the expanded Band, Guitarist, Classical and Symphonic menus. Try the acoustic-to-electric rock arrangements, new bass figures, Paco de Lucía flamenco forms and Joe Pass jazz guitar. The artist presets guide composition and instrumentation. Singing uses the built-in Voz Viva voices and original lyrics.
+
+Generate a song or track to return to the start. When Play shows an hourglass, the instruments are loading. Stop cancels preparation. The [vocal guide](docs/Vocal-Lyrics.html) covers score lyrics. For local hosting serve the entire folder, including the neural voice model and its notices.
+
 ## Contributing
 
 Issues and pull requests are welcome. Please describe the problem, steps to reproduce, browser/OS, and the expected result. For audio/MIDI issues, include the instrument, input/output setup and whether the problem happens during playback, recording or export.

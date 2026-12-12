@@ -211,7 +211,7 @@
         // Limit simultaneous decodes to keep memory bounded.
         for (let i = 0; i < rows.length; i += 8) {
           const group = await Promise.all(rows.slice(i, i + 8).map(async ([art, root, layer, rr, data]) => {
-            const buffer = await context.decodeAudioData(Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer);
+            const buffer = await context.decodeAudioData((Uint8Array.fromBase64 ? Uint8Array.fromBase64(data) : Uint8Array.from(atob(data), c => c.charCodeAt(0))).buffer);
             const offset = attackOffset(buffer);
             return { art, root, layer, rr, buffer, offset, loop: art === 'arco' ? sustainLoop(buffer, root, offset) : null };
           }));

@@ -21,7 +21,7 @@
     view.innerHTML = '';
     const s = SDAW.store;
     const wrap = el('div', { class: 'mixer' });
-    mx.meters = {};
+    mx.meters = {}; mx.lastLevels = {};          // new meter elements: write every value once
     s.song.tracks.forEach(t => {
       const strip = el('div', { class: 'strip' + (s.sel.trackId === t.id ? ' sel' : ''), onmousedown: () => s.selectTrack(t.id) });
       strip.appendChild(el('div', { class: 'strip-head', style: { background: t.color, boxShadow: '0 0 12px ' + t.color + '66' } }, (SDAW.TRACK_ICONS[t.type] || '') + ' ' + t.name));
@@ -73,14 +73,18 @@
     view.appendChild(wrap);
   };
 
-  /** Animate meters (called every frame while the mixer is visible) */
+  /** Animate meters (called every frame while the mixer is visible).
+   *  Only values that changed are written: rewriting the same text 60+ times a second replaced the
+   *  text node every frame, so the browser laid out and repainted the mixer even in silence. */
   mx.updateMeters = function () {
+    const last = mx.lastLevels || (mx.lastLevels = {});
     Object.keys(mx.meters).forEach(id => {
       const lv = SDAW.audio.getLevel(id);
-      mx.meters[id].style.height = Math.round(lv * 100) + '%';
+      const h = Math.round(lv * 100) + '%';
+      if (last[id] !== h) { last[id] = h; mx.meters[id].style.height = h; }
       if (id === 'master' && mx.loud) {
-        const db = lv > 0.001 ? (20 * Math.log10(lv / 3)).toFixed(1) : '-∞';
-        mx.loud.textContent = db + ' dB';
+        const db = (lv > 0.001 ? (20 * Math.log10(lv / 3)).toFixed(1) : '-∞') + ' dB';
+        if (mx.loud.textContent !== db) mx.loud.textContent = db;
       }
     });
   };

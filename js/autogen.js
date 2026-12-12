@@ -1556,11 +1556,24 @@
     if (track.type === 'drums') role = 'drums';
     else if (role === 'drums') return SDAW.toast('Drums can only be generated on a drum track');
     const before = song.bars;
+    const lyricBefore = SDAW.lyrics?.capture(track);
     s.mutate('Auto Generate (' + role + ')', () => {
+      if (track.engine==='vozviva' && meter.B===BAR && (!opts.mode || opts.mode==='replace')) {
+        const parts=AG.analyze(song,track.id).sections.list.filter(sec=>!opts.sections||opts.sections.includes(sec.key));
+        const cast=SDAW.rockVoices?.prepareTrack(song,track,opts,parts);
+        if(cast) {
+          if(opts.role==='auto') role='vocal';
+          opts={...opts,role,genre:typeof opts.style==='string'?opts.style:song.style,range:cast.range};
+        }
+      }
       if (meter.B === BAR) AG.generateRaw(opts);
       else AG.generateInMeter(opts, meter.B);
       // the recipe of this part (seed + options), shown in the dialog to reuse the idea
       const t = s.track(opts.trackId);
+      if (t && SDAW.lyrics && t.engine === 'vozviva') {
+        const sections = AG.analyze(song, t.id).sections.list.filter(sec => !opts.sections || opts.sections.includes(sec.key));
+        if (sections.length) SDAW.lyrics.regenerated(t, Object.assign({},opts,{lyricBefore}), sections);
+      }
       if (t) t.gen = { by: 'autogen', seed: opts.seed || 1, role, style: typeof opts.style === 'string' ? opts.style : (opts.style && opts.style.name) || null };
     });
     const n = AG.lastCount || { bars: 0, patterns: 0 };
@@ -1920,6 +1933,8 @@
     if (!meter.ok) return SDAW.toast(meter.text);
     // the last options, but a NEW idea every time the dialog opens (↺ brings the last one back)
     const o = Object.assign({}, AG.last, { complexity: 1, density: 1, trackId: s.sel.trackId || s.song.tracks[0].id, seed: SDAW.songgen ? SDAW.songgen.newSeed() : 1 + Math.floor(Math.random() * 999999) });
+    delete o.singerPolicy;
+    if (s.track(o.trackId)?.engine==='vozviva' && SDAW.rockVoices?.supports({genre:s.song.style})) o.style=s.song.style;
     if (!o.style) o.style = s.song.style && SDAW.STYLES && SDAW.STYLES[s.song.style] ? s.song.style : 'Generic';
     o.melody = Object.assign({}, !AG.last.style && o.style === 'Jazz' ? SDAW.songgen.defaults('Jazz', o.seed).melody : o.melody);
     let an = null, chosen = null;
@@ -1977,11 +1992,18 @@
       };
       const check = (key, label, help) => el('label', { class: 'ag-check-opt', 'data-help': help }, [el('input', { type: 'checkbox', checked: o[key] ? true : null, onchange: e => { o[key] = e.target.checked; } }), label]);
       right.appendChild(el('div', { class: 'ag-sub' }, 'What to generate'));
-      right.appendChild(row('Track', el('select', { onchange: e => { o.trackId = e.target.value; analyzeNow(); } },
+      right.appendChild(row('Track', el('select', { onchange: e => { o.trackId = e.target.value; delete o.singerPolicy; analyzeNow(); } },
         s.song.tracks.map(tr => el('option', { value: tr.id, selected: tr.id === o.trackId ? true : null }, (SDAW.TRACK_ICONS[tr.type] || '') + ' ' + tr.name))), 'The track that receives the new part (its current blocks in the chosen sections are replaced)'));
       right.appendChild(row('Part', el('select', { disabled: t.type === 'drums' ? true : null, onchange: e => { o.role = e.target.value; o.play = ''; renderRight(); } },
         C.roles.filter(([v]) => t.type === 'drums' ? v === 'drums' || v === 'auto' : v !== 'drums' && (v !== 'strum' || t.type === 'guitar'))
           .map(([v, l]) => el('option', { value: v, selected: o.role === v ? true : null }, v === 'auto' ? 'Auto → ' + (C.roles.find(r => r[0] === autoR) || ['', autoR])[1] : l))), 'Melody, counter-melody, harmony, strumming, arpeggio, bass or drums'));
+      if (t.engine === 'vozviva' && SDAW.lyrics) {
+        const singer=SDAW.rockVoices?.trackPicker(t,o.style,o.singerPolicy,value=>{o.singerPolicy=value;});
+        if (singer) right.appendChild(row('Singer',singer,'Auto chooses a singer when replacing the whole track. Selected sections keep the current singer.'));
+        const choices = SDAW.LYRIC_LIBRARY.slice().sort((a,b) => a.title.localeCompare(b.title,'en'));
+        right.appendChild(row('English lyrics', el('select', { 'aria-label': 'Track generation lyrics', 'data-order': 'keep', onchange: e => { o.lyricsId = e.target.value; } },
+          [el('option', {value:'auto',selected:!o.lyricsId||o.lyricsId==='auto'?true:null},t.lyrics?'Keep current lyrics':'Auto — choose an original lyric'),el('option',{value:'off',selected:o.lyricsId==='off'?true:null},'Notes only — no lyric fitting')].concat(choices.map(e=>el('option',{value:e.id,selected:o.lyricsId===e.id?true:null},e.title+' · '+e.theme)))),'The vocal rhythm in the chosen sections is fitted to these words. Other tracks stay as they are.'));
+      }
       // genre: the accompaniment uses the real patterns of the genre, the melody its scales
       const styles = ['Generic'].concat(SDAW.STYLES ? Object.keys(SDAW.STYLES) : []);
       right.appendChild(row('Genre', el('select', { onchange: e => {

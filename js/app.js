@@ -62,6 +62,7 @@
   /* ======================================================== VIEWS ===== */
   app.showView = function (v) {
     app.view = v;
+    if (app.wakeFrame) app.wakeFrame();
     $$('#editorTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.view === v));
     $$('#editorBody .view').forEach(n => n.classList.remove('active'));
     const id = (v === 'score' || v === 'tab' || v === 'scoretab') ? 'view-notation' : 'view-' + v;
@@ -136,6 +137,7 @@
   }
 
   app.renderEditor = function () {
+    if (SDAW.cancelRender) SDAW.cancelRender('editor');   // drawn now: a redraw already waiting for the next frame is not needed
     const v = app.view;
     const tools = $('#editorTools');
     tools.innerHTML = '';
@@ -176,7 +178,11 @@
   app.togglePlay = function () {
     if (SDAW.trackFreeze?.busy || SDAW.guidedExport?.busy) return SDAW.toast('Wait for rendering or export to finish.');
     if (app.patPreview) app.stopViewPattern();
-    if (SDAW.audio.playing || SDAW.audio.preparing) app.pause();
+    // ▶ pressed again while the real instruments / Voz Viva phrases are still loading: keep waiting
+    // (Roberto, 2026-12-12: a second press used to cancel the wait, so Play needed three presses).
+    // ❚❚ Pause and ■ Stop still cancel the wait.
+    if (SDAW.audio.preparing) return SDAW.toast('⏳ Getting the instruments ready… the song starts by itself in a moment (■ Stop cancels).');
+    if (SDAW.audio.playing) app.pause();
     else SDAW.audio.play(Math.floor(SDAW.audio.stopTick || 0));
   };
   app.pause = function () {
@@ -217,8 +223,12 @@
     SDAW.arrange.render();
   };
   app.syncTransport = function () {
+    // ⏳ while ▶ waits for the real instruments / Voz Viva (the song starts by itself when they are ready)
+    const prep = !SDAW.audio.playing && !!SDAW.audio.preparing;
     $('#btnPlay').classList.toggle('playing', SDAW.audio.playing);
-    $('#btnPlay').textContent = SDAW.audio.playing ? '❚❚' : '▶';
+    $('#btnPlay').classList.toggle('preparing', prep);
+    $('#btnPlay').textContent = SDAW.audio.playing ? '❚❚' : prep ? '⏳' : '▶';
+    $('#btnPlay').title = prep ? 'Loading the instruments… the song starts by itself' : '';
     $('#btnPause').disabled = !(SDAW.audio.playing || SDAW.audio.preparing);
     $('#btnRec').classList.toggle('on', app.recording);
     $('#btnRec').classList.toggle('audio', !!SDAW.recorder.take);
@@ -240,9 +250,12 @@
   function updateLcd(tick) {
     const song = SDAW.store.song;
     const sec = tick * 60 / song.tempo / CONFIG.grid.ticksPerBeat;
-    $('#lcdTime').textContent = SDAW.formatTime(sec);
     const t = Math.floor(tick);
-    $('#lcdBars').textContent = 'Bar ' + SDAW.posText(t);
+    // write only what changed (a text write makes the browser lay out the page again)
+    const time = SDAW.formatTime(sec), bars = 'Bar ' + SDAW.posText(t);
+    const lt = $('#lcdTime'), lb = $('#lcdBars');
+    if (lt.textContent !== time) lt.textContent = time;
+    if (lb.textContent !== bars) lb.textContent = bars;
   }
 
   /* ================================================= SONG PARAMS ===== */
@@ -770,14 +783,45 @@
   }
 
   /* ===================================================== ANIMATION ===== */
-  let lastHeavyPlaybackFrame = 0;
+  /* The loop runs every screen frame (60–240 per second on a gaming monitor) only while something
+   * moves: playing, a seek, the mixer meters, or a click / key in the last moments. Stopped and
+   * untouched, it rests: one quick check 4 times a second, and any transport event, edit, click,
+   * key or wheel wakes it at once. (Each frame the browser has to prepare a new picture of the
+   * whole page, even when nothing changed: that kept the computer busy with the song stopped.) */
+  const CONFIG_FRAME = {
+    graceMs: 700,          // keep full speed this long after the last movement / input
+    restPollMs: 250        // resting: check the playhead this often (a seek without events still shows)
+  };
+  let lastHeavyPlaybackFrame = 0, lastFrameTick = -1, lastFrameView = '';
+  let frameReq = 0, restTimer = 0, lastMotion = 0;
+  /** run the animation loop at full speed again (cheap to call often) */
+  app.wakeFrame = function () {
+    lastMotion = performance.now();
+    if (frameReq) return;
+    if (restTimer) { clearTimeout(restTimer); restTimer = 0; }
+    frameReq = requestAnimationFrame(frame);
+  };
+  function nextFrame(moving) {
+    const now = performance.now();
+    if (moving) lastMotion = now;
+    if (now - lastMotion < CONFIG_FRAME.graceMs) frameReq = requestAnimationFrame(frame);
+    else restTimer = setTimeout(() => { restTimer = 0; frameReq = requestAnimationFrame(frame); }, CONFIG_FRAME.restPollMs);
+  }
   function frame() {
-    const tick = SDAW.audio.getTick();
-    updateLcd(tick);
-    SDAW.arrange.updatePlayhead(tick);
-    if (app.view === 'pattern') SDAW.pattern.updatePlayhead(tick);
+    frameReq = 0;
+    const A = SDAW.audio;
+    const tick = A.getTick();
+    const moved = A.playing || tick !== lastFrameTick || app.view !== lastFrameView;
+    // stopped and nothing moved: no clock / playhead writes (the loop used to rewrite them 60 times a
+    // second even with the song stopped, keeping the browser busy laying out the page)
+    if (moved) {
+      lastFrameTick = tick; lastFrameView = app.view;
+      updateLcd(tick);
+      SDAW.arrange.updatePlayhead(tick);
+      if (app.view === 'pattern') SDAW.pattern.updatePlayhead(tick);
+      if ((app.view === 'score' || app.view === 'tab' || app.view === 'scoretab')) SDAW.notation.updatePlayhead(tick);
+    }
     if (app.view === 'mixer') SDAW.mixer.updateMeters();
-    if ((app.view === 'score' || app.view === 'tab' || app.view === 'scoretab')) SDAW.notation.updatePlayhead(tick);
     const frameTime = performance.now();
     if (SDAW.audio.playing && frameTime - lastHeavyPlaybackFrame >= 50) {
       lastHeavyPlaybackFrame = frameTime;
@@ -785,7 +829,7 @@
       if (SDAW.input.mode === 'fretboard') SDAW.input.drawFretboard();
     }
     SDAW.input.updatePianoPlayback();             // light the piano keys of the notes that sound
-    requestAnimationFrame(frame);
+    nextFrame(moved || A.preparing || app.view === 'mixer');   // the mixer meters always move (they fall back to zero)
   }
 
   /* =========================================================== INIT ==== */
@@ -851,8 +895,14 @@
     bindHelpBar();
 
     // global redraws
-    SDAW.bus.on('change', () => { app.renderEditor(); autosave(); syncParams(); });
-    SDAW.bus.on('selection', (e) => { if (!e || e.type !== 'duration') app.renderEditor(); });
+    // the editor redraws once per screen frame, however many events one gesture sends (renderSoon, util.js)
+    SDAW.bus.on('change', () => { SDAW.renderSoon('editor', app.renderEditor); autosave(); syncParams(); });
+    SDAW.bus.on('selection', (e) => {
+      if (e && e.type === 'duration') return;
+      // only the cursor moved in the score / tab: move the cursor box instead of drawing the whole score again
+      if (e && e.type === 'cursor' && SDAW.notation.moveCursor && SDAW.notation.moveCursor()) return;
+      SDAW.renderSoon('editor', app.renderEditor);
+    });
     SDAW.bus.on('songLoaded', () => { SDAW.arrange.render(); SDAW.inspector.render(); SDAW.library.render(); });
     SDAW.bus.on('transport', () => { app.syncTransport(); syncMini(); });
     SDAW.bus.on('layout', () => requestAnimationFrame(() => { SDAW.input.drawFretboard(); if (['score', 'tab', 'scoretab'].includes(app.view)) SDAW.notation.render(); if (app.view === 'pianoroll') SDAW.pianoroll.render(); }));
@@ -868,7 +918,10 @@
     try { opened = app.selectDefaultTrack(); } catch (e) { console.warn('ScoreDAW: default track', e); }
     if (!opened) app.showView(app.view);
     app.syncTransport();
-    requestAnimationFrame(frame);
+    app.wakeFrame();
+    // anything that can move the playhead or the view wakes the animation loop at once
+    ['transport', 'change', 'selection', 'layout', 'songLoaded'].forEach(ev => SDAW.bus.on(ev, app.wakeFrame));
+    ['pointerdown', 'keydown', 'wheel'].forEach(ev => window.addEventListener(ev, app.wakeFrame, { capture: true, passive: true }));
     if (CONFIG.ui.showWelcome && !localStorage.getItem('scoredaw.noWelcome')) app.showWelcome();
   };
 

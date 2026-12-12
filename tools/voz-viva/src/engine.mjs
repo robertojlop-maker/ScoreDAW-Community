@@ -1,6 +1,8 @@
-import { PARTS, clamp, sanitizeProject } from "./project.mjs";
+import { PARTS, clamp, sanitizeProject } from "./project.mjs?v=20261211-arc1";
 import { addVoice, finish, randomSequence, singPhrase, voiceWave } from "./dsp.mjs";
 import { pronunciationKey, readPronunciation } from "./pronunciation.mjs";
+import { EnglishDiction } from "./english.mjs";
+import { NeuralSinger } from "./neural.mjs?v=20261212-thread1";
 export { previewContour } from "./dsp.mjs";
 
 const ROOT_BANK = new URL("../assets/voices/index.json", import.meta.url);
@@ -9,6 +11,11 @@ const SPANISH_CREDIT = {
   license: "Model: Apache 2.0", licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0",
   modifications: "Spanish utterances resynthesized as sung phrases.",
 };
+
+const ENGLISH_CREDIT = { title: "English diction for Voz Viva · Kokoro-82M", creators: "hexgrad",
+  source: "https://huggingface.co/hexgrad/Kokoro-82M", license: "Apache 2.0",
+  licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0",
+  modifications: "English word and phoneme recordings aligned, pitch-marked and resynthesized to the written melody. Phonetic fallback: CMU Pronouncing Dictionary (see CMUDICT-LICENSE.txt)." };
 
 function word(view, offset) {
   return String.fromCharCode(view.getUint8(offset), view.getUint8(offset + 1),
@@ -137,7 +144,7 @@ function createPlan(project, library, diction) {
           span: note.length * beatSeconds, writtenSpan: note.length * beatSeconds,
           solo: !choir,
           hasLyric: Boolean(note.lyric.trim()),
-          pronunciation: diction?.get(voice, note.lyric, lyricContext),
+          pronunciation: diction?.get(voice, note.lyricKey || note.lyric, lyricContext),
           vowel: project.vowel === "auto" ? note.vowel : project.vowel,
           technique: note.technique === "auto" ? project.technique : note.technique,
           pan: choir ? clamp((part.pan + (random() - .5) * .45) * control.width / 70, -.94, .94) : 0,
@@ -290,6 +297,7 @@ export class VoiceEngine {
     this.sampleIndex = new Map();
     this.ready = null;
     this.pronunciation = null;
+    this.english = null;
   }
 
   load() {
@@ -336,6 +344,14 @@ export class VoiceEngine {
     return this.pronunciation;
   }
 
+  async dictionFor(project) {
+    if (!project.notes.some(note => note.lyric.trim())) return null;
+    if (project.language !== "en") return this.loadPronunciation();
+    this.english ??= new EnglishDiction(this.fetcher, this.bankURL);
+    await this.english.prepare(project);
+    return this.english;
+  }
+
   audio(sample) {
     const key = sample.path;
     if (!this.audioCache.has(key)) {
@@ -357,7 +373,7 @@ export class VoiceEngine {
   async reference(input, noteId) {
     const project = sanitizeProject(input);
     const bank = await this.load();
-    const diction = project.notes.some(note => note.lyric.trim()) ? await this.loadPronunciation() : null;
+    const diction = await this.dictionFor(project);
     const events = createPlan(project, bank, diction);
     const event = events.find(item => item.id === noteId) ?? events[0];
     if (!event) throw new Error("Añade una nota para escuchar una toma.");
@@ -365,7 +381,7 @@ export class VoiceEngine {
       const { recording, start, end } = event.pronunciation.articulation ?? event.pronunciation;
       const audio = recording.data.slice(start, end);
       return { channels: [audio], sampleRate: recording.rate, duration: audio.length / recording.rate,
-        nativeMidi: 69 + 12 * Math.log2(recording.root / 440), label: "Dicción española", credit: SPANISH_CREDIT };
+        nativeMidi: 69 + 12 * Math.log2(recording.root / 440), label: project.language === "en" ? "English diction" : "Dicción española", credit: project.language === "en" ? ENGLISH_CREDIT : SPANISH_CREDIT };
     }
     const sample = bestFit(this.samplesFor(event, bank), event);
     if (!sample) throw new Error("El banco no contiene una toma para esa vocal.");
@@ -377,14 +393,22 @@ export class VoiceEngine {
   async render(input, { sampleRate = 44100, dryRoom = false, onProgress, signal } = {}) {
     const project = sanitizeProject(input);
     if (!project.notes.length) throw new Error("Añade una nota a la frase.");
+    if (project.language === "en" && project.mode !== "choir" && project.notes.some(n => n.lyric.trim())) {
+      this.neural ??= new NeuralSinger({fetcher:this.fetcher,bankURL:this.bankURL});
+      return this.neural.render(project,{sampleRate,dryRoom,signal,onProgress});
+    }
     const bank = await this.load();
-    const diction = project.notes.some(note => note.lyric.trim()) ? await this.loadPronunciation() : null;
+    const diction = await this.dictionFor(project);
     signal?.throwIfAborted();
     const rate = Number.isFinite(sampleRate) ? Math.round(clamp(sampleRate, 22050, 48000)) : 44100;
     const control = { ...project.controls };
     if (dryRoom) control.roomMix = 0;
     const seen = new Set();
     const warnings = new Set();
+    if (project.language === "en" && this.english) {
+      const approximate = [...new Set(project.notes.map(n => n.lyricWord).filter(w => this.english.approximations.has(w)))];
+      if (approximate.length) warnings.add("Phonetic English approximation: " + approximate.join(", "));
+    }
     let hasVocalSet = false;
     let hasDiction = false;
     let hasSungContours = false;
@@ -438,9 +462,9 @@ export class VoiceEngine {
       modifications: [
         hasVocalSet && bank.credit.modifications,
         hasSungContours && "Sung pitch and gain contours measured, scaled and applied to the voice.",
-        "Spanish utterances: Kokoro-82M, hexgrad, Apache 2.0: " + SPANISH_CREDIT.source,
+        (project.language === "en" ? "English utterances: Kokoro-82M, hexgrad, Apache 2.0: " + ENGLISH_CREDIT.source : "Spanish utterances: Kokoro-82M, hexgrad, Apache 2.0: " + SPANISH_CREDIT.source),
       ].filter(Boolean).join(" "),
-    } : hasDiction ? SPANISH_CREDIT : bank.credit;
+    } : hasDiction ? (project.language === "en" ? ENGLISH_CREDIT : SPANISH_CREDIT) : bank.credit;
     return { channels, sampleRate: rate, duration: frames / rate, performanceEnd, stats, warnings: [...warnings],
       voices: [...new Set(events.map(event => event.voice.id))], sources: [...seen], credit };
   }

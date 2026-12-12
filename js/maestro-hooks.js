@@ -189,6 +189,8 @@
     if (!sp && (id === 'vox' || /^bv\d$/.test(id)) && SG()) {
       const plan = SG().vocalPlan(env.opts);
       if (plan) sp = id === 'vox' ? plan.singer : plan.choir.find(x => x.id === id);
+      const cast=id==='vox'&&SDAW.rockVoices?.current(track);
+      if (sp && cast) sp.range=cast.range.slice();
     }
     return sp || null;
   };
@@ -695,6 +697,8 @@
       sections: keys, sectionAs: cell.styleAs && cell.styleAs !== 'auto' ? Object.fromEntries(keys.map(k => [k, cell.styleAs])) : null,
       mode: 'replace', link: true, techniques: true
     };
+    const cast=SDAW.rockVoices?.current(track);
+    if(cast && (g.role==='auto'||g.role==='vocal')) Object.assign(g,{role:'vocal',range:cast.range,genre:g.style||song.style});
     if (meter.B === 16) AG.generateRaw(g); else AG.generateInMeter(g, meter.B);
     M.forget(env, track);
     return true;
@@ -710,13 +714,16 @@
     const t = s.track(trackId);
     if (!t) return 0;
     let n = 0;
+    const lyricBefore = SDAW.lyrics?.capture(t);
     s.mutate('Generate part (' + t.name + ')', () => {
-      if (o.prepare) o.prepare(song);                       // detected sections / chords written first (same undo step)
+      if (o.prepare) o.prepare(song);
+      const cast = cells.every(c=>!c?.role||c.role==='style') ? SDAW.rockVoices?.prepareTrack(song,t,o,parts) : SDAW.rockVoices?.current(t);                       // detected sections / chords written first (same undo step)
       const recipe = song.gen && song.gen.by === 'songgen' && song.gen.opts && SDAW.STYLES[song.gen.opts.genre] ? SDAW.deepCopy(song.gen.opts) : null;
       const saved = song.gen && ((song.gen.opts && song.gen.opts.director) || song.gen.director);
       const director = SDAW.deepCopy(saved || {});
       const opts = recipe ? Object.assign(recipe, { director, seed: o.seed || recipe.seed })
         : { genre: song.style, key: SDAW.noteIndex(song.key), mode: song.scale, seed: o.seed || 1, director, melody: {}, density: 0.8, complexity: 0.7 };
+      if (cast) opts.realisticSinger=cast.voice;
       const st = recipe && sg ? sg.styleOf(recipe) : (SDAW.STYLES[song.style] || null);
       const env = M.env(song, opts, st);
       env.director = director; env.seed = o.seed || env.seed;
@@ -741,6 +748,7 @@
         } catch (e) { console.error('Generate part', e); SDAW.toast('⚠ ' + (e.message || e)); }
       });
       SDAW.fixSongStrings(song);
+      if (SDAW.lyrics && t.engine === 'vozviva') SDAW.lyrics.regenerated(t, {seed:o.seed,lyricBefore}, parts.map(pc => Object.assign({},pc.sec,{start:pc.start,length:pc.length})));
       if (o.save) o.save();
     });
     return n;

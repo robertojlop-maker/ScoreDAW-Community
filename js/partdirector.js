@@ -625,6 +625,7 @@
     let range = ctx.range ? { start: Math.max(0, ctx.range.start), end: Math.min(Math.max(ctx.range.end, ctx.range.start + 1), lastBar()) } : null;
     let target = range ? 'range' : 'song';
     if (!range) range = { start: 0, end: Math.min(4, lastBar()) };
+    const singerPolicy = new Map();
     const fromQuick = ctx.sections ? new Set(ctx.sections) : null;      // the sections ticked in the Quick dialog
     let seed = Math.floor(Math.random() * 99999) + 1;
     const songIdea = (song.gen && song.gen.seed) || (song.gen && song.gen.opts && song.gen.opts.seed) || TD.seed || null;
@@ -722,6 +723,9 @@
         ])]));
       }
       root.appendChild(top);
+      const picker=target==='song' && SDAW.rockVoices?.trackPicker(s.track(trackId),null,singerPolicy.get(trackId),v=>singerPolicy.set(trackId,v));
+      if (picker) root.appendChild(el('div',{class:'pd-row'},[el('label',{},'Singer'),picker]));
+      if (s.track(trackId)?.engine === 'vozviva') root.appendChild(el('p', {class:'st-note'}, 'English lyrics follow this vocal generation in the selected bars. Current words are kept; a new vocal track receives one of 100 original lyrics. Change the words afterwards with ♪ Lyrics in the score or Edit lyrics in the Inspector.'));
       if (target === 'song') root.appendChild(el('p', { class: 'st-note td-tip' }, 'Tip: in Song / Arrange, Shift + drag over the bars of a track (Shift + click extends) and press Ctrl+G — or right-click → ✨ Generate — to write only those bars.'));
       // PIECES
       const strip = el('div', { class: 'td-strip' });
@@ -842,7 +846,7 @@
       let n = 0;
       try {
         n = M.generateTrack(t.id, list.map(p => ({ secKey: p.sec.key, sec: p.sec, start: p.start, length: p.length, full: p.full })), list.map(p => p.cell),
-          { seed, fit: ui.fit, prepare, save: saveCells, genreMode: styleMode() === 'genre' });
+          { seed, singerPolicy:singerPolicy.get(trackId), fit: ui.fit, prepare, save: saveCells, genreMode: styleMode() === 'genre' });
       } catch (e) { console.error(e); SDAW.toast('⚠ ' + (e.message || e)); return; }
       if (SDAW.arrange && SDAW.arrange.drawLanes) SDAW.arrange.drawLanes();
       SDAW.toast(n ? '✨ ' + t.name + ': ' + n + ' part' + (n > 1 ? 's' : '') + ' written · idea ' + seed + ' — Ctrl+Z undoes' : 'Nothing was written');
