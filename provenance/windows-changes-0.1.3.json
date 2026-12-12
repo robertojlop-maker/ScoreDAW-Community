@@ -1,0 +1,387 @@
+{
+  "version": "0.1.3-preview.1",
+  "createdAt": "2026-12-12T14:05:38.204423+00:00",
+  "baseline": "web-source.json",
+  "webChanges": [
+    {
+      "path": "css/styles.css",
+      "sha256": "d7870b0460bf1f0002af3e948912a02e9684d65f4a98bdba81093536697221e7",
+      "bytes": 62894,
+      "baselineSha256": "f79041abbd981482be7ab328ffa37a82ccdcbfd4839c3d53acccacc16c8cadfe"
+    },
+    {
+      "path": "index.html",
+      "sha256": "a1c6e16bb7ec2d883887356d7acc30fe42c3b63cc8dd9279efecbda07084c805",
+      "bytes": 22617,
+      "baselineSha256": "d359e67e9c7330573e6395584a9254fa2292cafaa41be8edec5d05fcefe658dd"
+    },
+    {
+      "path": "js/app.js",
+      "sha256": "f16a268d6b573c2330a046e3cd734552080a9b49cf2bed0e83b07ae1e5074b8a",
+      "bytes": 60656,
+      "baselineSha256": "8a391f41d925a5475da0a8ae5b476ac0594b1dcd3b2ea0b2a92de6565ff5f8b1"
+    },
+    {
+      "path": "js/artist-profile-data-2.js",
+      "sha256": "37a1c8f705557621d4b116940444d73cdbe250dc046c5d99eb02d1d9e1af9939",
+      "bytes": 42616,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/artist-profile-data-3.js",
+      "sha256": "0e97d3707be0e4f1b14c21049ac98d34c0512109a44caf4e4ac0c35c149195fa",
+      "bytes": 92988,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/audio.js",
+      "sha256": "6468a6d7500cad30b28d961cb9164b0857ee1c22b5503b0aabf851e3060d84f6",
+      "bytes": 73879,
+      "baselineSha256": "2e023f36d8a9f9fbc8af66a8c2c3f724997bac74a518a8c3e22c1b2ba59c3d7b"
+    },
+    {
+      "path": "js/auto-rewind.js",
+      "sha256": "55b36bf121d4eb4fd1448d9ae62c8c0679689af078a9609d89d7976fd0002cec",
+      "bytes": 4055,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/autogen.js",
+      "sha256": "02fe47056836d1984545b9c89e510fcb280076487ecc0989483fea6b94455171",
+      "bytes": 135404,
+      "baselineSha256": "f578283b7aaf556adcce40581a68fd293e2997864b11db42531d417d371fae58"
+    },
+    {
+      "path": "js/bands-classic.js",
+      "sha256": "605828f88172c889ecc09e15cb1b102d2566977a198713d2c8c4138e8a56a5fe",
+      "bytes": 94638,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/bands-groove.js",
+      "sha256": "aefbef4efea84899ae14bcf8e7265ee0c97bea2240e285e01ea8b45da089fbbc",
+      "bytes": 42387,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/bands.js",
+      "sha256": "13d0f139e87a2e83ba26067e29745fed132d04dd73cfd31cc79703d02931d78c",
+      "bytes": 272575,
+      "baselineSha256": "f5d19ef085bdccbdeb97dd7b59c14202a2e0520da708af2dec78d8bade9db2a7"
+    },
+    {
+      "path": "js/bowed.js",
+      "sha256": "b081bae876580b64b447a9dc904ec7dfbbb3f9b4929756aaf2e137109c41b22b",
+      "bytes": 18727,
+      "baselineSha256": "14a74c048d065656f3354641b423e1f1894d205c44558e34abada4141c845ae4"
+    },
+    {
+      "path": "js/classical.js",
+      "sha256": "1fdcd468c29b01a609a2c060717180c23476e022855d6f93a175278f19d38b98",
+      "bytes": 43488,
+      "baselineSha256": "09af33c668f6398608a9d80e9da0444c422da022290e2a6a1bf345b4db3b2d9a"
+    },
+    {
+      "path": "js/config.js",
+      "sha256": "bb1072701d19c1c72ed36c7eff661b5293440a1fb5f11cf9e651ca083cc31041",
+      "bytes": 22039,
+      "baselineSha256": "9262739e36b7f8832d35543dc1d4f3fe03ccfae5ac103739400ca89913021928"
+    },
+    {
+      "path": "js/flamenco.js",
+      "sha256": "c86270b331c0a8376dd5f98a16071a7636f0832d264fdac239b796124d48dfd9",
+      "bytes": 36695,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/guitarists.js",
+      "sha256": "7b63722ba57a62730de0389cf89ad5209f935311869371e0d6f36b1af3c954ec",
+      "bytes": 59306,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/guitarrig.js",
+      "sha256": "a99fcf2fc57002b9dc9a6b8adc21016041acfb96c17e216b0fe044d9625482ed",
+      "bytes": 44898,
+      "baselineSha256": "9a94d7aea063c0a18f171244913db02eea97d465cadfcaf1dd89b71c722a41b6"
+    },
+    {
+      "path": "js/harp.js",
+      "sha256": "32d3ea965fe9d278de0a65b00daa7db7bf676454b90a34a1cf00d6bdf7b65e83",
+      "bytes": 5031,
+      "baselineSha256": "4cc5ca24bc0662a72b385e3a4fa24639b13cdd854373a5f2e7d87ff80e6abd7a"
+    },
+    {
+      "path": "js/instrument-preparation.js",
+      "sha256": "783a1cf260714d7722f0745056026682b9930088bdc343c8a32751cb7c9f402c",
+      "bytes": 2622,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/lyric-library.js",
+      "sha256": "d8a99dd3cb9202fa53c3d5a92bdb6e4fc39df8b385695fd313b1789c935524a2",
+      "bytes": 208480,
+      "baselineSha256": "35e230edac8d5a36e7b2b627cd42b50004f688c502c39e4a482464c9ca380c89"
+    },
+    {
+      "path": "js/lyrics.js",
+      "sha256": "6f1f7b351f0c195e3410f21b5ca9453e0ceba53c32aea24076c9d3c80fa893a4",
+      "bytes": 21203,
+      "baselineSha256": "7288ffdcdbfc4992369e7a2983014cc441625442e2f262550bd1a1d7705387ec"
+    },
+    {
+      "path": "js/maestro-hooks.js",
+      "sha256": "f7ae69238fa3dffc83c45da7d3f9f785b6453e6a17900843eb28e73e161e3195",
+      "bytes": 53634,
+      "baselineSha256": "8f08114fba1cc6be508d58977b273f57552fa53e0bc3f2cab67a36642e044bbb"
+    },
+    {
+      "path": "js/partdirector.js",
+      "sha256": "32052a1117dc40457f6584ec939cc2b2e2aced96cf4136dc637d697b81cf2ce7",
+      "bytes": 68507,
+      "baselineSha256": "7114c9737da73f8705fd5ba0eda672228d47fa75a5bda68ad157ebc04afc59fd"
+    },
+    {
+      "path": "js/pianorig.js",
+      "sha256": "29651548b992ee0b2a8c1eba8c59b51e84eefbc63a4ebb5ec1e31582d0b9b681",
+      "bytes": 24025,
+      "baselineSha256": "4349fcd5af3aeee2a100da1c070a639076ab4d4dbbb38b2c9b0b78812ecc69e7"
+    },
+    {
+      "path": "js/rock-arc.js",
+      "sha256": "6f0b1c5d53608b092a15d370757eb56aaa581b9554f67a817b607c8e789bd1b4",
+      "bytes": 6584,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/rock-voices.js",
+      "sha256": "df21ae6c2f550364fc71cb570815c02922f6faa194c0a6d780b4598c772e4069",
+      "bytes": 7268,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/songgen.js",
+      "sha256": "51f5b28ae9e0b03879ee7527cbf4a6a9bd08eec5fcd553e1139e5559900508c3",
+      "bytes": 131900,
+      "baselineSha256": "1576186ee449ba0f85d7299915c74ecd34f2bbc2c4124cd9d36b729b39532cc9"
+    },
+    {
+      "path": "js/symphonic.js",
+      "sha256": "06471871f01002e99fd03c93042e8e14a891f762ca634802045ff3236809dd70",
+      "bytes": 143718,
+      "baselineSha256": "ebe42a9907d4af2f9f0cefc884e1d32d8dbfaba31d8addfc44c62b73d0af93c5"
+    },
+    {
+      "path": "js/vocal-arc.js",
+      "sha256": "b19d45f3aa3509fd1622b7058af397da3dc1ef0249ae65d91c57fedc39535cf0",
+      "bytes": 14627,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/vozviva.js",
+      "sha256": "3acd18d497ea2af715f2d77a9ab464a06bd3427022863dc0e2ad584a9200a4f8",
+      "bytes": 60711,
+      "baselineSha256": "4b8c56a8bd85aba6b2c29c6d98935c467bc26895b46c457c682b8421e09b7a7b"
+    },
+    {
+      "path": "js/windrig.js",
+      "sha256": "1eafe6e7f35bc83a98629bc57499cd01db68b1cb2d5ca754d1e38de3f9cc32eb",
+      "bytes": 22984,
+      "baselineSha256": "07a533173b82688252c6cfd80cf840b61d48a5cf288faa03807ace1ae02feefd"
+    },
+    {
+      "path": "tools/voz-viva/VOZVIVA-SHA256.txt",
+      "sha256": "2954a389497e07a6ae2cc463116a5246aa6a96c4a75ff49fad47321f8b0eafaf",
+      "bytes": 637372,
+      "baselineSha256": "b1ee9af035aeb1d66b2e1b710771578a3d9b44855342466ae844e22aca506ea0"
+    },
+    {
+      "path": "tools/voz-viva/assets/voices/neural/model/index.json.js",
+      "sha256": "e6595b4f82b89c01d945eea380a926962a4e0c858c4a3fc46dc4e1f36163b3af",
+      "bytes": 506,
+      "baselineSha256": "b0975fa1594b5122f888c3a6b370e9c99ac374d4ae11dec3762436e9d09a3489"
+    },
+    {
+      "path": "tools/voz-viva/build/voz-viva-engine.js",
+      "sha256": "8a55d3cf3d6af08d1ebc6cd25669b74a78bf59287bd19f541d78680d01942aaf",
+      "bytes": 96574,
+      "baselineSha256": "0deaa92a7d43e3894c8c770c6818d05e100986ec263decbd899579fd312b2a79"
+    },
+    {
+      "path": "tools/voz-viva/neural-runtime/ort-wasm-simd-threaded.mjs",
+      "sha256": "abca0d1eb911b6727f686f852df0601c88312fc8597b38396fe5404a2a9e5740",
+      "bytes": 20389,
+      "baselineSha256": null
+    },
+    {
+      "path": "tools/voz-viva/neural-runtime/ort-wasm-simd-threaded.wasm",
+      "sha256": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15",
+      "bytes": 11905541,
+      "baselineSha256": null
+    },
+    {
+      "path": "tools/voz-viva/neural-runtime/vocoder.onnx",
+      "sha256": "3880a7bf207da0f02b1f33c5db790f00e62a1cf15789d80298a3652e1fed71eb",
+      "bytes": 56762629,
+      "baselineSha256": null
+    },
+    {
+      "path": "tools/voz-viva/src/engine.mjs",
+      "sha256": "7a9996cac31302803a7fd08aba4a723e6689cd9f85951d93034e1417f2718957",
+      "bytes": 24489,
+      "baselineSha256": "0ef622bd1d5f5371fd8aa62c69599603a88219cb05138d5a3551f1e5862e7a81"
+    },
+    {
+      "path": "tools/voz-viva/src/neural.mjs",
+      "sha256": "5a924b6a30254ca6be8f53370b7cf18513c071635901ff55210d99193f8beb64",
+      "bytes": 16067,
+      "baselineSha256": "3d102005ae2f94c88135a5121c9aa016bcef99d78d3b698b9e6d259bb4754d2a"
+    },
+    {
+      "path": "tools/voz-viva/src/project.mjs",
+      "sha256": "418bc8a3dccbe0ddd3ea21847f75d9a7cd9e125b48c7ce1c9802f38afa67d1cd",
+      "bytes": 12031,
+      "baselineSha256": "6bff6cb256f75c85a53dcbf541bdc2e8890d55b3c4050a8921d50cb28b96c5ff"
+    },
+    {
+      "path": "tools/voz-viva/src/render-worker.mjs",
+      "sha256": "8158d3aaff8e65953b7cf2224d16fb5294cf8ed201fc5aa16a7317bd5d2dbe89",
+      "bytes": 1730,
+      "baselineSha256": "11ff62e58c5a055e8c2780a3cfcf318420ff8cc4c2c55103f9e2529ee0bd5615"
+    }
+  ],
+  "sourceChanges": [
+    {
+      "path": "Abrir ScoreDAW.cmd",
+      "sha256": "1040da5fcc5887194a5b05e1c0a2f0f9367fc7562fb936f3737df54d1376c988"
+    },
+    {
+      "path": "LEEME-PRUEBAS.md",
+      "sha256": "ab4d6669a8c3a40f8fd03ab38b421b008731f754e441edbf1f667ae54b29ab6f"
+    },
+    {
+      "path": "README.md",
+      "sha256": "29f073d77bf709a2e3a4cee60bfe53f451304e207486c5b3ad0823fc8d6ddb33"
+    },
+    {
+      "path": "docs/ARQUITECTURA.md",
+      "sha256": "cc8a8a042f78618c63bcfecd6976d862030bcf291fd382d21285130fe103ec2f"
+    },
+    {
+      "path": "docs/PERFORMANCE-Y-CLIMAX.md",
+      "sha256": "abefa01f0b4367a187ae3dade8db2e8cbda062f59d21d4800061cb41a0353c3a"
+    },
+    {
+      "path": "docs/REGISTROS-VOCALES.md",
+      "sha256": "70c8307ecc5af2242677604877b9a1ca42a1ccff5eacb0723793e74697f93d76"
+    },
+    {
+      "path": "examples/rock-voices/Eddie-Van-Halen-381.sdaw.json",
+      "sha256": "4dc27be261de4b320b26f5978e8e820246ca5307d040aae8a182b39b2d184478"
+    },
+    {
+      "path": "examples/rock-voices/Voces-rock-0.1.2.wav",
+      "sha256": "aecaba2d756ba69a66721e9ad8a8cb9c9c2efce9fb15f59f9f57f3da8d620d92"
+    },
+    {
+      "path": "examples/vocal-arc/dramatic.wav",
+      "sha256": "b26a17040bb92d70942bed2128355a323230c4b1c92e245b106d0260eefa4727"
+    },
+    {
+      "path": "examples/vocal-arc/index.html",
+      "sha256": "5cc8c0411c86d4b3ffe32da9ff58b2eb06ff7fe6a6259598df869589161d265e"
+    },
+    {
+      "path": "examples/vocal-arc/natural.wav",
+      "sha256": "0500aaf274131fd19abffbf024f8c8e606a6aa5a6df8b5201c963dd67f16a631"
+    },
+    {
+      "path": "examples/vocal-arc/original.wav",
+      "sha256": "f19804b855177986a759df3fe093d3385f95b6b372af4323b79c1c9bbda05c52"
+    },
+    {
+      "path": "licenses/Native/THIRD_PARTY_NOTICES.md",
+      "sha256": "9886f32080cc7372e670598ab2c5d3558239b9891655a60b1eb88acf490b4d56"
+    },
+    {
+      "path": "licenses/ONNXRuntime/LICENSE",
+      "sha256": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+    },
+    {
+      "path": "licenses/ONNXRuntime/ThirdPartyNotices.txt",
+      "sha256": "e00f828e0a33de591a355ae6606d2625f5758da7d2c844db7821c9dd3e3647b6"
+    },
+    {
+      "path": "scripts/Build.ps1",
+      "sha256": "7a933e8787123b8679f362f296b70c293bb4a9b4f6222fd6d38d98a3c8b9fda8"
+    },
+    {
+      "path": "scripts/Test.ps1",
+      "sha256": "e9ff00307ef870019e856d015b7fb2cae6a7d89fa7cbb3f4c8b883cb86f66361"
+    },
+    {
+      "path": "src/Host/Bridge.cs",
+      "sha256": "e201ff8ee69b0834cb8b06789e2d66ad426f220388a0d2710f3256bb70785e3e"
+    },
+    {
+      "path": "src/Host/HostPaths.cs",
+      "sha256": "48e7f08ae73d963318c6bb81034d741389be384d655d262ae8328dc4dc58e4f0"
+    },
+    {
+      "path": "src/Host/MainForm.cs",
+      "sha256": "dbd269d185150e1b79765ed90d65cace9fa9e4ccf26ea90d045051685139af60"
+    },
+    {
+      "path": "src/Host/NativeSinger.cs",
+      "sha256": "120c3fc8c9245f24d04f3b05c4b9eec3ff0531999dedc9b6633b9419bde1ec7f"
+    },
+    {
+      "path": "src/Host/ScoreDAW.csproj",
+      "sha256": "1e9d8ee2e3ab02e0264ea04dee0231b0bd7e37b83effe69012ab25fc07c18658"
+    },
+    {
+      "path": "tests/catalog-0.1.3.js",
+      "sha256": "c65d1110e96e0c6d5f460ef19d5c94f63a1a59c54172128faa648f85f93131c0"
+    },
+    {
+      "path": "tests/rock-check.js",
+      "sha256": "edd34380734d9cea82a0a1f6683cfa550d386ac826edd1f431e5c6328349792e"
+    },
+    {
+      "path": "tests/rock-voices-0.1.3.cjs",
+      "sha256": "9661632909455a76685583de3f6184a136d8d893f594237982c2a57cfd36303b"
+    },
+    {
+      "path": "tests/smoke-0.1.3.cjs",
+      "sha256": "3cdbe7770e64f2edb100ee8d543c24553a706dc89b9c1d0eab801f9237e613eb"
+    }
+  ],
+  "deletedFiles": [],
+  "webImport": {
+    "css/styles.css": "d7870b0460bf1f0002af3e948912a02e9684d65f4a98bdba81093536697221e7",
+    "index.html": "267ee58dc526ab8cca39a11f5a2b98690368804dc0f6faa999beed6f2386a71b",
+    "js/app.js": "f16a268d6b573c2330a046e3cd734552080a9b49cf2bed0e83b07ae1e5074b8a",
+    "js/artist-profile-data-2.js": "37a1c8f705557621d4b116940444d73cdbe250dc046c5d99eb02d1d9e1af9939",
+    "js/artist-profile-data-3.js": "0e97d3707be0e4f1b14c21049ac98d34c0512109a44caf4e4ac0c35c149195fa",
+    "js/audio.js": "6468a6d7500cad30b28d961cb9164b0857ee1c22b5503b0aabf851e3060d84f6",
+    "js/auto-rewind.js": "55b36bf121d4eb4fd1448d9ae62c8c0679689af078a9609d89d7976fd0002cec",
+    "js/bands-classic.js": "605828f88172c889ecc09e15cb1b102d2566977a198713d2c8c4138e8a56a5fe",
+    "js/bands-groove.js": "aefbef4efea84899ae14bcf8e7265ee0c97bea2240e285e01ea8b45da089fbbc",
+    "js/bands.js": "13d0f139e87a2e83ba26067e29745fed132d04dd73cfd31cc79703d02931d78c",
+    "js/classical.js": "1fdcd468c29b01a609a2c060717180c23476e022855d6f93a175278f19d38b98",
+    "js/config.js": "bb1072701d19c1c72ed36c7eff661b5293440a1fb5f11cf9e651ca083cc31041",
+    "js/flamenco.js": "c86270b331c0a8376dd5f98a16071a7636f0832d264fdac239b796124d48dfd9",
+    "js/guitarists.js": "7b63722ba57a62730de0389cf89ad5209f935311869371e0d6f36b1af3c954ec",
+    "js/lyric-library.js": "d8a99dd3cb9202fa53c3d5a92bdb6e4fc39df8b385695fd313b1789c935524a2",
+    "js/lyrics.js": "6f1f7b351f0c195e3410f21b5ca9453e0ceba53c32aea24076c9d3c80fa893a4",
+    "js/rock-arc.js": "6f0b1c5d53608b092a15d370757eb56aaa581b9554f67a817b607c8e789bd1b4",
+    "js/rock-voices.js": "df21ae6c2f550364fc71cb570815c02922f6faa194c0a6d780b4598c772e4069",
+    "js/songgen.js": "51f5b28ae9e0b03879ee7527cbf4a6a9bd08eec5fcd553e1139e5559900508c3",
+    "js/symphonic.js": "06471871f01002e99fd03c93042e8e14a891f762ca634802045ff3236809dd70",
+    "js/vozviva.js": "3acd18d497ea2af715f2d77a9ab464a06bd3427022863dc0e2ad584a9200a4f8",
+    "tools/voz-viva/build/voz-viva-engine.js": "8a55d3cf3d6af08d1ebc6cd25669b74a78bf59287bd19f541d78680d01942aaf",
+    "tools/voz-viva/src/engine.mjs": "7a9996cac31302803a7fd08aba4a723e6689cd9f85951d93034e1417f2718957",
+    "tools/voz-viva/src/neural.mjs": "5a924b6a30254ca6be8f53370b7cf18513c071635901ff55210d99193f8beb64",
+    "tools/voz-viva/src/render-worker.mjs": "8158d3aaff8e65953b7cf2224d16fb5294cf8ed201fc5aa16a7317bd5d2dbe89"
+  }
+}

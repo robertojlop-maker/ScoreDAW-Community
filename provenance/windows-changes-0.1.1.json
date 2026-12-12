@@ -1,0 +1,216 @@
+{
+  "version": "0.1.1-preview.1",
+  "createdAt": "2026-12-12T00:38:45.955682+00:00",
+  "baseline": "web-source.json",
+  "webChanges": [
+    {
+      "path": "index.html",
+      "sha256": "59f4e9769ccd8dd1169bb25abd6fd84a4283c77019fcebaa453c5b295f64e42c",
+      "bytes": 22428,
+      "baselineSha256": "d359e67e9c7330573e6395584a9254fa2292cafaa41be8edec5d05fcefe658dd"
+    },
+    {
+      "path": "js/bowed.js",
+      "sha256": "b081bae876580b64b447a9dc904ec7dfbbb3f9b4929756aaf2e137109c41b22b",
+      "bytes": 18727,
+      "baselineSha256": "14a74c048d065656f3354641b423e1f1894d205c44558e34abada4141c845ae4"
+    },
+    {
+      "path": "js/guitarrig.js",
+      "sha256": "a99fcf2fc57002b9dc9a6b8adc21016041acfb96c17e216b0fe044d9625482ed",
+      "bytes": 44898,
+      "baselineSha256": "9a94d7aea063c0a18f171244913db02eea97d465cadfcaf1dd89b71c722a41b6"
+    },
+    {
+      "path": "js/harp.js",
+      "sha256": "32d3ea965fe9d278de0a65b00daa7db7bf676454b90a34a1cf00d6bdf7b65e83",
+      "bytes": 5031,
+      "baselineSha256": "4cc5ca24bc0662a72b385e3a4fa24639b13cdd854373a5f2e7d87ff80e6abd7a"
+    },
+    {
+      "path": "js/instrument-preparation.js",
+      "sha256": "783a1cf260714d7722f0745056026682b9930088bdc343c8a32751cb7c9f402c",
+      "bytes": 2622,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/lyrics.js",
+      "sha256": "cbffa7c84373f1dae112deab4deb28e96780e1a2341f37a097b7811bc8fd6f2d",
+      "bytes": 21138,
+      "baselineSha256": "7288ffdcdbfc4992369e7a2983014cc441625442e2f262550bd1a1d7705387ec"
+    },
+    {
+      "path": "js/pianorig.js",
+      "sha256": "29651548b992ee0b2a8c1eba8c59b51e84eefbc63a4ebb5ec1e31582d0b9b681",
+      "bytes": 24025,
+      "baselineSha256": "4349fcd5af3aeee2a100da1c070a639076ab4d4dbbb38b2c9b0b78812ecc69e7"
+    },
+    {
+      "path": "js/songgen.js",
+      "sha256": "44ff2795d9fc6b3576e015dc68fdcfd71462d7423a3cf707058fbb043e0ab225",
+      "bytes": 126351,
+      "baselineSha256": "1576186ee449ba0f85d7299915c74ecd34f2bbc2c4124cd9d36b729b39532cc9"
+    },
+    {
+      "path": "js/vocal-arc.js",
+      "sha256": "912e7eeb0714b97841ad826b4bbd71a3792cf1e5a36c114f3ca32cd6ca932424",
+      "bytes": 10215,
+      "baselineSha256": null
+    },
+    {
+      "path": "js/vozviva.js",
+      "sha256": "cb27bdba78554659936b24f7ecfe262c152b1b43eabd5a71291b2f417d99d3db",
+      "bytes": 60372,
+      "baselineSha256": "4b8c56a8bd85aba6b2c29c6d98935c467bc26895b46c457c682b8421e09b7a7b"
+    },
+    {
+      "path": "js/windrig.js",
+      "sha256": "1eafe6e7f35bc83a98629bc57499cd01db68b1cb2d5ca754d1e38de3f9cc32eb",
+      "bytes": 22984,
+      "baselineSha256": "07a533173b82688252c6cfd80cf840b61d48a5cf288faa03807ace1ae02feefd"
+    },
+    {
+      "path": "tools/voz-viva/assets/voices/neural/model/index.json.js",
+      "sha256": "e6595b4f82b89c01d945eea380a926962a4e0c858c4a3fc46dc4e1f36163b3af",
+      "bytes": 506,
+      "baselineSha256": "b0975fa1594b5122f888c3a6b370e9c99ac374d4ae11dec3762436e9d09a3489"
+    },
+    {
+      "path": "tools/voz-viva/build/voz-viva-engine.js",
+      "sha256": "0969c7e329f0dfaa6ff0dd6e8a27f60174941334001af12cbba831f7970ba983",
+      "bytes": 95397,
+      "baselineSha256": "0deaa92a7d43e3894c8c770c6818d05e100986ec263decbd899579fd312b2a79"
+    },
+    {
+      "path": "tools/voz-viva/neural-runtime/ort-wasm-simd-threaded.mjs",
+      "sha256": "abca0d1eb911b6727f686f852df0601c88312fc8597b38396fe5404a2a9e5740",
+      "bytes": 20389,
+      "baselineSha256": null
+    },
+    {
+      "path": "tools/voz-viva/neural-runtime/ort-wasm-simd-threaded.wasm",
+      "sha256": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15",
+      "bytes": 11905541,
+      "baselineSha256": null
+    },
+    {
+      "path": "tools/voz-viva/neural-runtime/vocoder.onnx",
+      "sha256": "3880a7bf207da0f02b1f33c5db790f00e62a1cf15789d80298a3652e1fed71eb",
+      "bytes": 56762629,
+      "baselineSha256": null
+    },
+    {
+      "path": "tools/voz-viva/src/engine.mjs",
+      "sha256": "3d4a00b4118bc8ad4482cde4119c4fd87639c5ff01a403867c642427bb5f782a",
+      "bytes": 24486,
+      "baselineSha256": "0ef622bd1d5f5371fd8aa62c69599603a88219cb05138d5a3551f1e5862e7a81"
+    },
+    {
+      "path": "tools/voz-viva/src/neural.mjs",
+      "sha256": "c4819feefa8ae4caa97ad7836821b3e1c81725663a0647a9b11ebb59ca7c21f3",
+      "bytes": 13737,
+      "baselineSha256": "3d102005ae2f94c88135a5121c9aa016bcef99d78d3b698b9e6d259bb4754d2a"
+    },
+    {
+      "path": "tools/voz-viva/src/project.mjs",
+      "sha256": "418bc8a3dccbe0ddd3ea21847f75d9a7cd9e125b48c7ce1c9802f38afa67d1cd",
+      "bytes": 12031,
+      "baselineSha256": "6bff6cb256f75c85a53dcbf541bdc2e8890d55b3c4050a8921d50cb28b96c5ff"
+    },
+    {
+      "path": "tools/voz-viva/src/render-worker.mjs",
+      "sha256": "ac4febba59f2c9f78214c8adcd319adad2b483b274d3375a827e5fe233e797bf",
+      "bytes": 1727,
+      "baselineSha256": "11ff62e58c5a055e8c2780a3cfcf318420ff8cc4c2c55103f9e2529ee0bd5615"
+    },
+    {
+      "path": "tools/voz-viva/VOZVIVA-SHA256.txt",
+      "sha256": "ac74cdda596e4039f95debe29872996360e9bb07f8170b465970b6abef391425",
+      "bytes": 642802,
+      "baselineSha256": "b1ee9af035aeb1d66b2e1b710771578a3d9b44855342466ae844e22aca506ea0"
+    }
+  ],
+  "deletedFiles": [],
+  "sourceChanges": [
+    {
+      "path": "Abrir ScoreDAW.cmd",
+      "sha256": "b71de8f1ce7052959a16351a57420325d63330137ac013ccdc201d7c743441de"
+    },
+    {
+      "path": "LEEME-PRUEBAS.md",
+      "sha256": "66388e7684c433f157cded945ce71db0a17c7b75fb250fbcbadbfd29afb32e0f"
+    },
+    {
+      "path": "README.md",
+      "sha256": "9b563d6004f39649045aefd3fc3081c61b758beb38936c36c2d6a86e84f5bfe7"
+    },
+    {
+      "path": "docs/ARQUITECTURA.md",
+      "sha256": "cc8a8a042f78618c63bcfecd6976d862030bcf291fd382d21285130fe103ec2f"
+    },
+    {
+      "path": "docs/PERFORMANCE-Y-CLIMAX.md",
+      "sha256": "8ed85d98893ac6cc535a849c49f1fc77e8a1f3dfb8471146dddf2a761114edae"
+    },
+    {
+      "path": "examples/vocal-arc/dramatic.wav",
+      "sha256": "b26a17040bb92d70942bed2128355a323230c4b1c92e245b106d0260eefa4727"
+    },
+    {
+      "path": "examples/vocal-arc/index.html",
+      "sha256": "5cc8c0411c86d4b3ffe32da9ff58b2eb06ff7fe6a6259598df869589161d265e"
+    },
+    {
+      "path": "examples/vocal-arc/natural.wav",
+      "sha256": "0500aaf274131fd19abffbf024f8c8e606a6aa5a6df8b5201c963dd67f16a631"
+    },
+    {
+      "path": "examples/vocal-arc/original.wav",
+      "sha256": "f19804b855177986a759df3fe093d3385f95b6b372af4323b79c1c9bbda05c52"
+    },
+    {
+      "path": "licenses/Native/THIRD_PARTY_NOTICES.md",
+      "sha256": "9886f32080cc7372e670598ab2c5d3558239b9891655a60b1eb88acf490b4d56"
+    },
+    {
+      "path": "licenses/ONNXRuntime/LICENSE",
+      "sha256": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+    },
+    {
+      "path": "licenses/ONNXRuntime/ThirdPartyNotices.txt",
+      "sha256": "e00f828e0a33de591a355ae6606d2625f5758da7d2c844db7821c9dd3e3647b6"
+    },
+    {
+      "path": "scripts/Build.ps1",
+      "sha256": "09bc933da400a97971235f757009418d4d137a1e128d86d47efe7de1adfb99ab"
+    },
+    {
+      "path": "src/Host/Bridge.cs",
+      "sha256": "e201ff8ee69b0834cb8b06789e2d66ad426f220388a0d2710f3256bb70785e3e"
+    },
+    {
+      "path": "src/Host/HostPaths.cs",
+      "sha256": "e64e0b6a73c720841014ff53ce1a25f0834592afe1b5d2eded1ce96ecf46b5e1"
+    },
+    {
+      "path": "src/Host/MainForm.cs",
+      "sha256": "dbd269d185150e1b79765ed90d65cace9fa9e4ccf26ea90d045051685139af60"
+    },
+    {
+      "path": "src/Host/NativeSinger.cs",
+      "sha256": "120c3fc8c9245f24d04f3b05c4b9eec3ff0531999dedc9b6633b9419bde1ec7f"
+    },
+    {
+      "path": "src/Host/ScoreDAW.csproj",
+      "sha256": "eb5f2f4084798178d988db97dee3b0dea3517d5b143737ae7956914d7646228f"
+    },
+    {
+      "path": "tests/profile.cjs",
+      "sha256": "d0d35d08598b6d35f9d6d9d1268098fea62b4425d81a58fb816ae9e9f42b57e4"
+    },
+    {
+      "path": "tests/vocal-arc.cjs",
+      "sha256": "19350a5d435d3590ece926e288291f08a2b7186acb40ea407ed3adb2918697af"
+    }
+  ]
+}

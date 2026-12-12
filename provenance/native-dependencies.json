@@ -1,0 +1,12 @@
+{
+  "vst3": {
+    "repository": "https://github.com/steinbergmedia/vst3sdk.git",
+    "tag": "v3.8.0_build_66",
+    "commit": "9fad9770f2ae8542ab1a548a68c1ad1ac690abe0"
+  },
+  "clap": {
+    "repository": "https://github.com/free-audio/clap.git",
+    "tag": "1.2.6",
+    "commit": "69a69252fdd6ac1d06e246d9a04c0a89d9607a17"
+  }
+}

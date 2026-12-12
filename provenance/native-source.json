@@ -1,0 +1,29 @@
+{
+  "build": "MSVC / Visual Studio 2022, x64, static runtime",
+  "builtAt": "2026-12-11T18:04:56.508365+00:00",
+  "source": "src/Native",
+  "dependencies": {
+    "vst3": {
+      "repository": "https://github.com/steinbergmedia/vst3sdk.git",
+      "tag": "v3.8.0_build_66",
+      "commit": "9fad9770f2ae8542ab1a548a68c1ad1ac690abe0"
+    },
+    "clap": {
+      "repository": "https://github.com/free-audio/clap.git",
+      "tag": "1.2.6",
+      "commit": "69a69252fdd6ac1d06e246d9a04c0a89d9607a17"
+    }
+  },
+  "files": [
+    {
+      "path": "ScoreDawEngine.dll",
+      "bytes": 667648,
+      "sha256": "6f81879288d713f40bf59c0f74ef8e3b0e0cf0b5bc448a6b5218cb079cda76df"
+    },
+    {
+      "path": "ScoreDawScan.exe",
+      "bytes": 670208,
+      "sha256": "2216cd7d1e596b301ab1f3fe38966c4c249022b5ee986d75ae6d7a944734a844"
+    }
+  ]
+}

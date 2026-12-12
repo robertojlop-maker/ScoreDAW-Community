@@ -1,56 +1,33 @@
-# ScoreDAW
+# ScoreDAW for Windows 11 x64
 
-Compose, arrange, record, edit notation and mix in one web application. ScoreDAW combines a multitrack arrangement, drum patterns, piano roll, music score and guitar/bass tablature. A Windows host is also included.
+**0.1.3 preview** · [Web edition](https://www.master-the-guitar.com/herramientas/scoredaw/) · [Guía de pruebas](LEEME-PRUEBAS.md) · [Cambios de esta versión](docs/Comparativa-web-Windows-0.1.3.md)
 
-## Try it and learn
+## Ejecutar en Windows
 
-- **Live application:** https://www.master-the-guitar.com/herramientas/scoredaw/
-- **English illustrated manual:** [manual/en.html](manual/en.html)
-- **Manual ilustrado en español:** [manual/index.html](manual/index.html)
-- **Manual PDF en español — 86 páginas:** [manual/ScoreDAW-Manual-Usuario-ES.pdf](manual/ScoreDAW-Manual-Usuario-ES.pdf)
+1. En la rama **windows**, selecciona **Code → Download ZIP**.
+2. Extrae todo el ZIP en una carpeta local de ruta corta.
+3. Abre **ScoreDAW.exe** en la carpeta extraída. Conserva junto al programa el motor y el escáner de plugins, los recursos de web y las licencias.
 
-The rebuilt manuals contain 32 chapters, practical exercises, current screenshots, a control reference, instrument-window tours and explanations of less visible tools.
+Esta edición portátil incluye .NET 10 y requiere Microsoft Edge WebView2 Evergreen. Puedes usarla sin XAMPP. Los ajustes y la recuperación local se guardan en la carpeta de datos de la aplicación dentro de %LOCALAPPDATA%\ScoreDAW.Windows. Guarda tus canciones como proyectos para transportarlas.
 
-## Run locally
+## Run the portable preview
 
-Clone this repository, open a terminal in its folder and run:
+Select **Code → Download ZIP** on the **windows** branch. Extract the entire archive to a short local path and run **ScoreDAW.exe** from that folder. The app includes .NET 10 and requires the Microsoft Edge WebView2 Evergreen Runtime. Keep the native DLL, scanner, web assets and licenses next to the executable. The optional commercial sound packs are excluded.
 
-```sh
-python -m http.server 8000
-```
+## Build and test
 
-Open **http://localhost:8000/** in Chrome or Edge. Click Play or a note to enable browser audio. Microphone and MIDI recording require browser permission and compatible devices. Serving over localhost is recommended over opening `index.html` directly because sample loading and browser device APIs work more consistently.
+Use PowerShell from the extracted project folder. The SDK script obtains the pinned .NET 10 SDK and verifies its SHA-512. The build uses the included native engine and scanner. To rebuild those two binaries from source, run the optional Build-Native script first with Visual Studio 2022 C++ tools and CMake.
 
-For the optional Windows edition, see [desktop/README.md](desktop/README.md). Building the native host is separate from running the web application.
+~~~powershell
+.\scripts\Get-Sdk.ps1
+.\scripts\Build.ps1
+.\scripts\Test.ps1
+~~~
 
-## What you can do
+Tests use Node.js 22 or newer and isolated profiles. Plugin fixture tests run only when a local tests/native-plugin-fixtures.json is supplied. The rebuilt application goes to artifacts/ScoreDAW-Windows-x64-0.1.3. **Abrir ScoreDAW.cmd** prefers that build when available and otherwise runs the bundled executable.
 
-- Compose manually or generate an editable full song by genre, band or guitarist, including classical, romantic and symphonic arrangements and instrumental Hendrix-style profiles.
-- Use **Create Song** for a complete arrangement, **Generate** for the selected track, and **More → Arrange Instruments & Sections** for detailed section roles.
-- Edit in Pattern, Piano Roll, Score, Tab or Score + Tab. Piano uses treble and bass staves. Selecting a track opens its appropriate editor; manually choosing a tab retains the track.
-- Cue playback from the arrangement, pause/resume, rewind and practise with a loop. Song looping begins disabled.
-- Record microphone/interface audio or live MIDI with a metered count-in, automatic bar-range punch in/out and multiple takes. Import existing audio or MIDI files.
-- Compare takes and build a Comp track. Edit clip position, source trim, length, gain, fades and reverse. Recording Studio adds waveform editing before insertion.
-- Draw MIDI pitch-bend, modulation and sustain-pedal curves. Add markers and regions, and freeze/restore instrument tracks.
-- Shape sampled/modelled guitars, pianos, winds, strings and Voz Viva singers with instrument panels, presets and track effects.
-- Save editable projects, create local recovery points, export guided mixes/stems, and use advanced WAV, MP3, MIDI, MusicXML and print/PDF outputs.
+The C# host lives under src/Host and the native C++ sources under src/Native. The web folder contains the desktop application assets. The included build-info.json identifies the prebuilt executable. The provenance folder records upstream versions and development history. Machine-specific profiles, backups, local plugin paths, SDK files and development logs are excluded.
 
-Browser storage and local recovery points are not a replacement for saving a portable project file. External sample folders and optional sound packs may need to be reconnected on another computer. Imported audio is not automatically time-stretched when the project tempo changes.
+## Checksums and licenses
 
-## New in the December 12 web update
-
-Use **Auto Generate Full Song** to explore the expanded Band, Guitarist, Classical and Symphonic menus. Try the acoustic-to-electric rock arrangements, new bass figures, Paco de Lucía flamenco forms and Joe Pass jazz guitar. The artist presets guide composition and instrumentation. Singing uses the built-in Voz Viva voices and original lyrics.
-
-Generate a song or track to return to the start. When Play shows an hourglass, the instruments are loading. Stop cancels preparation. The [vocal guide](docs/Vocal-Lyrics.html) covers score lyrics. For local hosting serve the entire folder, including the neural voice model and its notices.
-
-## Contributing
-
-Issues and pull requests are welcome. Please describe the problem, steps to reproduce, browser/OS, and the expected result. For audio/MIDI issues, include the instrument, input/output setup and whether the problem happens during playback, recording or export.
-
-Keep changes focused, preserve existing functionality and test the relevant editor and playback path. Device-dependent recording behaviour needs testing with real hardware; browser smoke checks alone cannot establish latency or perceived audio quality.
-
-## Sounds, attribution and redistribution
-
-The ScoreDAW source code is MIT licensed; third-party samples, models and components retain their own terms. Keep their notices and attribution. See [LICENSE](LICENSE), the [manual credits](manual/en.html#credits), the lab `CREDITS.md` files and [Voz Viva sources and licences](tools/voz-viva/FUENTES-Y-LICENCIAS.md).
-
-Optional Ableton/FL Studio factory sound packs are **not included**. The existing `Build Sound Packs.cmd` / `tools/build_sound_packs.py` workflow requires your own licensed local libraries. Original reference-song collections, private exports, backup folders and build caches are not part of this repository.
+See [SHA256SUMS.txt](SHA256SUMS.txt) for the portable binaries. The [MIT license](LICENSE) covers the ScoreDAW source. Third-party components and samples retain their own terms. See [licenses](licenses), [Voz Viva credits](web/tools/voz-viva/FUENTES-Y-LICENCIAS.md) and the included instrument credits.

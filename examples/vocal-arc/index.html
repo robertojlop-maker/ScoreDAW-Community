@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScoreDAW · Arco vocal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121225;color:#f5f3ff;font:17px/1.55 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:36px 22px 60px}h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:8px 0 18px}p{color:#c9c5dd}.tag{color:#b4fc93;font-weight:700}article{padding:22px;margin:20px 0;border:1px solid #47405e;border-radius:16px;background:#1d1b34}h2{margin:0 0 7px;font-size:23px}audio{width:100%;display:block;margin-top:18px}.arc{display:flex;align-items:flex-end;gap:12px;min-height:140px;margin:24px 0}.part{flex:1;text-align:center}.bar{background:#5d4b92;border-radius:10px 10px 0 0;min-height:25px;margin:0 10px 8px}.peak{background:linear-gradient(#d1fc9c,#5bb6cd)}small{color:#bbb6cf}strong{color:#f5f3ff}.steps{padding-left:22px}.note{border-left:3px solid #aa89ff;padding-left:16px}a{color:#c6b8ff}@media(max-width:500px){main{padding:24px 16px}.arc{gap:0}.bar{margin-inline:5px}}
+</style>
+<main>
+<div class="tag">ScoreDAW para Windows · 0.1.1</div>
+<h1>De la calma al clímax.<br>Y de vuelta a la calma.</h1>
+<p>Eso se llama <strong>arco dinámico de la interpretación</strong>. El clímax es su punto de mayor intensidad; el puente puede prepararlo y el último coro puede contenerlo.</p>
+<div class="arc" aria-label="Estrofa suave, clímax intenso, salida suave"><div class="part"><div class="bar" style="height:40px"></div>Estrofa<br><small>Contenida</small></div><div class="part"><div class="bar peak" style="height:100px"></div>Clímax<br><small>Alto y sostenido</small></div><div class="part"><div class="bar" style="height:30px"></div>Salida<br><small>Vuelve la calma</small></div></div>
+<p>Escucha con un volumen cómodo. Cada muestra contiene esos tres fragmentos, separados por pausas breves. La voz, letra y canción son las mismas; cambia el modo de interpretación. Se escucha solo la voz para facilitar la comparación.</p>
+<article><h2>1. Original</h2><small>La melodía antes de aplicar el arco.</small><audio controls preload="metadata" src="original.wav"></audio></article>
+<article><h2>2. Natural</h2><small>Crecimiento moderado y una nota final de frase más larga. Opción predeterminada para canciones nuevas con letra.</small><audio controls preload="metadata" src="natural.wav"></audio></article>
+<article><h2>3. Dramático</h2><small>Más contraste, una nota más alta y sostenida y una salida suave.</small><audio controls preload="metadata" src="dramatic.wav"></audio></article>
+<p class="note">Esto modifica la partitura y la energía de la voz. El desgarro de garganta todavía necesita desarrollo y evaluación por escucha; estas muestras no intentan imitar a un cantante concreto.</p>
+<h2>Probarlo en tu canción</h2>
+<ol class="steps"><li>Selecciona la pista <strong>Lead Vocal</strong> con voz realista y letra.</li><li>En <strong>Inspector → Sound Slot → Vocal arc</strong>, elige Natural o Dramatic.</li><li>Usa <strong>Go to climax</strong> y pulsa Play para oír ese punto con toda la banda.</li><li>Elige <strong>Original interpretation</strong> para recuperar la melodía previa, o usa Ctrl+Z para deshacer el último cambio.</li></ol>
+<p>El arco queda guardado en el proyecto. Las canciones existentes conservan su interpretación hasta que elijas cambiarla. Las demás pistas y las palabras se mantienen.</p>
+<p><a href="../../docs/PERFORMANCE-Y-CLIMAX.md">Detalles de la implementación y las pruebas</a></p>
+</main></html>
