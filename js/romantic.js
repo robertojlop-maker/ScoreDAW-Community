@@ -481,6 +481,8 @@
       last.pitch = H.nearest(last.pitch, [target].concat(end ? [] : pcs), lo, hi);
     }
     H.resolveLine(notes, pcs, beat, lo, hi);
+    // resolveLine can land two neighbouring notes on the same chord tone again: the line keeps moving (classical.js)
+    if (H.avoidRepeats) H.avoidRepeats(notes, null, pcs, scalePcs, beat, lo, hi);
     return notes;
   }
 
@@ -489,7 +491,13 @@
     const { style, id, B, beat, lo, hi, pcs, scalePcs, mood, bar } = ctx;
     if (style === 'simple' || !notes.length) return notes;
     const scale = []; for (let p = lo - 2; p <= hi + 2; p++) if (scalePcs.includes(pc(p))) scale.push(p);
-    const stepFrom = (p, k) => { const i = scale.indexOf(H.nearest(p, scalePcs, lo - 2, hi + 2)); return scale[clamp(i + k, 0, scale.length - 1)]; };
+    const stepFrom = (p, k) => { const i = scale.indexOf(H.nearest(p, scalePcs, lo - 2, hi + 2)); // Reflect the solo violin's run at the edge of its register. Clamping
+      // every out-of-range step to the same pitch created up to seven identical attacks.
+      if ((id === 'violin' || id === 'soloviolin') && scale.length > 1) {
+        const edge = scale.length - 1, step = Math.abs(i + k) % (2 * edge);
+        return scale[step <= edge ? step : 2 * edge - step];
+      }
+      return scale[clamp(i + k, 0, scale.length - 1)]; };
     const bowed = isString(id), out = [];
     const busy = mood === 'climax' || mood === 'building';
     notes.forEach((n, i) => {
@@ -513,6 +521,9 @@
           if (kind === 'arp') {
             // arpeggio up the chord and back down (bariolage), never stuck on the top note
             const ct = []; for (let q = n.pitch; q <= Math.min(hi + 2, n.pitch + 19); q++) if (pcs.includes(pc(q))) ct.push(q);
+            if ((id === 'violin' || id === 'soloviolin') && ct.length < 2) {
+              for (let q = n.pitch - 1; q >= lo - 2 && ct.length < 3; --q) if (pcs.includes(pc(q))) ct.push(q);
+            }
             const cycle = ct.length > 1 ? ct.concat(ct.slice(1, -1).reverse()) : ct;
             p = cycle[k % cycle.length];
           }
@@ -826,6 +837,7 @@
           notes = followHarmony(notes, song, tick, { ...c, low: c.lo - 24, high: c.hi, length: B }, H);
           notes.forEach(n => { n.voice = n.voice || 2; n.vel = clamp(Math.round(n.vel ?? c.vel), 25, 112); });
           if (isString(id)) notes.forEach(n => { n.tech = n.tech && (n.tech.pizz || n.tech.trem || n.tech.arco || n.tech.stacc) ? n.tech : { arco: true }; });
+          if (ownMelody && id === 'violin' && !final) SDAW.melodyFlow?.violin(track, notes, song, tick, B, c);
           H.assignPart(track, notes, song, section, bar, B);
         });
       }

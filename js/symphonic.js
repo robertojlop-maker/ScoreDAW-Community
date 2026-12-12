@@ -1535,6 +1535,8 @@
             notes = E.followHarmony(notes.filter(n => !n.fixed), song, tick, { ...c, beat: Math.min(c.beat, 4), low: c.lo - 24, high: c.hi, length: B }, H).concat(fixed);
           }
           notes = notes.filter(n => n.at < B - .05 && n.dur > .05).map(n => ({ ...n, dur: Math.min(n.dur, B - n.at) }));
+          if (!final && role === 'melody' && !ext && (id === 'violin' || id === 'soloviolin'))
+            SDAW.melodyFlow?.violin(track, notes, song, tick, B, c);
           const compass = COMPASS[id];
           if (compass) notes.forEach(n => {
             const p0 = n.pitch; while (n.pitch < compass[0]) n.pitch += 12; while (n.pitch > compass[1]) n.pitch -= 12;
@@ -1574,6 +1576,9 @@
       choices.map(([v, h]) => el('option', { value: v, selected: v === value ? true : null }, h)));
     const name = id => S.names[id];
     const autoName = S.autoPreset(opts, style);
+    if (style.profile.concertVoice) parent.append(row('Voz Viva',select([
+      ['on',['satb','requiem'].includes(style.profile.concertVoice)?'SATB choir':style.profile.concertVoice==='duet'?'Tenor and mezzo':'Soprano'],
+      ['off','Orchestra only']],c.concertVoice||'on',v=>{c.concertVoice=v;})));
     /* ---- 1. orchestra ---- */
     parent.append(el('div', { class: 'ag-sub', 'data-help': 'A ready-made orchestra, or switch instruments on and off one by one (Custom). On Auto every idea may use a different orchestra of the character.' }, '1 · Orchestra'));
     parent.append(row('Orchestra', select([['auto', 'Auto (varies) · ' + CONFIG.presets.find(p => p[0] === autoName)[1].toLowerCase()],

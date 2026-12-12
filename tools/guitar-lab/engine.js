@@ -760,7 +760,7 @@
       // amp
       // a real amp capture that is not loaded (yet, or failed) is replaced by the most similar built-in amp
       const Aw = GL.AMPS[s.ampModel] || GL.AMPS['Clean (Twin)'];
-      const namLive = !!Aw.nam && GL.namAvailable() && this.namReady === GL.userKey(Aw.nam);
+      const namLive = !this.previewAmp && !!Aw.nam && GL.namAvailable() && this.namReady === GL.userKey(Aw.nam);
       const A = Aw.nam && !namLive ? GL.AMPS[GL.NAM_FALLBACK[s.ampModel]] || GL.AMPS['Clean (Twin)'] : Aw;
       this.lastType = type;
       const drive = s.gain / 10, k1 = A.k + A.kr * drive * drive, k2 = A.k2 + A.k2r * drive * drive;
@@ -788,7 +788,7 @@
       const irFile = C.ir && GL.namAvailable() ? GL.userKey(C.ir) : null;
       this.useIR('cab', irFile, opts);
       this.lastSet = set; this.lastS = s;
-      this.routeAmpCab(set, s, namFile, irFile, CM);
+      this.routeAmpCab(set, s, this.previewAmp ? null : namFile, irFile, CM);
       // sound source
       const mode = this.sourceMode(type, s);
       this.mode = mode;
@@ -1018,7 +1018,7 @@
           // the track was deleted / the song replaced while the amp was loading: end the new processor at once
           if (this.disposed) { try { made.port.postMessage({ type: 'dispose' }); made.disconnect(); } catch (e) { /* closed */ } return; }
           this.namNode = made;
-          if (!this.asleep) n.namIn.connect(this.namNode);
+          if (!this.asleep && !this.previewAmp) n.namIn.connect(this.namNode);
           this.namNode.connect(n.namOut);
         }
         const info = await GL.namLoad(this.namNode, file, () => tok === this.namTok);
@@ -1057,6 +1057,20 @@
      * Idle engines cost CPU (6 strings + the NAM network run on silence). sleep() cuts the
      * string model and the NAM input so the browser skips them; wake() before the next note.
      */
+    setPreviewAmp(enabled) {
+      if (!!this.previewAmp === enabled) return;
+      this.previewAmp = enabled;
+      clearTimeout(this.ampDisconnect);
+      if (this.namNode && !this.asleep) {
+        if (!enabled) this.n.namIn.connect(this.namNode);
+        else this.ampDisconnect = setTimeout(() => {
+          if (this.previewAmp && !this.disposed && !this.asleep) {
+            try { this.n.namIn.disconnect(this.namNode); } catch (_) { /* already idle */ }
+          }
+        }, 55);
+      }
+      if (this.lastS) this.apply(this.lastType, this.lastS, { noWorklet: true });
+    }
     sleep() {
       if (this.asleep) return; this.asleep = true;
       try { this.node.port.postMessage({ type: 'sleep' }); } catch (e) { /* closed */ }
@@ -1070,7 +1084,7 @@
       if (!this.asleep) return; this.asleep = false;
       try { this.node.port.postMessage({ type: 'wake' }); } catch (e) { /* closed */ }
       this.node.connect(this.n.modelGain);
-      if (this.namNode) this.n.namIn.connect(this.namNode);
+      if (this.namNode && !this.previewAmp) this.n.namIn.connect(this.namNode);
       if (this.namPed && this.namPedReady && !this.namPedOn) { this.n.pedSend.connect(this.namPed); this.namPedOn = true; }
       Object.keys(this.aw).forEach(k => { const a = this.aw[k]; if (a.wake) { a.wake = false; a.from.connect(a.node); a.on = true; } });
     }

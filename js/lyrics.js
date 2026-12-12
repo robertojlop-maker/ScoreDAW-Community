@@ -71,6 +71,38 @@
   const s=doc.sections;if(kind==='verse'||kind==='part')return occurrence>0?(s.verse2||s.verse||s.chorus):(s.verse||s.chorus);
   return s[kind]||s.chorus||s.verse||Object.values(s)[0];
  }
+ // Use the pronunciation units, so one vowel can be held without repeating the
+ // onset or stretching the final consonant. Integer grid units keep words aligned.
+ const lightWords=new Set('a an the and or but of to for from in on at by with as is am are was were be it that my your our his her than'.split(' '));
+ function phraseRhythm(line,span,kind,number,song){
+  const grid=6, size=Math.floor(span*grid+1e-6), min=Math.ceil(.125*song.tempo/15*grid-1e-6);
+  if(min*line.length>size)throw Error('Too many syllables for this tempo. Shorten the lines or lower the tempo.');
+  const seed=(Number(song.gen?.seed)||0)+number*5+line.length;
+  const breath=Math.min(size-min*line.length,Math.round(Math.min(span*.13,[1.5,2,2.5,3][Math.abs(seed)%4])*grid));
+  const space=size-breath;
+  const weights=line.map((u,i)=>{
+   const end=u.syllabic==='end'||u.syllabic==='single', light=lightWords.has(u.word);
+   const vowel=/(?:ee|ea|ai|ay|ow|oa|oo|igh|ou|[aeiou]r|[aeiou][^aeiou]e$)/i.test(u.text);
+   const stress=SDAW.ENGLISH_WORDS?.[u.word]?.stress?.[u.index];
+   const strong=stress===1||(!light&&(vowel||u.syllabic==='begin'));
+   const length=light?.55:strong?1.35:end?1.06:.69;
+   const pulse=[1.12,.84,1.24,.96,.82,1.08][Math.abs(seed+i)%6];
+   if(u.lineEnd)return (kind==='chorus'?2.95:kind==='bridge'?2.6:2.15)*(vowel?1.17:1);
+   return length*pulse*(end&&u.syllabic!=='single'&&vowel?1.18:1);
+  });
+  // Favour ordinary and dotted values. Recalculate the remaining budget after
+  // each onset, reserving the minimum singing time for every following syllable.
+  const points=[0], values=[1,1.5,2,3,4,6,8,12,16].map(x=>x*grid);
+  let left=space,sum=weights.reduce((a,b)=>a+b,0);
+  weights.forEach((w,i)=>{
+   const rest=weights.length-i-1, max=left-rest*min, ideal=left*w/sum;
+   const candidates=values.filter(v=>v>=min&&v<=max);
+   const cost=v=>Math.abs(v-ideal)+(v===points.at(-1)-points.at(-2)?2:0);
+   const length=!rest?left:candidates.length?candidates.reduce((a,b)=>cost(b)<cost(a)?b:a):min;
+   left-=length;sum-=w;points.push(space-left);
+  });
+  return points.map(n=>n/grid);
+ }
  function arrangeText(track,doc,fit,sections){
   const store=SDAW.store,song=store.song,B=SDAW.barTicks(),original=onsets(track);
   if(!original.length)throw Error('Write or generate a vocal melody first, then apply lyrics.');
@@ -109,11 +141,9 @@
      const p=SDAW.makePattern('notes','Vocal · '+section.name,end-begin,track.color);const clip={id:SDAW.uid('clp'),kind:'pattern',patternId:p.id,start:begin,len:p.length};
      units.forEach((line,li)=>{
       const lineStart=(end-begin)*li/units.length,span=(end-begin)/units.length;
-      const minimum=.125/((60/s.song.tempo)/4),room=span-Math.min(2,span*.12);
-      if(room/line.length<minimum)throw Error('Too many syllables for the tempo in '+section.name+'. Shorten the lines or lower the tempo.');
-      const weights=line.map((_,i)=>i===line.length-1?1.9:1),sum=weights.reduce((a,b)=>a+b,0);let weight=0;
+      const rhythm=phraseRhythm(line,span,sectionKind(section),li,s.song);
       line.forEach((u,i)=>{
-       const start=lineStart+room*weight/sum;weight+=weights[i];const next=lineStart+room*weight/sum;
+       const start=lineStart+rhythm[i],next=lineStart+rhythm[i+1];
        const template=notes.reduce((best,n)=>Math.abs(n.start-(begin+start))<Math.abs(best.start-(begin+start))?n:best,notes[0]);
        const voice=SDAW.CONFIG_VV?.voices.find(v=>v.id===track.params?.vv?.voice),range=SDAW.rockVoices?.current(track)?.range||voice?.range||[48,78];let pitch=template.pitch;
        while(pitch<range[0]&&pitch+12<=range[1])pitch+=12;while(pitch>range[1]&&pitch-12>=range[0])pitch-=12;pitch=Math.max(range[0],Math.min(range[1],pitch));
@@ -176,6 +206,7 @@
    L.apply(track,doc,{fit:true,raw:true,sections});
    if(!track.vocalArc&&SDAW.rockVoices?.current(track))track.vocalArc={version:1,mode:'natural',peak:null};
    if(SDAW.vocalArc&&track.vocalArc?.mode&&track.vocalArc.mode!=='off')SDAW.vocalArc.apply(SDAW.store.song,track,track.vocalArc.mode,{sections});
+   SDAW.melodyFlow?.vocal(SDAW.store.song,track,sections);
    if(opts.lyricBefore&&sections){
     const B=SDAW.barTicks(),outside=SDAW.store.trackNotes(track).filter(n=>!sections.some(sec=>n.start>=sec.start*B-.001&&n.start<(sec.start+sec.length)*B-.001));
     const restored=outside.map(n=>{const a=opts.lyricBefore.get(n.start.toFixed(5)+'|'+n.id);return a?{...a,at:L.key(n)}:null;}).filter(Boolean),keys=new Set(restored.map(a=>a.at));

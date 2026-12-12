@@ -107,6 +107,31 @@
       form: 'Intro:4 Pulse (Verse):8 Rise (Pre-Chorus):4 Stillness (Bridge):8 Pulse return (Chorus):8 Coda (Outro):4',
       on: ['piano', 'violin', 'viola', 'cello']
     },
+    fugue: {
+      name:'Fugue · Four-part fugue', tempo:[68,126,94], mode:'minor', lead:'violin', interaction:'imitation',
+      notes:[0,2,1,0,4,3,2],rhythm:[4,2,2,2,2,2,2],texture:'counter',
+      major:['I V I V','ii V7 I IV','vi ii V7 I'],minor:['i V i V','iv V7 i iv','bVI iv V7 i'],
+      form:'Subject and answer (Intro):4 Episode (Verse):8 Inversion (Bridge):8 Stretto (Chorus):8 Coda (Outro):4',
+      on:['violin','violin2','viola','cello']
+    },
+    quartet: {
+      name:'Chamber · String quartet',tempo:[64,152,108],mode:'major',lead:'violin',reply:'violin2',interaction:'rotate',
+      notes:[0,2,1,3,4,2,1,0],rhythm:[3,1,2,2,4,2,2],texture:'counter',
+      major:['I IV ii V7','vi iii IV I','ii V7 vi IV'],minor:['i iv bVI V7','bIII bVII iv V7','bVI iv V7 i'],
+      roles:{violin2:'counter',viola:'arpeggio',cello:'walking'},meters:[['4/4',2],['3/4',1]],
+      on:['violin','violin2','viola','cello']
+    },
+    latinGuitar: {
+      name:'Guitar · Latin American guitar',tempo:[76,156,108],mode:'minor',lead:'guitar',interaction:'solo',
+      notes:[0,2,4,3,1,0],rhythm:[2,2,2,2,2,2],texture:'arpeggio',meters:[['6/8',2],['3/4',1]],
+      major:['I V7 vi IV','ii V7 I I','vi IV ii V7'],minor:['i iv V7 i','bIII bVII bVI V7','iv i V7 i'],on:['guitar']
+    },
+    virtuosoPiano: {
+      name:'Piano · Virtuoso Romantic piano',tempo:[64,144,98],mode:'minor',lead:'piano',interaction:'solo',
+      notes:[0,1,3,2,4,6,5,3],rhythm:[3,1,2,2],texture:'arpeggio',
+      major:['I III7 vi IV','IV iv I V7','ii V7 vi IV'],minor:['i bVI iv V7','bIII bVII bVI V7','iv iio V7 i'],
+      form:'Prelude (Intro):4 Cantabile (Verse):8 Agitato (Bridge):8 Cadenza (Solo):4 Grand reprise (Chorus):8 Coda (Outro):4',on:['piano']
+    },
     romantic: SDAW.romantic.profile
   };
 
@@ -300,9 +325,38 @@
     return notes;
   }
 
+  /** A melody note never repeats the note before it (Roberto, 2026-12-12: too many equal notes in a row).
+   *  resolveLine moves the notes outside the chord to the nearest chord tone, so two neighbouring degrees
+   *  often landed on the SAME pitch. A repeated note now moves on, in the direction the line is going:
+   *  to the next chord tone (a note on a beat, a long note or the last note) or to the next scale step
+   *  (a short note between beats). The ornament at the end of a bar (trill / run) is left as written. */
+  function avoidRepeats(notes, before, pcs, scale, beat, low, high, keepFrom = Infinity) {
+    const short = Math.max(1, beat / 2);
+    let prev = before, dir = 1;
+    notes.forEach((note, i) => {
+      if (note.at >= keepFrom) return;
+      const nextNote = notes[i + 1] && notes[i + 1].at < keepFrom ? notes[i + 1] : null;
+      if (prev != null && note.pitch === prev) {
+        const tones = note.at % beat !== 0 && note.dur <= short && nextNote ? scale : pcs;
+        const next = nextNote ? nextNote.pitch : null;
+        if (next != null && next !== prev) dir = Math.sign(next - prev);
+        const pick = d => {
+          let best = null;
+          for (let p = prev + d; p >= low && p <= high; p += d) if (tones.includes(pc(p)) && p !== next) { best = p; break; }
+          return best;
+        };
+        const moved = pick(dir) ?? pick(-dir);
+        if (moved != null) note.pitch = moved;
+      }
+      if (prev != null && note.pitch !== prev) dir = Math.sign(note.pitch - prev);
+      prev = note.pitch;
+    });
+    return notes;
+  }
+
   function theme(state, context) {
     const { bar, index, voice, upper, low, high, chord, pcs, section, rng, profile, density, complexity, mode, key, guitar, ornament, beat } = context;
-    const notes = [], B = context.length;
+    const notes = [], B = context.length, before = state.pitch;   // the last note of the bar before (the ornament overwrites state.pitch)
     const material = profile.notes;
     const variant = section === 'bridge' ? -1 : 1;
     const ordered = barScale(mode, key, pcs, profile.steps);
@@ -329,7 +383,11 @@
         const base = nearest(state.pitch ?? anchor, pcs, low + 4, high - 5);
         const start = Math.max(0, scaleNotes.indexOf(base));
         const count = Math.max(2, Math.round((B - at) * 2));
-        const direction = guitar || bar % 4 >= 2 ? -1 : 1;
+        let direction = guitar || bar % 4 >= 2 ? -1 : 1;
+        // a run that does not fit in the instrument's range turns round (it used to stop on the lowest /
+        // highest note and repeat it: a row of equal sixteenths)
+        if (direction > 0 && start - (count - 1) < 0) direction = -1;
+        else if (direction < 0 && start + (count - 1) > scaleNotes.length - 1) direction = 1;
         const upperNote = scaleNotes[Math.min(scaleNotes.length - 1, start + 1)];
         for (let j = 0; j < count; j++) {
           const pitch = ornament === 'trill' ? (j % 2 ? upperNote : base)
@@ -346,6 +404,7 @@
     const last = notes.filter(n => n.at < ornamentAt).at(-1);
     if (last && bar % 4 === 3) last.pitch = nearest(last.pitch, pcs, low, high);
     resolveLine(notes, pcs, beat, low, high, ornamentAt);
+    avoidRepeats(notes, before, pcs, ordered, beat, low, high, ornamentAt);
     const tail = notes.filter(n => n.at < ornamentAt).at(-1);
     if (tail) state.pitch = tail.pitch;
     if (ornamentAt < Infinity) state.pitch = notes.at(-1).pitch;
@@ -612,6 +671,12 @@
               else n.tech = { arco: true };
             });
           }
+          if (solo && id === 'violin' && !final && !ornament) {
+            SDAW.melodyFlow?.violin(track, notes, song, tick, length, {
+              beat: phrasing.beat, lo: low, hi: high, pcs: pitches,
+              scalePcs: barScale(opts.mode, opts.key, pitches, profile.steps)
+            });
+          }
           assignPart(track, notes, song, section, bar, length);
         });
       }
@@ -620,7 +685,7 @@
   };
 
   /** helpers shared with the Romantic arranger (romantic.js) */
-  C.helpers = { nearest, barScale, resolveLine, guitarShape, assignPart, chordReader, letRing };
+  C.helpers = { nearest, barScale, resolveLine, avoidRepeats, guitarShape, assignPart, chordReader, letRing };
 
   // True ties sustain a pitch across the barline. Bow slurs connect a phrase of different pitches.
   C.phrase = function (song) {
