@@ -58,7 +58,11 @@
         if (status === 255) {
           const kind = byte(), length = variable(); need(length);
           const data = bytes.subarray(position, position + length);
-          if (kind === 3) name = new TextDecoder().decode(data).replace(/\0/g, '').trim();
+          if (kind === 3) {
+            try { name = new TextDecoder('utf-8',{fatal:true}).decode(data); }
+            catch { name = new TextDecoder('windows-1252').decode(data); }
+            name = name.replace(/\0/g,'').trim();
+          }
           if (kind === 81 && length === 3 && tempo === null) tempo = 60000000 / (data[0] * 65536 + data[1] * 256 + data[2]);
           if (kind === 88 && length >= 2 && meter === null) meter = [data[0], 2 ** data[1]];
           position += length;
@@ -104,11 +108,11 @@
     return SDAW.findInstrument(names);
   }
 
-  MI.importFile = async function (file, at, importingFromDialog) {
+  MI.importFile = async function (file, at, importingFromDialog, exchange) {
     const s = SDAW.store, song = s.song;
     const busy = () => SDAW.liveRecording?.session || (SDAW.liveRecording?.importing && !importingFromDialog);
     if (s.rendering || busy()) throw new Error('Finish recording or exporting before importing MIDI.');
-    const parsed = MI.parse(await file.arrayBuffer());
+    const parsed = exchange || MI.parse(await file.arrayBuffer());
     if (s.song !== song || s.rendering || busy()) throw new Error('The project changed while reading the file. Import it again.');
     const start = Math.max(0, at || 0);
     const factor = parsed.ticksPerBeat ? 4 / parsed.ticksPerBeat : parsed.secondsPerTick / SDAW.audio.tickDur();
@@ -118,13 +122,16 @@
       if (!groups.has(key)) groups.set(key, { source, channel: note.channel, program: note.program, notes: [] });
       groups.get(key).notes.push(note);
     }));
+    const adopt = exchange && !song.tracks.some(t=>t.clips.length) && Number.isFinite(parsed.tempo) && parsed.tempo>=20 && parsed.tempo<=400;
+    const sig = adopt && parsed.meter && parsed.meter[0]>=1 && parsed.meter[0]<=16 && parsed.meter[0]*16/parsed.meter[1]>=2 && [2,4,8].includes(parsed.meter[1]) ? parsed.meter : null;
+    const bar = sig ? sig[0]*16/sig[1] : SDAW.barTicks();
     const additions = [...groups.values()].map(group => {
       const drum = group.channel === 9;
       const track = SDAW.makeTrack(drum ? SDAW.findInstrument('Studio Kit') : instrument(group.program),
-        (group.source.name || file.name.replace(/\.midi?$/i, '')) + ' · Ch ' + (group.channel + 1));
+        (group.source.name || file.name.replace(/\.midi?$/i, '')) + (exchange && !group.source.notes.some(n=>n.channel!==group.channel) ? '' : ' · Ch ' + (group.channel + 1)));
       if (!drum) { track.midiExpr = { bend: [], mod: [], sustain: [] }; (group.source.controllers || []).filter(c=>c.channel===group.channel).forEach(c=>track.midiExpr[c.kind].push({t:start+c.t*factor,v:c.v})); }
       const last = group.notes.reduce((value, n) => Math.max(value, (n.start + n.duration) * factor), 0);
-      const length = Math.max(SDAW.barTicks(), Math.ceil(last / SDAW.barTicks()) * SDAW.barTicks());
+      const length = Math.max(bar, Math.ceil(last / bar) * bar);
       const pattern = SDAW.makePattern(drum ? 'drums' : 'notes', track.name, length, track.color);
       if (drum) {
         const mapping = { 35: 'kick', 36: 'kick', 37: 'snare', 38: 'snare', 40: 'snare', 39: 'clap', 42: 'hhc', 44: 'hhc', 46: 'hho',
@@ -141,10 +148,15 @@
       }
       return { track, pattern };
     });
-    s.mutate('Import MIDI', () => additions.forEach(({ track, pattern }) => {
+    s.mutate('Import MIDI', () => {
+      if(adopt) song.tempo=Math.round(parsed.tempo*1000)/1000;
+      if(sig) song.timeSig=sig.slice();
+      additions.forEach(({ track, pattern }) => {
       s.song.tracks.push(track); s.song.patterns.push(pattern);
       s.placePattern(track, pattern, start, pattern.length);
-    }));
+      if(exchange) song.bars=Math.max(song.bars,Math.ceil((start+pattern.length)/bar));
+      });
+    });
     const first = additions.find(x => x.track.type !== 'drums') || additions[0];
     s.selectClip(first.track.id, first.track.clips[0].id);
     s.setCursor(start);

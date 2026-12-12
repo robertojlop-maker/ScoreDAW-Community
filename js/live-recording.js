@@ -37,6 +37,7 @@
       s.mutate('Import audio', () => {
         song.tracks.push(track); SDAW.registerSample(id);
         clip = s.placeAudio(track, id, at, length);
+        song.bars = Math.max(song.bars, Math.ceil((at + length) / SDAW.barTicks(song)));
       });
       s.selectClip(track.id, clip.id);
       SDAW.arrange.render();
