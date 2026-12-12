@@ -237,61 +237,7 @@
 
   /* ------------------------------------------------- instrument drawings */
   // stylized, generic drawings (no brand trade dress)
-  function instrumentArt(m) {
-    const W = 620, H = 330, kids = [svg('defs', {}, [
-      svg('linearGradient', { id: 'pgBlack', x1: 0, y1: 0, x2: 0, y2: 1 }, [svg('stop', { offset: '0%', 'stop-color': '#2b2b33' }), svg('stop', { offset: '100%', 'stop-color': '#07070a' })]),
-      svg('linearGradient', { id: 'pgWood', x1: 0, y1: 0, x2: 1, y2: 1 }, [svg('stop', { offset: '0%', 'stop-color': '#c58a4a' }), svg('stop', { offset: '100%', 'stop-color': '#6b3a17' })]),
-      svg('linearGradient', { id: 'pgPanel', x1: 0, y1: 0, x2: 0, y2: 1 }, [svg('stop', { offset: '0%', 'stop-color': '#3a3d48' }), svg('stop', { offset: '100%', 'stop-color': '#16171d' })])
-    ])];
-    const keys = (x, y, w, h, n) => {
-      const ww = w / n;
-      for (let i = 0; i < n; i++) kids.push(svg('rect', { x: x + i * ww, y, width: ww - 1, height: h, rx: 2, fill: '#f3f0e6', stroke: '#888' }));
-      for (let i = 0; i < n - 1; i++) if ([0, 1, 3, 4, 5].includes(i % 7)) kids.push(svg('rect', { x: x + (i + 0.68) * ww, y, width: ww * 0.62, height: h * 0.6, rx: 1.5, fill: '#111' }));
-    };
-    if (m === 'grand') {
-      // grand piano seen from above, lid open: strings in 3 colours (1 / 2 / 3 strings per note)
-      kids.push(svg('path', { d: 'M40 70 L520 70 C575 70 590 110 585 150 C578 205 520 220 470 232 C420 244 380 268 330 290 L40 290 Z', fill: 'url(#pgBlack)', stroke: '#555', 'stroke-width': 3 }));
-      kids.push(svg('path', { d: 'M58 86 L512 86 C560 88 570 118 566 150 C560 196 512 206 466 218 C418 229 376 252 330 272 L58 272 Z', fill: '#c9a46a' }));
-      const s = S();
-      for (let i = 0; i < 52; i++) {
-        const midi = 21 + Math.round(i * 87 / 51), n = midi <= s.monoTop ? 1 : midi <= s.biTop ? 2 : 3;
-        const y = 98 + i * 3.35, x1 = 92, x2 = 560 - Math.pow(i / 51, 1.4) * 240;
-        kids.push(svg('line', { x1, y1: y, x2, y2: y + 4 - i * 0.05, stroke: n === 1 ? '#ffb02e' : n === 2 ? '#22e0ff' : '#e8e8f0', 'stroke-width': n === 1 ? 2.4 : n === 2 ? 1.6 : 1.1, opacity: 0.9 }));
-      }
-      kids.push(svg('path', { d: 'M150 92 C 260 110 330 170 380 270', fill: 'none', stroke: '#7a5a2a', 'stroke-width': 6, opacity: 0.6 }));
-      kids.push(svg('rect', { x: 14, y: 70, width: 30, height: 220, rx: 4, fill: '#111', stroke: '#444' }));
-      for (let i = 0; i < 26; i++) kids.push(svg('rect', { x: 18, y: 74 + i * 8.3, width: 22, height: 7.3, rx: 1, fill: '#f3f0e6' }));
-      [['1 string', '#ffb02e', 80], ['2 strings', '#22e0ff', 200], ['3 strings', '#e8e8f0', 330]].forEach(([tx, c, x]) => { kids.push(svg('rect', { x, y: 304, width: 14, height: 6, fill: c })); kids.push(svg('text', { x: x + 20, y: 311, class: 'pg-lab' }, tx)); });
-    } else if (m === 'epiano') {
-      const wur = S().epModel.startsWith('Wur');
-      kids.push(svg('rect', { x: 30, y: 60, width: 560, height: 120, rx: 18, fill: wur ? '#c2b090' : 'url(#pgBlack)', stroke: '#555', 'stroke-width': 3 }));
-      kids.push(svg('rect', { x: 50, y: 74, width: 520, height: 26, rx: 6, fill: wur ? '#8a7a5a' : '#22232a' }));
-      ['VOLUME', 'BASS', 'TREBLE', 'VIBRATO'].forEach((tx, i) => { kids.push(svg('circle', { cx: 90 + i * 70, cy: 87, r: 8, fill: '#ddd', stroke: '#777' })); kids.push(svg('text', { x: 90 + i * 70, y: 117, 'text-anchor': 'middle', class: 'pg-lab small' }, tx)); });
-      kids.push(svg('text', { x: 520, y: 92, 'text-anchor': 'end', class: 'pg-lab' }, wur ? 'REED PIANO' : 'TINE PIANO 73'));
-      keys(50, 126, 520, 46, 36);
-      if (!wur) {
-        kids.push(svg('rect', { x: 70, y: 190, width: 480, height: 120, rx: 14, fill: 'url(#pgBlack)', stroke: '#444', 'stroke-width': 3 }));
-        [[200, 250], [420, 250]].forEach(([cx, cy]) => { kids.push(svg('circle', { cx, cy, r: 46, fill: '#1c1c22', stroke: '#333', 'stroke-width': 4 })); kids.push(svg('circle', { cx, cy, r: 14, fill: '#333' })); });
-      } else { kids.push(svg('line', { x1: 80, y1: 182, x2: 60, y2: 310, stroke: '#888', 'stroke-width': 6 })); kids.push(svg('line', { x1: 540, y1: 182, x2: 560, y2: 310, stroke: '#888', 'stroke-width': 6 })); }
-    } else if (m === 'synth') {
-      kids.push(svg('rect', { x: 20, y: 70, width: 580, height: 230, rx: 14, fill: 'url(#pgPanel)', stroke: '#555', 'stroke-width': 3 }));
-      kids.push(svg('rect', { x: 20, y: 70, width: 22, height: 230, rx: 6, fill: 'url(#pgWood)' })); kids.push(svg('rect', { x: 578, y: 70, width: 22, height: 230, rx: 6, fill: 'url(#pgWood)' }));
-      ['OSC 1', 'OSC 2', 'FILTER', 'ENV', 'LFO'].forEach((tx, i) => {
-        kids.push(svg('text', { x: 90 + i * 108, y: 96, 'text-anchor': 'middle', class: 'pg-lab small' }, tx));
-        for (let k = 0; k < 2; k++) kids.push(svg('circle', { cx: 70 + i * 108 + k * 40, cy: 122, r: 12, fill: '#d8dce3', stroke: '#777' }));
-      });
-      kids.push(svg('rect', { x: 60, y: 146, width: 500, height: 6, rx: 3, fill: '#36f1cd', opacity: 0.6 }));
-      keys(56, 168, 508, 120, 29);
-    } else {
-      kids.push(svg('rect', { x: 50, y: 40, width: 520, height: 140, rx: 10, fill: 'url(#pgWood)', stroke: '#3a1d08', 'stroke-width': 3 }));
-      const col = ['#8a4a20', '#8a4a20', '#f4f1e6', '#f4f1e6', '#111', '#f4f1e6', '#111', '#111', '#f4f1e6'], s = S();
-      for (let i = 0; i < 9; i++) { const v = s['db' + (i + 1)]; kids.push(svg('rect', { x: 210 + i * 22, y: 52, width: 14, height: 24 + v * 8, rx: 3, fill: col[i], stroke: '#000' })); }
-      keys(80, 110, 460, 30, 30); keys(80, 146, 460, 30, 30);
-      kids.push(svg('rect', { x: 120, y: 190, width: 380, height: 120, rx: 6, fill: 'url(#pgWood)', stroke: '#3a1d08', 'stroke-width': 3 }));
-      for (let i = 0; i < 13; i++) kids.push(svg('rect', { x: 140 + i * 27, y: 284, width: 22, height: 18, rx: 2, fill: '#2a1608' }));
-    }
-    return svg('svg', { class: 'rig-gtr', viewBox: '0 0 ' + W + ' ' + H }, kids);
-  }
+  function instrumentArt(m) { return SDAW.rigArt.keys(m, S()); }
 
   /* ======================================================== TAB: STRINGS == */
   function tabStrings(body) {

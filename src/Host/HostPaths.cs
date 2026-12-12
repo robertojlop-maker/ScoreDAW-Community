@@ -4,7 +4,7 @@ namespace ScoreDAW;
 
 internal static class HostPaths
 {
-    public const string Version = "0.1.4";
+    public const string Version = "0.1.6";
     public static string DataDir { get; private set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ScoreDAW.Windows");
     public static bool TestMode { get; private set; }
     public static int DebugPort { get; private set; }

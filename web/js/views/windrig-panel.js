@@ -212,63 +212,7 @@
 
   /* ------------------------------------------------- instrument drawings */
   // stylized, generic drawings of the instruments (no brand trade dress)
-  function instrumentArt(m, s) {
-    const W = 620, H = 330;
-    let kids = [svg('defs', {}, [
-      svg('linearGradient', { id: 'wgBrass', x1: 0, y1: 0, x2: 1, y2: 1 }, [svg('stop', { offset: '0%', 'stop-color': '#fff1a8' }), svg('stop', { offset: '45%', 'stop-color': '#e0a93a' }), svg('stop', { offset: '100%', 'stop-color': '#8a5a12' })]),
-      svg('radialGradient', { id: 'wgBell', cx: 0.5, cy: 0.5, r: 0.6 }, [svg('stop', { offset: '0%', 'stop-color': '#2a1a05' }), svg('stop', { offset: '70%', 'stop-color': '#8a5a12' }), svg('stop', { offset: '100%', 'stop-color': '#ffe28a' })]),
-      svg('linearGradient', { id: 'wgMute', x1: 0, y1: 0, x2: 1, y2: 0 }, [svg('stop', { offset: '0%', 'stop-color': '#8c8f99' }), svg('stop', { offset: '50%', 'stop-color': '#e8eaf0' }), svg('stop', { offset: '100%', 'stop-color': '#6b6e78' })])
-    ])];
-    kids.push(svg('ellipse', { cx: W / 2, cy: H - 22, rx: 250, ry: 14, fill: 'rgba(54,241,205,.12)' }));
-    const art = [], top = kids;
-    kids = art;                          // the drawing goes into its own group (moved clear of the labels)
-    if (m === 'tenorsax') {
-      // neck + mouthpiece, straight body, U-bow, bell opening up and to the right
-      const body = 'M150 40 C190 30 225 34 250 52 L262 62 L258 74 L246 70 L250 250 C252 300 330 312 372 290 C398 276 410 250 414 212 L410 176 C440 166 470 172 486 190 C470 206 452 218 440 228 C438 270 410 312 360 318 C300 324 228 304 228 250 L224 78 C210 64 186 56 160 60 Z';
-      kids.push(svg('path', { d: body, fill: 'url(#wgBrass)', stroke: '#6b430c', 'stroke-width': 2.5 }));
-      kids.push(svg('ellipse', { cx: 448, cy: 192, rx: 40, ry: 13, transform: 'rotate(-24 448 192)', fill: 'url(#wgBell)', stroke: '#ffe28a', 'stroke-width': 2 }));
-      kids.push(svg('path', { d: 'M110 44 L152 40 L160 60 L118 60 Z', fill: '#151515', stroke: '#444' }));                    // mouthpiece
-      kids.push(svg('rect', { x: 104, y: 46, width: 12, height: 12, rx: 3, fill: '#bfae8a' }));                                   // reed tip
-      // keys and pads along the body
-      [[238, 100], [238, 130], [238, 160], [238, 190], [240, 222], [246, 256], [270, 286], [306, 296]].forEach(([x, y], i) => {
-        kids.push(svg('circle', { cx: x + 14, cy: y, r: 9, fill: '#f6e6b0', stroke: '#7a5412', 'stroke-width': 2 }));
-        kids.push(svg('circle', { cx: x + 14, cy: y, r: 4, fill: i % 2 ? '#e7d3a0' : '#fff7d6' }));
-      });
-      kids.push(svg('path', { d: 'M266 96 C300 110 300 170 270 200', fill: 'none', stroke: '#c9932f', 'stroke-width': 3 }));       // key rods
-      kids.push(svg('path', { d: 'M226 110 C200 140 204 210 228 236', fill: 'none', stroke: '#c9932f', 'stroke-width': 3 }));
-    } else {
-      // trumpet seen from the side: mouthpiece + lead pipe (middle) → front tuning slide → 3 valves →
-      // back bow (left) → bell pipe (top) → bell (right)
-      const tube = (d, w) => kids.push(svg('path', { d, fill: 'none', stroke: 'url(#wgBrass)', 'stroke-width': w || 12, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-      kids.push(svg('path', { d: 'M52 156 L78 152 L78 166 L52 162 Z', fill: '#d9d9de', stroke: '#777' }));                        // mouthpiece
-      tube('M80 159 L470 159 C505 159 505 205 470 205 L395 205', 11);                                                           // lead pipe + front slide
-      tube('M285 222 L215 222 C170 222 170 122 215 122 L470 122', 12);                                                          // back bow + bell pipe
-      kids.push(svg('path', { d: 'M466 114 C510 112 540 92 568 64 L568 180 C540 152 510 132 466 130 Z', fill: 'url(#wgBrass)', stroke: '#6b430c', 'stroke-width': 2.5 }));
-      kids.push(svg('ellipse', { cx: 568, cy: 122, rx: 16, ry: 58, fill: 'url(#wgBell)', stroke: '#ffe28a', 'stroke-width': 2 }));
-      [300, 340, 380].forEach(x => {                                                                                               // valves
-        kids.push(svg('rect', { x: x - 13, y: 108, width: 26, height: 124, rx: 6, fill: 'url(#wgBrass)', stroke: '#6b430c', 'stroke-width': 2 }));
-        kids.push(svg('rect', { x: x - 4, y: 86, width: 8, height: 24, fill: '#d8d8de', stroke: '#666' }));
-        kids.push(svg('ellipse', { cx: x, cy: 84, rx: 13, ry: 5, fill: '#fff5d0', stroke: '#8a6a2a' }));
-      });
-      // mute in the bell
-      if (s.mute === 'Harmon mute') {
-        kids.push(svg('path', { d: 'M560 84 C600 84 610 100 610 120 C610 140 600 156 560 156 Z', fill: 'url(#wgMute)', stroke: '#444', 'stroke-width': 2 }));
-        kids.push(svg('rect', { x: 606, y: 112, width: 12, height: 16, rx: 3, fill: '#bfc2cc', stroke: '#444' }));
-        kids.push(svg('text', { x: 586, y: 200, 'text-anchor': 'middle', class: 'pg-lab small' }, 'HARMON'));
-      } else if (s.mute === 'Straight mute') {
-        kids.push(svg('path', { d: 'M562 98 L604 110 L604 130 L562 142 Z', fill: 'url(#wgMute)', stroke: '#444', 'stroke-width': 2 }));
-        kids.push(svg('text', { x: 586, y: 200, 'text-anchor': 'middle', class: 'pg-lab small' }, 'STRAIGHT'));
-      }
-    }
-    // sound waves from the bell (more with brightness / level)
-    const bx = m === 'tenorsax' ? 470 : 590, by = m === 'tenorsax' ? 176 : 120, n = 2 + Math.round((s.tilt + 1) * 1.5);
-    for (let i = 0; i < n; i++) kids.push(svg('path', { d: m === 'tenorsax' ? `M${bx + 8 + i * 14} ${by - 30 - i * 10} q 22 10 14 34` : `M${bx + 4 + i * 12} ${by - 34 - i * 6} q 18 34 0 68`, fill: 'none', stroke: ACCENT, 'stroke-width': 2, opacity: 0.7 - i * 0.12 }));
-    kids = top;
-    kids.push(svg('g', { transform: m === 'tenorsax' ? 'translate(74 32) scale(0.9)' : 'translate(-10 30)' }, art));
-    kids.push(svg('text', { x: 20, y: 30, class: 'pg-lab' }, m === 'tenorsax' ? 'TENOR SAXOPHONE · B♭' : 'TRUMPET · B♭'));
-    kids.push(svg('text', { x: 20, y: 50, class: 'pg-lab small' }, s.engine === 'Real samples' ? 'REAL RECORDINGS · ' + (s.mono.startsWith('Mono') ? 'MONO LEGATO' : 'POLY') + (s.players > 1 ? ' · ' + s.players + ' PLAYERS' : '') : 'SYNTH MODEL'));
-    return svg('svg', { class: 'wg-art', viewBox: `0 0 ${W} ${H}`, width: W, height: H }, kids);
-  }
+  function instrumentArt(m, s) { return SDAW.rigArt.wind(m, s, ACCENT); }
 
   /* ================================================== TAB: PHRASING ===== */
   let pitchCanvas = null;

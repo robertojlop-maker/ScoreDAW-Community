@@ -7,7 +7,7 @@ $env:DOTNET_ROOT = Split-Path -Parent $sdkExe
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_NOLOGO = '1'
 $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'
-$releaseDir = Join-Path $projectRoot 'artifacts\ScoreDAW-Windows-x64-0.1.4'
+$releaseDir = Join-Path $projectRoot 'artifacts\ScoreDAW-Windows-x64-0.1.6'
 New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
 Push-Location $projectRoot
 try {
@@ -25,7 +25,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $projectRoot 'licenses') -Destination $releaseDir -Recurse -Force
     foreach ($document in @('LEEME-PRUEBAS.md','README.md')) { Copy-Item -LiteralPath (Join-Path $projectRoot $document) -Destination $releaseDir -Force }
     foreach ($folder in @('docs','examples','provenance')) { Copy-Item -LiteralPath (Join-Path $projectRoot $folder) -Destination $releaseDir -Recurse -Force }
-    $build = [ordered]@{ product='ScoreDAW for Windows'; version='0.1.4-preview.1'; architecture='x64'; runtime='self-contained .NET 10'; builtAt=[DateTimeOffset]::Now.ToString('O'); sdk=(& $sdkExe --version); sourceManifest='provenance/windows-changes-0.1.4.json'; baselineManifest='provenance/web-source.json'; executableSha256=(Get-FileHash -LiteralPath (Join-Path $releaseDir 'ScoreDAW.exe') -Algorithm SHA256).Hash.ToLowerInvariant() }
+    $build = [ordered]@{ product='ScoreDAW for Windows'; version='0.1.6-preview.1'; architecture='x64'; runtime='self-contained .NET 10'; builtAt=[DateTimeOffset]::Now.ToString('O'); sdk=(& $sdkExe --version); sourceManifest='provenance/windows-changes-0.1.6.json'; baselineManifest='provenance/web-source.json'; executableSha256=(Get-FileHash -LiteralPath (Join-Path $releaseDir 'ScoreDAW.exe') -Algorithm SHA256).Hash.ToLowerInvariant() }
     $build | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $releaseDir 'build-info.json') -Encoding utf8
     Write-Host "Ejecutable de pruebas: $releaseDir\ScoreDAW.exe"
     if ($Run) { Start-Process -FilePath (Join-Path $releaseDir 'ScoreDAW.exe') -WorkingDirectory $releaseDir -WindowStyle Hidden }

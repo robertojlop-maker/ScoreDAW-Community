@@ -13,8 +13,8 @@
     <Product>ScoreDAW for Windows</Product>
     <Company>ScoreDAW</Company>
     <Description>ScoreDAW for Windows — validation preview</Description>
-    <Version>0.1.4</Version>
-    <InformationalVersion>0.1.4-preview.1</InformationalVersion>
+    <Version>0.1.6</Version>
+    <InformationalVersion>0.1.6-preview.1</InformationalVersion>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>

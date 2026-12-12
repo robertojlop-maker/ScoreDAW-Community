@@ -268,7 +268,7 @@
           const on = (n.start + swingTicks(n.start)) * T16;
           if (n.lyric) ev.push(textEv(on, 0x05, n.lyric));
           let len = (t.midiExpr?.sustain && Number.isFinite(n.keyDur) ? n.keyDur : n.dur) * T16; if (tech.stacc) len *= 0.5;
-          const off = { t: on + Math.max(10, len - 4), o: 2, d: [0x80 | ch, n.pitch, 0] };
+          const off = { t: on + (o.separate ? Math.max(1, len) : Math.max(10, len - 4)), o: 2, d: [0x80 | ch, n.pitch, 0] };
           ev.push({ t: on, o: 3, d: [0x90 | ch, n.pitch, vel] }, off);
           ends[voicePitch] = { ev: off, end: on + n.dur * T16 };
           if (tech.bend) {
@@ -279,6 +279,11 @@
             ev.push(pb(on + len, 8192));
           }
         });
+      }
+      if (o.separate && ev.some(e=>(e.d[0]&240)===144)) {
+        // Include tempo, meter, key and markers in standalone type-0 files.
+        const events=ev.concat(meta.filter(e=>e.d[1]!==3));
+        o.separate.push({name:t.name, data:new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,PPQ>>8,PPQ&255].concat(midiTrack(events)))});
       }
       tracks.push(midiTrack(ev));
     });

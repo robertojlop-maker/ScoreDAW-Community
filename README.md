@@ -1,6 +1,6 @@
 # ScoreDAW for Windows 11 x64
 
-**0.1.4 preview** · [Web edition](https://www.master-the-guitar.com/herramientas/scoredaw/) · [Guía de pruebas](LEEME-PRUEBAS.md) · [Cambios de esta versión](docs/Comparativa-web-Windows-0.1.4.md)
+**0.1.6 preview** · [Web edition](https://www.master-the-guitar.com/herramientas/scoredaw/) · [Guía de pruebas](LEEME-PRUEBAS.md) · [Cambios de esta versión](docs/Comparativa-web-Windows-0.1.6.md)
 
 ## Ejecutar en Windows
 
@@ -24,13 +24,27 @@ Use PowerShell from the extracted project folder. The SDK script obtains the pin
 .\scripts\Test.ps1
 ~~~
 
-Tests use Node.js 22 or newer and isolated profiles. Plugin fixture tests run only when a local tests/native-plugin-fixtures.json is supplied. The rebuilt application goes to artifacts/ScoreDAW-Windows-x64-0.1.4. **Abrir ScoreDAW.cmd** prefers that build when available and otherwise runs the bundled executable.
+Tests use Node.js 22 or newer and isolated profiles. Plugin fixture tests run only when a local tests/native-plugin-fixtures.json is supplied. The rebuilt application goes to artifacts/ScoreDAW-Windows-x64-0.1.6. **Abrir ScoreDAW.cmd** prefers that build when available and otherwise runs the bundled executable.
 
 The C# host lives under src/Host and the native C++ sources under src/Native. The web folder contains the desktop application assets. The included build-info.json identifies the prebuilt executable. The provenance folder records upstream versions and development history. Machine-specific profiles, backups, local plugin paths, SDK files and development logs are excluded.
 
 ## Checksums and licenses
 
 See [SHA256SUMS.txt](SHA256SUMS.txt) for the portable binaries. The [MIT license](LICENSE) covers the ScoreDAW source. Third-party components and samples retain their own terms. See [licenses](licenses), [Voz Viva credits](web/tools/voz-viva/FUENTES-Y-LICENCIAS.md) and the included instrument credits.
+
+
+## ScoreDAW 0.1.6
+
+En el Inspector, selecciona una pista con un instrumento de Rig y abre **Guitar Rig**, **Piano Rig** o **Wind Rig**. Las ilustraciones usan una escala uniforme. En las guitarras puedes pulsar las pastillas o los micrófonos para escuchar otra posición.
+
+En **File → Exchange with other DAWs…** puedes exportar un paquete MIDI, pistas WAV alineadas o una partitura MusicXML para Cubase. Para recuperar las notas, importa MIDI. La conversión experimental de FLP y ALS utiliza plantillas de confianza y solo transfiere notas de arreglos compatibles. Usa las pistas WAV para conservar el sonido. Los archivos CPR no son compatibles.
+
+### English
+
+Open **Guitar Rig**, **Piano Rig** or **Wind Rig** from the Inspector on a supported track. The vector drawings preserve each instrument's proportions. Click a pickup or microphone to change the selected position.
+
+Use **File → Exchange with other DAWs…** for multitrack MIDI, aligned WAV stems and MusicXML score export for Cubase. Experimental FLP and ALS conversion uses trusted templates for export and transfers notes from compatible arrangements. Keep the originals and use WAV stems for audio. CPR is unsupported.
+
 
 ## ScoreDAW 0.1.4
 
