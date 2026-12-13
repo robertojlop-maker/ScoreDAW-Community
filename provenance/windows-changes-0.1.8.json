@@ -1507,7 +1507,7 @@
     },
     {
       "path": "web/index.html",
-      "sha256": "f4437864d4051f87893e34bbef58ea0428f18e351189b309453745d554b96e0f"
+      "sha256": "3a4c1c44eda7ac873af38bf42cbc5e3dbf05d664f98a1fc14f9860d07efdab6d"
     },
     {
       "path": "web/js/audio.js",
@@ -1547,7 +1547,7 @@
     },
     {
       "path": "web/js/rig-power.js",
-      "sha256": "c0ef492dbd531bcb6d8915a49ba2979c1800fc42d77cae4047b884c0ea0b78f2"
+      "sha256": "9c1cef8cc1f3d9ba3810db224b7be46717b5769b668728e550f7d52746fdaacc"
     },
     {
       "path": "web/js/songgen.js",
@@ -1579,7 +1579,7 @@
     },
     {
       "path": "web/tools/guitar-lab/engine.js",
-      "sha256": "131d2f40bb2869b17c3c90b569ececb074a7960c3c09912eadaf4a45e0c7efd9"
+      "sha256": "1de24b5f4da2db8ca7486146a30100829c9e8fbe3e7d09e940e60af32a6aee5f"
     },
     {
       "path": "web/tools/piano-lab/engine.js",
