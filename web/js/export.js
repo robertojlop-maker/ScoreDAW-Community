@@ -158,8 +158,8 @@
   };
   /** General MIDI drum notes of each pad for each kind of percussion track */
   const DRUM_GM = {
-    default: { kick: 36, snare: 38, hhc: 42, hho: 46, tom1: 48, tom2: 45, clap: 39, perc: 56, crash: 49, ride: 51 },
-    latin: { kick: 36, snare: 38, hhc: 42, hho: 46, tom1: 63, tom2: 64, clap: 39, perc: 56, crash: 49, ride: 51 },
+    default: { kick: 36, snare: 38, hhc: 42, hho: 46, tom1: 48, tom2: 45, clap: 39, perc: 56, crash: 49, ride: 51, floor: 41, bell: 53 },
+    latin: { kick: 36, snare: 38, hhc: 42, hho: 46, tom1: 63, tom2: 64, clap: 39, perc: 56, crash: 49, ride: 51, floor: 41, bell: 53 },
     congas: { tom1: 63, tom2: 64, perc: 62, hhc: 62 }, timbales: { tom1: 65, tom2: 66, perc: 37, ride: 56 }, bongo: { tom1: 60, tom2: 61, perc: 56 },
     clave: { perc: 75 }, guiro: { hhc: 73, hho: 74 }, guira: { hhc: 69, hho: 74 }, tambora: { tom2: 41, tom1: 64, snare: 37 },
     maracas: { hhc: 70 }, shaker: { hhc: 70 }, cowbell: { perc: 56 }
@@ -518,7 +518,7 @@
   }
   /** Percussion part of a drum track (unpitched notes on a 5-line percussion staff) */
   const DRUM_DISPLAY = { kick: ['F', 4, 'normal'], snare: ['C', 5, 'normal'], hhc: ['G', 5, 'x'], hho: ['G', 5, 'circle-x'], tom1: ['E', 5, 'normal'], tom2: ['A', 4, 'normal'],
-    clap: ['D', 5, 'x'], perc: ['E', 4, 'triangle'], crash: ['A', 5, 'x'], ride: ['F', 5, 'x'] };
+    clap: ['D', 5, 'x'], perc: ['E', 4, 'triangle'], crash: ['A', 5, 'x'], floor: ['G', 4, 'normal'], bell: ['F', 5, 'diamond'], ride: ['F', 5, 'x'] };
   function drumPartXml(t, pid) {
     const s = SDAW.store, song = s.song, map = drumMapFor(t);
     const hits = drumHits(t, [...Array(song.bars).keys()], false);

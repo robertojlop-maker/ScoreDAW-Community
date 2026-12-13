@@ -650,7 +650,10 @@
           .finally(() => { pool.mainBusy = false; setTimeout(pump, 0); });
         return;
       }
-      const limit = slotsFor(job.project, disk);
+      // Background lyrics can wait while the band is playing. Never defer an imminent phrase.
+      const spare = job.playback && job.prio==='bg' && SDAW.rigPower?.light()
+        && job.at > A().getTick()*A().tickDur()+CONFIG_VV.playWaitSec;
+      const limit = spare ? 1 : slotsFor(job.project, disk);
       // Let jobs already rendering finish, including those outside the new playback limit.
       if (pool.slots.filter(s=>s.job).length >= limit) return;
       let slot = pool.slots.slice(0, limit).find(s => !s.job);

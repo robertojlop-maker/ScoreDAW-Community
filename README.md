@@ -1,6 +1,6 @@
 # ScoreDAW for Windows 11 x64
 
-**0.1.8 preview** · [Web edition](https://www.master-the-guitar.com/herramientas/scoredaw/) · [Guía de pruebas](LEEME-PRUEBAS.md) · [Cambios de esta versión](docs/Comparativa-web-Windows-0.1.8.md)
+**0.1.10 preview** · [Web edition](https://www.master-the-guitar.com/herramientas/scoredaw/) · [Guía de pruebas](LEEME-PRUEBAS.md) · [Cambios de esta versión](docs/Comparativa-web-Windows-0.1.10.md)
 
 ## Ejecutar en Windows
 
@@ -24,7 +24,7 @@ Use PowerShell from the extracted project folder. The SDK script obtains the pin
 .\scripts\Test.ps1
 ~~~
 
-Tests use Node.js 22 or newer and isolated profiles. Plugin fixture tests run only when a local tests/native-plugin-fixtures.json is supplied. The rebuilt application goes to artifacts/ScoreDAW-Windows-x64-0.1.8. **Abrir ScoreDAW.cmd** prefers that build when available and otherwise runs the bundled executable.
+Tests use Node.js 22 or newer and isolated profiles. Plugin fixture tests run only when a local tests/native-plugin-fixtures.json is supplied. The rebuilt application goes to artifacts/ScoreDAW-Windows-x64-0.1.10. **Abrir ScoreDAW.cmd** prefers that build when available and otherwise runs the bundled executable.
 
 The C# host lives under src/Host and the native C++ sources under src/Native. The web folder contains the desktop application assets. The included build-info.json identifies the prebuilt executable. The provenance folder records upstream versions and development history. Machine-specific profiles, backups, local plugin paths, SDK files and development logs are excluded.
 
@@ -36,6 +36,19 @@ See [SHA256SUMS.txt](SHA256SUMS.txt) for the portable binaries. The [MIT license
 
 
 [Windows VST3 - Guitarra Viva Studio / 40 presets](GuitarraViva/README.md)
+
+## ScoreDAW 0.1.10
+
+**ES** · Para crear una pieza de guitarra sola, abre **Create Song → Genre → Jazz → Jazz style → Chord Melody · solo guitar**. Elige **Melody & chords**, **More space** o **Moving bass**. La partitura y la tablatura muestran la melodía y el bajo en una sola pista. Para volver a la banda, elige **Jazz ensemble**.
+
+En **Arrangement** puedes variar la entrada, el puente y el final. Prueba **Drums & bass → Snare → toms → ride bell** o un final de guitarra con fundido de 16 compases. También puedes repetir el coro dos veces sobre el solo y cerrar con un golpe o un fundido. Activa la guitarra principal y la voz para escuchar ambas partes. Se amplían las progresiones de jazz y blues y la protección de reproducción en arreglos grandes.
+
+**EN** · Choose **Create Song → Genre → Jazz → Jazz style → Chord Melody · solo guitar** to write a single playable guitar part with an upper melody, chord voicings and bass. Compare **Melody & chords**, **More space** and **Moving bass** in **Score + Tab**. Choose **Jazz ensemble** to bring the band back.
+
+Under **Arrangement**, try different openings, bridges and endings. Choose **Drums & bass → Snare → toms → ride bell** for a cascading fill. End with a 16-bar lead guitar solo that fades out, or repeat the chorus twice with a solo and finish with a fade or a final hit. Enable both vocal and lead guitar for the repeated vocal ending. This update expands jazz and blues progressions and improves playback protection for large arrangements.
+
+**Windows preview** · En algunas pruebas se registraron breves interrupciones al primer arranque de audio. / Brief audio underruns were observed on some first starts.
+
 
 ## ScoreDAW 0.1.8
 

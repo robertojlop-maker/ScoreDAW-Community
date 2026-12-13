@@ -80,6 +80,8 @@
   const seed=(Number(song.gen?.seed)||0)+number*5+line.length;
   const breath=Math.min(size-min*line.length,Math.round(Math.min(span*.13,[1.5,2,2.5,3][Math.abs(seed)%4])*grid));
   const space=size-breath;
+  const g=song.gen?.opts,profile=g&&!SDAW.STYLES[g.genre]?.classical&&SDAW.phrasePalette?.get(g,SDAW.expression18.family(g.genre))?.voice;
+  const sustain=profile?.files>=12?Math.max(.94,Math.min(1.15,1+(profile.long-.25)*.4)):1;
   const weights=line.map((u,i)=>{
    const end=u.syllabic==='end'||u.syllabic==='single', light=lightWords.has(u.word);
    const vowel=/(?:ee|ea|ai|ay|ow|oa|oo|igh|ou|[aeiou]r|[aeiou][^aeiou]e$)/i.test(u.text);
@@ -87,7 +89,7 @@
    const strong=stress===1||(!light&&(vowel||u.syllabic==='begin'));
    const length=light?.55:strong?1.35:end?1.06:.69;
    const pulse=[1.12,.84,1.24,.96,.82,1.08][Math.abs(seed+i)%6];
-   if(u.lineEnd)return (kind==='chorus'?2.95:kind==='bridge'?2.6:2.15)*(vowel?1.17:1);
+   if(u.lineEnd)return sustain*(kind==='chorus'?2.95:kind==='bridge'?2.6:2.15)*(vowel?1.17:1);
    return length*pulse*(end&&u.syllabic!=='single'&&vowel?1.18:1);
   });
   // Favour ordinary and dotted values. Recalculate the remaining budget after

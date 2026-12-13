@@ -24,8 +24,10 @@
    Rap_Hip_Hop:['vi IV iii V','I iii vi IV','i iv bVI bVII','i bIII bVII iv']
  };
  const api=D.expression18={};
+ api.family=group;
  api.progressions=(style,g,mode)=>{
    const list=style.progs.filter(p=>p.m===mode&&p.use.split(' ').includes(g)), name=style.sourceGenre||Object.keys(D.STYLES).find(k=>D.STYLES[k]===style);
+   if(!style.ref)D.phrasePalette.extend(list,name,group(name),g,mode,style);
    if(!name||!['bridge','solo'].includes(g)||style.classical||style.band||style.profile?.christmas||name==='Blues')return list;
    const variants=colors[group(name)];if(!variants)return list;
    for(const c of variants.slice(mode==='minor'?2:0,mode==='minor'?4:2)){
@@ -37,7 +39,12 @@
    let seed=(opts.seed|0)^0x4d318;
    const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
    const genre=opts.genre, family=group(genre), hero=D.legends?.HEROES[opts.melody?.hero]?.name;
-   const [off,short,long,bend,palm,legato,chords]=data['@'+hero]||data['@'+genre]||data[family]||data.Pop_Rock;
+   let [off,short,long,bend,palm,legato,chords]=data['@'+hero]||data['@'+genre]||data[family]||data.Pop_Rock;
+   const leadStats=D.phrasePalette.hero(opts);
+   if(leadStats) {
+     long=.6*long+.4*leadStats.long;legato=.6*legato+.4*leadStats.leg;
+     bend=.6*bend+.4*leadStats.bend;
+   }
    const beat=D.beatTicks(song),bar=D.barTicks(song), patterns=new Map(song.patterns.map(p=>[p.id,p]));
    const uses=new Map(),seen=new Set();
    for(const t of song.tracks)for(const c of t.clips)uses.set(c.patternId,(uses.get(c.patternId)||0)+1);
