@@ -96,19 +96,7 @@
     const match = (s) => !q || s.toLowerCase().includes(q);
     const favOk = (key) => !lib.favOnly || lib.favs.has(key);
 
-    if (lib.tab === 'instruments') {
-      CONFIG.library.instruments.forEach(g => {
-        const items = g.items.filter(it => (match(it.name) || match(g.group)) && favOk('inst:' + it.name));
-        if (!items.length) return;
-        list.appendChild(group(g.group, g.icon, items.map(it => item({
-          key: 'inst:' + it.name, name: it.name, source: 'Built-in',
-          help: it.helpFull ? it.helpFull : it.help !== undefined ? it.name + (it.help ? ' — ' + it.help : '') + ' · click = hear, double-click = use on the selected track (your tweaks of that guitar are kept), drag to a track or the empty area.'
-            : it.name + ' (preview engine) — click to hear, double-click to use on the selected track, drag to a track or the empty area. For real recorded sounds use the Samples tab.',
-          payload: Object.assign({ kind: 'instrument' }, it),
-          preview: () => SDAW.audio.previewInstrument(it), apply: () => SDAW.applyInstrument(it)
-        }))));
-      });
-    }
+    if (lib.tab === 'instruments') SDAW.instrumentFamilies.render(list, lib, item, match, favOk);
 
     if (lib.tab === 'samples') renderSamples(list, q);
     if (lib.tab === 'plugins' && SDAW.desktop && SDAW.desktop.on) SDAW.desktop.renderLibrary(list, q, { group, item });
@@ -274,8 +262,11 @@
     const F = SDAW.factory;
     if (!F.hasSounds()) {
       list.appendChild(el('div', { class: 'lib-hint' }, [
-        el('b', {}, 'The real sound packs are not built yet. '),
-        'They are made from the LiveReplica and Lemon-Studio libraries with tools\\build_sound_packs.py (see README). Meanwhile use the Synths tab or connect folders in the Folders tab.'
+        el('b', {}, 'Choose an instrument '),
+        el('p', {}, 'Drag an instrument from Synths to a track. Change presets in the Inspector.'),
+        el('button',{class:'btn primary',onclick:()=>{lib.tab='instruments';lib.render();}},'Browse instruments'),
+        el('p', {}, 'Optional sample packs are unavailable. You can use your own sounds.'),
+        el('button',{class:'btn',onclick:()=>{lib.tab='samples';lib.render();}},'Connect a folder')
       ]));
       return;
     }
@@ -496,9 +487,14 @@
     const s = SDAW.store;
     const t = trackId ? s.track(trackId) : s.selTrack();
     if (!t || (t.type === 'drums') !== (inst.type === 'drums')) { SDAW.addTrackFromInstrument(inst); return; }
+    if (inst.familyName && SDAW.instrumentFamilies.forTrack(t)?.name === inst.familyName && !SDAW.library.filter && !SDAW.library.favOnly) {
+      SDAW.instrumentFamilies.open(t.id, inst.familyName);
+      return;
+    }
     const isRig = e => SDAW.isRigEngine(e);
     const toRig = isRig(inst.engine) && t.engine !== inst.engine;
     s.mutate('Replace sound', () => {
+      if (inst.fromPresetPanel || inst.familyName || t.plugin?.uid === '64D54AF2A7124162B134EA338705D7AA') delete t.plugin;
       // switching between two rig instruments keeps your tweaks of each model (params.rigS / prigS)
       const rigS = inst.engine === 'rig' && t.params && t.params.rigS;
       const prigS = inst.engine === 'pianorig' && t.engine === 'pianorig' && t.params && t.params.prigS;
@@ -527,18 +523,25 @@
       if (t.type === 'guitar' || t.type === 'bass') SDAW.fixSongStrings({ patterns: s.song.patterns, tracks: [t] });
       if (toRig) { t.fx = SDAW.normalizePedals(t.fx); Object.keys(t.fx).forEach(k => { t.fx[k].on = false; }); t.sendRev = 0; }
     });
+    if (inst.familyName) SDAW.instrumentFamilies.open(t.id, inst.familyName);
     SDAW.toast('Sound replaced: ' + inst.name + ' (notes kept)' + (toRig ? ' · pedalboard off — open ' + (inst.engine === 'rig' ? '🎸 Guitar Rig' : inst.engine === 'windrig' ? '🎷 Wind Rig' : '🎹 Piano Rig') + ' to shape the sound' : ''));
   };
 
   /** New track; a drum track gets a groove block over the whole song */
   SDAW.addTrackFromInstrument = function (inst) {
     const s = SDAW.store;
-    const t = SDAW.makeTrack(inst);
+    let name=inst.familyName;
+    if(name){
+      const taken=new Set(s.song.tracks.map(t=>t.name));
+      for(let i=2;taken.has(name);i++)name=inst.familyName+' '+i;
+    }
+    const t = SDAW.makeTrack(inst,name);
     s.mutate('Add track', song => {
       song.tracks.push(t);
       if (inst.type === 'drums') { const p = SDAW.rhythmPattern('Pop'); song.patterns.push(p); s.placePattern(t, p, 0, song.bars * BAR()); }
     });
     s.selectTrack(t.id);
+    if (inst.familyName && s.track(t.id)) SDAW.instrumentFamilies.open(t.id, inst.familyName);
     SDAW.toast('New track: ' + inst.name);
     return t;
   };

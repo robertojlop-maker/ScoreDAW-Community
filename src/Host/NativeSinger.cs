@@ -23,7 +23,7 @@ internal sealed class NativeSinger : IDisposable
         using (var file = File.OpenRead(modelPath))
             if (Convert.ToHexStringLower(SHA256.HashData(file)) != ModelHash) throw new InvalidDataException("The singing model checksum does not match.");
         using var options = new SessionOptions {
-            IntraOpNumThreads = Math.Clamp(Environment.ProcessorCount / 4, 1, 4),
+            IntraOpNumThreads = Math.Clamp(Environment.ProcessorCount / 4, 1, 2),
             InterOpNumThreads = 1, ExecutionMode = ExecutionMode.ORT_SEQUENTIAL,
             GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL
         };

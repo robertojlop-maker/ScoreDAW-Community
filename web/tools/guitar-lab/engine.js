@@ -847,6 +847,7 @@
       set(n.wLL.gain, same); set(n.wRR.gain, same); set(n.wLR.gain, cross); set(n.wRL.gain, cross);
       n.sat.curve = s.saturation > 0.01 ? GL.curve(0.4 + s.saturation * 2.6, 0.04) : null;
       set(n.out.gain, dB(s.output) * 0.9);
+      this.power?.route(s,T,mode,!!namFile && !this.previewAmp && this.namReady===namFile);
     }
     /**
      * The real recordings were made with ONE pickup (DI) or ONE microphone position. To make the
@@ -1072,7 +1073,7 @@
       if (this.lastS) this.apply(this.lastType, this.lastS, { noWorklet: true });
     }
     sleep() {
-      if (this.asleep) return; this.asleep = true;
+      if (this.asleep) return; this.asleep = true; this.power?.sleep();
       try { this.node.port.postMessage({ type: 'sleep' }); } catch (e) { /* closed */ }
       try { this.node.disconnect(); } catch (e) { /* not connected */ }
       try { if (this.namNode) this.n.namIn.disconnect(this.namNode); } catch (e) { /* not connected */ }
@@ -1081,7 +1082,7 @@
       Object.keys(this.aw).forEach(k => { const a = this.aw[k]; if (a.on) { try { a.from.disconnect(a.node); } catch (e) { /* */ } a.on = false; a.wake = true; } });
     }
     wake() {
-      if (!this.asleep) return; this.asleep = false;
+      if (!this.asleep) return; this.asleep = false; this.power?.wake();
       try { this.node.port.postMessage({ type: 'wake' }); } catch (e) { /* closed */ }
       this.node.connect(this.n.modelGain);
       if (this.namNode && !this.previewAmp) this.n.namIn.connect(this.namNode);
@@ -1090,6 +1091,7 @@
     }
     /** Disconnect everything (the track was deleted / changed engine) */
     dispose() {
+      this.power?.dispose();
       const n = this.n;
       this.disposed = true;
       try { this.stop(); } catch (e) { /* context closed */ }

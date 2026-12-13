@@ -161,11 +161,12 @@
   /* ------------------------------------------------- load / unload ----
    * The song is the truth: after every change the engine is brought in
    * line (plugins loaded, replaced or removed).                          */
-  let syncing = false, syncAgain = false;
+  let syncedSong = null, syncing = false, syncAgain = false;
   D.sync = async function () {
     if (!D.on) return;
     if (syncing) { syncAgain = true; return; }
     syncing = true;
+    const changedSong = syncedSong !== SDAW.store.song; syncedSong = SDAW.store.song;
     try {
       const want = {};
       SDAW.store.song.tracks.forEach(t => {
@@ -175,7 +176,7 @@
       });
       // remove what is not wanted any more
       for (const k of Object.keys(D.loaded)) {
-        if (want[k] && keyOf(want[k].p) === D.loaded[k]) continue;
+        if (!changedSong && want[k] && keyOf(want[k].p) === D.loaded[k]) continue;
         const [n, slot] = k.split(':').map(Number);
         delete D.loaded[k];
         await D.call('unload', { track: n, slot }).catch(() => {});

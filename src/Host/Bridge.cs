@@ -70,6 +70,22 @@ namespace ScoreDAW
 
         private void Need() { if (!engineOk) throw new InvalidOperationException("The plugin engine is not running: " + engineError); }
 
+        // Offer our verified user-local instrument even before a full third-party scan.
+        private static PluginInfo LocalGuitar()
+        {
+            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Programs", "Common", "VST3", "Guitarra Viva.vst3");
+            try
+            {
+                if (!File.Exists(path)) return null;
+                using var input = File.OpenRead(path);
+                if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(input)) != "23C5A1E126E25FFF18A91D79D9AD16175A1C5666334F08FE59A0152426FBFFEE") return null;
+                return new PluginInfo { Format="VST3", Path=path, Uid="64D54AF2A7124162B134EA338705D7AA",
+                    Name="Guitarra Viva", Vendor="ScoreDAW", Category="Instrument|Synth", Instrument=true };
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        }
+
         private async Task<object> Handle(string cmd, JsonObject a)
         {
             switch (cmd)
@@ -81,7 +97,7 @@ namespace ScoreDAW
                     {
                         app = "ScoreDAW for Windows", version = Application.ProductVersion, dataDirectory = HostPaths.DataDir, testMode = HostPaths.TestMode, engine = engineOk, engineError, sampleRate, nativeSinging = singer.Available,
                         latencyMs = engineOk ? Native.sdaw_output_latency_ms() : 0, now = engineOk ? Native.sdaw_now_ms() : 0,
-                        plugins = scanner.Plugins, failed = scanner.Failed.Count, folders = AllFolders(), userFolders = form.Settings.PluginFolders,
+                        viva = LocalGuitar(), plugins = scanner.Plugins, failed = scanner.Failed.Count, folders = AllFolders(), userFolders = form.Settings.PluginFolders,
                         startupFile = file != null ? new { name = Path.GetFileName(file), text = File.ReadAllText(file) } : null
                     };
                 case "clock":

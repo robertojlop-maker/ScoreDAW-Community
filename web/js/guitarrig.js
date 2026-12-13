@@ -354,6 +354,7 @@
     r.creating = GL.Engine.create(ctx, { params: GL.workletParams(model, s), destination: r.out }).then(eng => {
       if (r.dead) { eng.dispose(); return; }
       r.eng = eng;
+      SDAW.rigPower.attach(r,'guitar');
       // NAM and the string model must not run on silence during an acoustic intro.
       // Both play() and demo() wake the rig before sending notes.
       if (!r.offline) eng.sleep();
@@ -619,30 +620,12 @@
 
   /* ================================================== LIVE TIMER == */
   let timer = null;
-  // Protect only real-time monitoring. A late JS frame alone does not
-  // indicate an audio underrun, so wait for repeated losses at the device.
-  let lastCheck = 0, lastDrop = 0, badWindows = 0, run = -1, protect = false;
-  function monitorOutput() {
-    const now = performance.now();
-    if (now-lastCheck < 400) return;
-    const a = SDAW.audio;
-    if (a.offline || !a.playing || a.ctx?.state !== 'running') return;
-    const mode = SDAW.settings?.data?.ampPlayback || 'auto';
-    const drop = a.ctx.playbackStats?.underrunDuration || 0;
-    if (a.runId !== run || now-lastCheck > 1500) {
-      badWindows = 0; lastDrop = drop;
-      if (a.runId !== run) protect = false;
-      run = a.runId;
-    }
-    badWindows = drop-lastDrop > .075 ? badWindows+1 : 0;
-    lastCheck = now; lastDrop = drop;
-    if (mode === 'auto' && !protect && badWindows >= 2 &&
-        [...live].some(r => r.eng?.namReady && !r.eng.asleep && !r.demo)) {
-      protect = true;
-      SDAW.toast?.('Audio dropouts detected. Using lighter guitar amps for playback. Settings → Audio restores full amps.');
-    }
-    for (const r of live) {
-      if (r.eng && !r.demo && !r.id.startsWith('__')) r.eng.setPreviewAmp(!!GL.AMPS[r.s.ampModel]?.nam && (mode === 'light' || (mode === 'auto' && protect)));
+  function monitorOutput(){
+    SDAW.rigPower.monitor();
+    const mode=SDAW.settings?.data?.ampPlayback || 'auto';
+    for(const r of live) if(r.eng&&!r.demo&&!r.id.startsWith('__')){
+      const light=!!GL.AMPS[r.s.ampModel]?.nam && (mode==='light'||SDAW.rigPower.light());
+      if(!!r.eng.previewAmp!==light)r.eng.setPreviewAmp(light);
     }
   }
   function startTimer() {
@@ -654,8 +637,9 @@
         if (!r.eng || r.ctx.state === 'closed') return;
         const now = r.ctx.currentTime;
         flushPending(r, now + RC().offAheadSec);
+        r.power?.tick(now);
         const idle = now - r.lastNote;
-        if (!r.pend.length && !r.eng.asleep && idle > RC().idleSleepSec && !r.demo) r.eng.sleep();
+
         if (r.id.startsWith('__') && idle > 40) R.remove(r.id, r.ctx);         // library previews
       });
     }, 20);

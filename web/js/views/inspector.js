@@ -27,6 +27,7 @@
   const { $, el } = SDAW;
   const ins = { closed: new Set(), pedal: 'dist' };
   SDAW.inspector = ins;
+  ins.listen = listen;
 
   const ENGINES = [
     { id: 'rig', name: 'Guitar Rig (real recordings + amps)' },
@@ -157,13 +158,15 @@
     CONFIG.library.instruments.forEach(g => g.items.forEach(it => { if ((it.type === 'drums') === (t.type === 'drums')) sameType.push(it); }));
     // the track's own instrument (generator, real samples, genre instrument…) is listed first, so it is never shown wrongly
     const ownIsListed = sameType.some(it => it.name === t.instrument);
-    const RG = SDAW.guitarRig, rig = RG && RG.isRigTrack(t) && !t.sampler;
-    const PR = SDAW.pianoRig, prig = PR && PR.isRigTrack(t) && !t.sampler;
-    const WR = SDAW.windRig, wrig = WR && WR.isRigTrack(t) && !t.sampler && WR.ok();
+    const RG = SDAW.guitarRig, rig = !t.plugin && RG && RG.isRigTrack(t) && !t.sampler;
+    const PR = SDAW.pianoRig, prig = !t.plugin && PR && PR.isRigTrack(t) && !t.sampler;
+    const WR = SDAW.windRig, wrig = !t.plugin && WR && WR.isRigTrack(t) && !t.sampler && WR.ok();
+    const family = SDAW.instrumentFamilies.forTrack(t);
     const slot = section('sound', 'Sound Slot', [
+      family ? el('button', {class:'btn primary family-open', style:{width:'100%'}, onclick:()=>SDAW.instrumentFamilies.open(t.id)}, family.icon+' '+family.name+' · Presets & controls') : null,
       el('div', { class: 'inst-card' }, [
         el('span', { class: 'big-ico' }, rig ? (GL.TYPES[RG.model(t)].icon || '🎸') : prig ? (PL.TYPES[PR.model(t)].icon || '🎹') : wrig ? (WL.TYPES[WR.model(t)].icon || '🎷') : SDAW.TRACK_ICONS[t.type] || '🎵'),
-        el('div', {}, [el('b', {}, t.instrument), el('small', {}, (t.sampler ? 'Real samples: ' + t.sampler.zones.length + ' zone(s) from your library' : rig ? 'Guitar Rig · real recordings, real amps and cabinets' : prig ? 'Piano Rig · ' + PL.TYPES[PR.model(t)].name : wrig ? 'Wind Rig · ' + WL.TYPES[WR.model(t)].name + ' (real recordings)' : ['bowed', 'harp', 'vozviva'].includes(t.engine) ? (t.source || 'Acoustic recordings') : 'Built-in preview engine') + ' · drop an instrument or a sample here')])
+        el('div', {}, [el('b', {}, t.instrument), el('small', {}, (t.sampler ? 'Real samples: ' + t.sampler.zones.length + ' zone(s) from your library' : t.plugin ? t.plugin.format + ' · ' + t.plugin.name : rig ? 'Guitar Rig · real recordings, real amps and cabinets' : prig ? 'Piano Rig · ' + PL.TYPES[PR.model(t)].name : wrig ? 'Wind Rig · ' + WL.TYPES[WR.model(t)].name + ' (real recordings)' : ['bowed', 'harp', 'vozviva'].includes(t.engine) ? (t.source || 'Acoustic recordings') : 'Built-in preview engine') + ' · drop an instrument or a sample here')])
       ]),
       prig ? el('div', { class: 'insp-row rig-row' }, [
         el('button', { class: 'btn primary rig-open', 'data-help': 'Open the Piano Rig of this track: instrument, colour and brightness, pedal, strings, electric piano amp, synth, organ drawbars and rotary speaker, effects', onclick: () => SDAW.prigPanel.open(t.id) }, '🎹 Open Piano Rig…')

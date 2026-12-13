@@ -292,7 +292,7 @@
   SG.groupOf = type => ({ intro: 'intro', verse: 'verse', part: 'verse', pre: 'pre', chorus: 'chorus', bridge: 'bridge', solo: 'solo', outro: 'outro' }[type] || 'verse');
   /** Progressions of a style usable for a group in a mode */
   SG.progsFor = function (style, group, mode) {
-    return style.progs.filter(p => p.m === mode && p.use.split(' ').includes(group));
+    return SDAW.expression18.progressions(style,group,mode);
   };
   const GENERIC = { major: { verse: 'I V vi IV', chorus: 'I V vi IV', pre: 'IV V IV V', bridge: 'vi IV I V', solo: 'I IV V IV' }, minor: { verse: 'i bVI bIII bVII', chorus: 'i bVI bIII bVII', pre: 'bVI bVII bVI bVII', bridge: 'iv bVI bVII bVII', solo: 'i bVII bVI bVII' } };
   /** Choose the progression (roman string) of every group */
@@ -869,7 +869,7 @@
     const t = st.types && st.types[id]; if (!t) return st;
     const tracks = st.tracks.map(tr => t.tracks && t.tracks[tr.id] ? Object.assign({}, tr, t.tracks[tr.id]) : tr);
     const progs = st.progs.filter(p => !p.t || p.t.split(' ').includes(id));
-    return Object.assign({}, st, t.set || {}, { tracks, progs, type: id, typeName: t.n });
+    return Object.assign({}, st, t.set || {}, { tracks, progs, type: id, typeName: t.n, sourceGenre:Object.keys(SDAW.STYLES).find(k=>SDAW.STYLES[k]===st) });
   };
   /** The style a song is built with: the genre (or band), its song type, and the reference artist */
   SG.styleOf = function (opts) {
@@ -1405,6 +1405,7 @@
         if (SDAW.maestro && SDAW.maestro.afterParts) SDAW.maestro.afterParts(song, opts, st, secs);
         if (st.profile.concertVoice) SDAW.concert.voices(song,opts,st,secs);
         if (SDAW.lyrics) SDAW.lyrics.generated(song, opts);
+        SDAW.expression18.shape(song,opts,specs,st);
         return song;
       }
       const vox = plan ? song.tracks.find(x => x.styleTrack === 'vox') : null;
@@ -1435,6 +1436,7 @@
       // vocal arc (lyrics.generated), which snaps notes to the scale and can join neighbours again;
       // the arc keeps these moves as corrections when it is applied once more.
       if (SDAW.melodyFlow) SDAW.melodyFlow.apply(song, specs);
+      SDAW.expression18.shape(song,opts,specs,st);
     } finally { s.song = prev; }
     return song;
   };

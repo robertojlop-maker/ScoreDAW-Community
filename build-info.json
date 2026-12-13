@@ -1,11 +1,11 @@
 {
   "product": "ScoreDAW for Windows",
-  "version": "0.1.6-preview.1",
+  "version": "0.1.8-preview.1",
   "architecture": "x64",
   "runtime": "self-contained .NET 10",
-  "builtAt": "2026-12-12T17:14:06.0485614-04:00",
+  "builtAt": "2026-12-13T10:25:21.1105938-04:00",
   "sdk": "10.0.405",
-  "sourceManifest": "provenance/windows-changes-0.1.6.json",
+  "sourceManifest": "provenance/windows-changes-0.1.8.json",
   "baselineManifest": "provenance/web-source.json",
-  "executableSha256": "f12ec6f89d9cfd220e814cbfaa79bf75a3ca30294ddc41c6500080bdb0aa9669"
+  "executableSha256": "caa3ec53a15b5b9263bbb61b91046726c43ef73294d4e76717b4afbb933d30d7"
 }

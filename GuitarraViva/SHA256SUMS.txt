@@ -1,0 +1,4 @@
+0bfbb9fc0c9517276219c1aef2980f49ab31392b90dffa0116546dde3dde681f  dist/Credits.md
+3de62a17212e3930a40ed523d535d403c201924e48bed24540b8d1c5435f025f  dist/Guitarra Viva Studio.exe
+23c5a1e126e25fff18a91d79d9ad16175a1c5666334f08fe59a0152426fbffee  dist/Guitarra Viva.vst3
+bcefe3f3928dbc395deed6100b2e7dc74672a88c10e67a7803689961e30316a9  dist/Steinberg-LICENSE.txt

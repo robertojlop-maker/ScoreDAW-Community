@@ -1,6 +1,6 @@
 # ScoreDAW for Windows 11 x64
 
-**0.1.6 preview** · [Web edition](https://www.master-the-guitar.com/herramientas/scoredaw/) · [Guía de pruebas](LEEME-PRUEBAS.md) · [Cambios de esta versión](docs/Comparativa-web-Windows-0.1.6.md)
+**0.1.8 preview** · [Web edition](https://www.master-the-guitar.com/herramientas/scoredaw/) · [Guía de pruebas](LEEME-PRUEBAS.md) · [Cambios de esta versión](docs/Comparativa-web-Windows-0.1.8.md)
 
 ## Ejecutar en Windows
 
@@ -24,13 +24,28 @@ Use PowerShell from the extracted project folder. The SDK script obtains the pin
 .\scripts\Test.ps1
 ~~~
 
-Tests use Node.js 22 or newer and isolated profiles. Plugin fixture tests run only when a local tests/native-plugin-fixtures.json is supplied. The rebuilt application goes to artifacts/ScoreDAW-Windows-x64-0.1.6. **Abrir ScoreDAW.cmd** prefers that build when available and otherwise runs the bundled executable.
+Tests use Node.js 22 or newer and isolated profiles. Plugin fixture tests run only when a local tests/native-plugin-fixtures.json is supplied. The rebuilt application goes to artifacts/ScoreDAW-Windows-x64-0.1.8. **Abrir ScoreDAW.cmd** prefers that build when available and otherwise runs the bundled executable.
 
 The C# host lives under src/Host and the native C++ sources under src/Native. The web folder contains the desktop application assets. The included build-info.json identifies the prebuilt executable. The provenance folder records upstream versions and development history. Machine-specific profiles, backups, local plugin paths, SDK files and development logs are excluded.
 
 ## Checksums and licenses
 
 See [SHA256SUMS.txt](SHA256SUMS.txt) for the portable binaries. The [MIT license](LICENSE) covers the ScoreDAW source. Third-party components and samples retain their own terms. See [licenses](licenses), [Voz Viva credits](web/tools/voz-viva/FUENTES-Y-LICENCIAS.md) and the included instrument credits.
+
+
+
+
+[Windows VST3 - Guitarra Viva Studio / 40 presets](GuitarraViva/README.md)
+
+## ScoreDAW 0.1.8
+
+**ES** · En **Library → Synths** puedes arrastrar un instrumento al arreglo y elegir sus presets. Cada pista conserva sus ajustes. **Import** añade audio o MIDI al inicio o en el cursor. Para grabar elige **Record**. Para obtener una mezcla, pistas separadas o partituras usa **Export**. La partitura muestra las notas sostenidas entre compases con ligaduras.
+
+El generador añade contrastes para puentes y solos, acentos, respiraciones y variaciones del bajo y la guitarra en canciones nuevas. Usa proporciones estadísticas agregadas. Las canciones guardadas conservan sus notas. La protección de reproducción reduce el trabajo de los motores en reposo y limita la preparación de voces en segundo plano. La exportación conserva los efectos completos.
+
+**EN** · Drag an instrument from **Library → Synths**, then choose a preset for that track. Use **Import** to insert audio or MIDI at the song start or cursor, **Record** for live takes and **Export** for mixes, stems or notation. Sustained notes now display ties across measures.
+
+New songs gain extra harmonic choices, phrasing and rhythmic accents. Playback releases idle signal paths and limits background voice jobs. Offline rendering keeps the full signal path. The browser uses built-in instruments. The Windows branch also supports native plug-ins.
 
 
 ## ScoreDAW 0.1.6

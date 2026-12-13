@@ -166,6 +166,7 @@
     r.creating = WL.Engine.create(ctx, { destination: r.out }).then(eng => {
       if (r.dead) { eng.dispose(); return; }
       r.eng = eng;
+      SDAW.rigPower.attach(r,'wind');
       applyRig(r, null, true);
       flushQueue(r);
       emit(r.id);
@@ -312,7 +313,7 @@
     return true;
   };
   R.stopAll = function () {
-    live.forEach(r => { r.pend = []; r.queue = []; freshLine(r); if (r.eng) r.eng.stop(); });
+    live.forEach(r => { r.pend = []; r.queue = []; freshLine(r); if (r.eng) { r.eng.stop(); r.power?.reset(); if(!r.demo)r.power?.sleep(); } });
   };
 
 
@@ -358,6 +359,7 @@
         if (!r.eng || r.ctx.state === 'closed') return;
         const now = r.ctx.currentTime;
         flushPending(r, now + RC().offAheadSec);
+        r.power?.tick(now);
         if (r.id.startsWith('__') && now - r.lastNote > 40) R.remove(r.id, r.ctx);    // previews
       });
     }, 20);
@@ -416,6 +418,10 @@
     const r = getRig(track, true); if (!r) return;
     await r.creating; if (!r.eng) return;
     const t = r.ctx.currentTime;
+    if(r.power){
+      if(on)r.power.held.add(midi);
+      else {r.power.held.delete(midi);r.lastNote=Math.max(r.lastNote,t);}
+    }
     if (on) { r.eng.send([Object.assign({ type: 'on', t, midi, vel, id: 'kb' + midi }, tech || {})]); r.lastNote = t + 5; }
     else r.eng.send([{ type: 'off', t, id: 'kb' + midi }]);
   };

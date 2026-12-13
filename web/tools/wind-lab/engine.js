@@ -189,6 +189,7 @@
       const w = s.width;
       set(n.wLL.gain, (1 + w) / 2); set(n.wRR.gain, (1 + w) / 2); set(n.wRL.gain, (1 - w) / 2); set(n.wLR.gain, (1 - w) / 2);
       set(n.out.gain, dB(s.output));
+      this.power?.route(s);
     }
 
     /* --------------------------------------------------- choosing recordings */
@@ -492,6 +493,7 @@
       [v].concat(this.byId.get(e.id + '#s') || []).forEach(x => { x.det.offset.setTargetAtTime(e.semis * 100, t, Math.max(0.01, (e.glide || 0.1) / 3)); });
     }
     send(list) {
+      if (list.length) this.power?.wake();
       for (const e of list) {
         if (e.type === 'on') this.noteOn(e); else if (e.type === 'off') this.noteOff(e); else if (e.type === 'bend') this.bend(e);
       }
@@ -502,6 +504,7 @@
       this.voices = []; this.byId.clear(); this.lead = [null, null, null]; this.lastMidi = null;
     }
     dispose() {
+      this.power?.dispose();
       try { this.stop(); } catch (e) { /* closed */ }
       try { this.n.analyser.disconnect(); } catch (e) { /* gone */ }
       const n = this.n;

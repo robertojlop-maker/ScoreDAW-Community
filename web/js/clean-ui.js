@@ -48,6 +48,7 @@
       ['btnLiveRecord', '●', 'Record', true]
     ],
     secondButtons: [
+      ['btnImport18','⇩','Import',true],
       ['btnGuidedExport', '⇪', 'Export', true],
       ['btnMarkers', '⚑', null, false],
       ['btnFindAction', '🔍', null, false]
@@ -120,6 +121,30 @@
   /* ================================================== SONG / ARRANGE ======= */
   function sep() { const s = document.createElement('span'); s.className = 'ui-vsep'; return s; }
 
+  function importPanel(){
+    const {el,app,exchange,liveRecording,store}=SDAW;
+    const dialog=el('dialog',{class:'modal guided-export-modal','aria-labelledby':'import-title'});
+    const where=el('select',{'aria-label':'Insert new tracks at'},[
+      el('option',{value:'start'},'Start of song'),
+      el('option',{value:'cursor'},'Cursor · bar '+(1+Math.floor(store.sel.cursor/SDAW.barTicks())))
+    ]);
+    const load=type=>liveRecording.pickFile(type,where.value==='cursor'?store.sel.cursor:0);
+    function choice(label,detail,fn){
+      return el('button',{class:'btn export-purpose',onclick:()=>{dialog.close();fn();}},[el('strong',{},label),el('span',{},detail)]);
+    }
+    dialog.style.cssText='margin:auto;color:inherit;color:var(--text,#f3f2ff);background:#1d1f39;width:min(490px,92vw);max-height:88vh;overflow:auto;border:1px solid #595382;padding:22px;border-radius:14px';
+    dialog.append(el('button',{class:'close','aria-label':'Close import',onclick:()=>dialog.close()},'×'),
+      el('h2',{id:'import-title'},'Import'),el('p',{},'Add tracks to this song'),
+      el('label',{},['Insert at  ',where]),
+      choice('Audio file','WAV / MP3 · keep the performance as a waveform.',()=>load('audio')),
+      choice('MIDI file','MID / MIDI · edit notes in Score or Piano Roll.',()=>load('midi')),
+      el('p',{},'Open a project · save your current song first'),
+      choice('ScoreDAW project','Reopen a saved song with its tracks and settings.',()=>app.openFile()),
+      choice('Another DAW','See compatible formats for FL Studio, Cubase and Ableton Live.',()=>exchange.open()));
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    document.body.append(dialog);dialog.showModal();
+  }
+
   function buildArrangeToolbar() {
     const tb = $('#arrangePanel > .panel-toolbar');
     if (!tb || tb.dataset.uiClean) return;
@@ -137,6 +162,7 @@
     const main = document.createElement('div'); main.className = 'ui-group';
     CONFIG_UI.mainButtons.forEach(([id, ico, lbl, col]) => { const b = document.getElementById(id); if (b) { iconize(b, ico, lbl, col); main.appendChild(b); } });
     const second = document.createElement('div'); second.className = 'ui-group';
+    tb.appendChild(SDAW.el('button',{id:'btnImport18',class:'btn',title:'Import audio, MIDI or a project','data-help':'Import a recording or editable notes, or open a project',onclick:importPanel},'Import'));
     CONFIG_UI.secondButtons.forEach(([id, ico, lbl, col]) => { const b = document.getElementById(id); if (b) { iconize(b, ico, lbl, col); second.appendChild(b); } });
 
     // "More" menu: the contents of the old inline drop-down (same buttons, moved)
