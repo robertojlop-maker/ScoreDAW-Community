@@ -135,7 +135,7 @@
       const pattern = SDAW.makePattern(drum ? 'drums' : 'notes', track.name, length, track.color);
       if (drum) {
         const mapping = { 35: 'kick', 36: 'kick', 37: 'snare', 38: 'snare', 40: 'snare', 39: 'clap', 42: 'hhc', 44: 'hhc', 46: 'hho',
-          41: 'tom2', 43: 'tom2', 45: 'tom2', 47: 'tom1', 48: 'tom1', 50: 'tom1', 49: 'crash', 52: 'crash', 55: 'crash', 57: 'crash', 51: 'ride', 53: 'ride', 59: 'ride' };
+          41: 'floor', 43: 'tom2', 45: 'tom2', 47: 'tom1', 48: 'tom1', 50: 'tom1', 49: 'crash', 52: 'crash', 55: 'crash', 57: 'crash', 51: 'ride', 53: 'bell', 59: 'ride' };
         group.notes.forEach(note => {
           const row = mapping[note.pitch] || 'perc', step = Math.min(length - 1, Math.round(note.start * factor));
           pattern.drum.rows[row][step] = Math.max(pattern.drum.rows[row][step], note.velocity / 127);

@@ -657,6 +657,10 @@
       case 'tom2':  latin ? tone(240, 210, 0.7, 0.28) : tone(150, 85, 0.7, 0.35); break;   // latin: low conga
       case 'clap':  [0, 0.012, 0.024].forEach(o => noiseHit('bandpass', 1300, 1.2, 0.5, 0.1, o)); break;
       case 'crash': noiseHit('highpass', 5000, 0.7, 0.35, 1.6); noiseHit('bandpass', 9000, 0.8, 0.2, 1.2); break;
+      case 'floor': tone(119,65,.78,.46);noiseHit('bandpass',950,1,.12,.036);break;
+      case 'bell':
+        tone(834,831,.12,.66);tone(1740,1730,.106,.54);tone(2830,2828,.067,.4);
+        noiseHit('highpass',5400,1,.19,.14);break;
       case 'ride':  noiseHit('bandpass', 7500, 2, 0.22, 0.9); tone(3200, 3100, 0.05, 0.6, 'square'); break;
       case 'perc':
         if (latin) { // cowbell / clave
@@ -1268,6 +1272,8 @@
     if (A.patternMode) A.startTick = A.startTick % (A.patternLen || 16);
     A.pos = posOfTick(A.startTick);
     A.startTick = seqTick(A.pos);
+    SDAW.rigPower?.startRun(A.startTick);
+    SDAW.rigPower?.monitor();
     A.startTime = Math.max(A.ctx.currentTime + 0.06, popts?.startTime || 0);
     A.nextTime = A.startTime;
     Object.entries(A.chains).forEach(([id,ch])=>{const t=SDAW.store.track(id)||ch.track;if(t)openTrackInput(t,A.startTime);});

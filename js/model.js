@@ -48,6 +48,8 @@
     { id: 'clap',  name: 'Clap',            color: '#ff5fa2' },
     { id: 'perc',  name: 'Perc / Cowbell',  color: '#9b8cff' },
     { id: 'crash', name: 'Crash',           color: '#ffe27a' },
+    { id: 'floor', name: 'Floor Tom', color: '#e49484' },
+    { id: 'bell', name: 'Ride Bell', color: '#fee89b' },
     { id: 'ride',  name: 'Ride',            color: '#c8ff3a' }
   ];
   /** Make sure a drum pattern has every pad row (older projects had 8 pads) */

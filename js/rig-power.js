@@ -3,6 +3,26 @@
   'use strict';
   const P=D.rigPower={protected:false, events:[], pressure:0};
   let run=-1, last=0, lost=0, strikes=0, lastDelay=0;
+  // During realtime playback anticipate a layer of backing voices over a full band.
+  // Re-evaluate after each seek or start, never during offline export or pattern audition.
+  P.startRun=function(from){
+    const a=D.audio,ts=D.store.song.tracks,solo=ts.some(t=>t.solo);
+    P.dense=false;
+    if(!a.playing||a.patternMode||a.offline||(D.settings?.data?.ampPlayback||'auto')!=='auto')return;
+    const audible=ts.filter(t=>!t.mute&&(!solo||t.solo)&&t.clips?.some(c=>c.start+c.len>from));
+    if(audible.length<7||!audible.some(t=>t.engine==='vozviva')||!audible.some(t=>t.engine==='rig'))return;
+    const bar=D.barTicks(D.store.song);
+    const windows=new Map();
+    for(const t of audible)for(const c of t.clips){
+      if(c.start+c.len<=from)continue;
+      for(let k=Math.floor(Math.max(from,c.start)/bar);k<Math.min(Math.floor(from/bar)+512,Math.ceil((c.start+c.len)/bar));k++){
+        const w=windows.get(k)||new Set();windows.set(k,w);w.add(t);
+        if(w.size>=7&&[...w].some(t=>t.engine==='vozviva')&&[...w].some(t=>t.engine==='rig')){
+          P.dense=true;return;
+        }
+      }
+    }
+  };
   P.monitor=function(){
     const a=D.audio, c=a?.ctx, now=performance.now();
     if(!a?.playing || a.offline || c?.state!=='running')return;
@@ -12,7 +32,13 @@
     if(a.runId!==run){
       run=a.runId; strikes=0;
       // Reuse a proven fallback on another heavy run in this session.
-      P.protected=P.pressure>0 && D.store.song.tracks.filter(t=>!t.mute&&t.clips?.length&&['rig','pianorig','windrig'].includes(String(t.engine).toLowerCase())).length>=4; lost=total;lastDelay=delayed;last=now;return;
+      
+      if(P.dense){
+        P.events.push({run,at:c.currentTime,reason:'dense-vocal-arrangement'});
+        if(P.events.length>40)P.events.shift();
+        D.toast?.('Dense arrangement · lighter amps for playback. Export keeps full quality.');
+      }
+      P.protected=P.dense||P.pressure>0 && D.store.song.tracks.filter(t=>!t.mute&&t.clips?.length&&['rig','pianorig','windrig'].includes(String(t.engine).toLowerCase())).length>=4; lost=total;lastDelay=delayed;last=now;return;
     }
     const delta=Math.max(0,total-lost);
     strikes=delta>=.008||delayed>lastDelay?strikes+1:Math.max(0,strikes-1);
