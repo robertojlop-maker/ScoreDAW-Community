@@ -326,7 +326,8 @@
     const back = el('div', { class: 'modal-back', onmousedown: e => { if (e.target === back) close(); } }, [
       el('div', { class: 'modal live-recording-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Live Recording' }, [
         el('button', { class: 'close', 'aria-label': 'Close Live Recording', onclick: close }, '×'),
-        el('h2', {}, 'Live Recording'), body
+        el('h2', {}, 'Live Recording'),
+        el('p', {}, 'Audio records a waveform. MIDI records editable notes. Select an input, choose a start point and follow the count-in. Stop to keep your take.'), body
       ])
     ]);
     const select = (value, choices, onChange) => el('select', { onchange: e => onChange(e.target.value) },

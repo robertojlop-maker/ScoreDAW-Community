@@ -156,6 +156,7 @@ window.CONFIG = {
     ceilingKnee: 0.89,          // master ceiling: the signal is untouched below this level (-1 dBFS)…
     ceiling: 0.985,             // …and never goes above this one (-0.13 dBFS): no clipping, live or exported
     scheduleAheadSec: 0.4,   // how far ahead notes are scheduled (0.25 → 0.4 on 2026-12-12: a short UI pause no longer leaves a gap)
+    busyAheadSec: 2.0,       // …while Voz Viva still sings phrases in the background: a page pause of up to ~2 s is not heard (2026-12-13)
     metronome: false,
     metronomeVolume: 0.35,
     previewOnClick: true     // play a note when clicking the fretboard / piano
@@ -196,7 +197,7 @@ window.CONFIG = {
     base: 'tools/guitar-lab/',  // folder of the engine files (presets.js, sampler.js, engine.js, samples/, nam/, packs/)
     outputTrim: 0.9,            // engine output → track (the lab runs hot, close to 0 dBFS)
     offAheadSec: 0.05,          // note-offs are sent this close to their time (a slide / hammer-on may cancel them)
-    idleSleepSec: 20,           // an engine with no notes for this long stops using CPU (wakes on the next note)
+    idleSleepSec: 5,           // an engine with no notes for this long stops using CPU (wakes on the next note)
     slideSemis: 4,              // slide into a note from this many semitones below / above
     slideOutSemis: 7,           // slide out of a note: this many semitones
     wideVibrato: 2.2,           // wide vibrato = normal vibrato depth x this

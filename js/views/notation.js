@@ -87,7 +87,7 @@
       const lane = 'staff' + group.staff;
       group.notes.forEach(note => {
         const tech = note.tech || {};
-        if (L.showLyrics && note.lyric) { const half = String(note.lyric).length * 3.8 + 5; reserve(group.start, 'lyrics', half, half); }
+        if (L.showLyrics && note.lyric) { headerMeasure.font='13px '+HEADER_FONT; const half = headerMeasure.measureText(String(note.lyric)).width/2 + 6; reserve(group.start, 'lyrics', half, half); }
         if (L.showScore) {
           const left = Math.max(SDAW.isBlack(note.pitch) ? 22 : tech.ghost ? 16 : 8, flagged && !group.stemUp ? 17 : 0);
           const right = Math.max(symbol.dot || tech.ghost ? 16 : 8, flagged && group.stemUp ? 17 : 0);
@@ -285,6 +285,19 @@
     const avgP = vnotes.length ? vnotes.reduce((a, n) => a + n.pitch, 0) / vnotes.length : 60;
     const bassClef = !L.grandStaff && (t.type === 'bass' || (!isGuitar && avgP < 52));
     const written = (p) => isGuitar ? p + 12 : p;
+    // Reserve space for ledger lines before packing the systems, including print.
+    if(L.showScore){
+      let high=0,low=0;
+      for(const n of vnotes){
+        const lower=L.grandStaff && SDAW.pianoStaffForPitch(n.pitch)===2;
+        const d=(stepOf(written(n.pitch))-stepOf(lower||bassClef?43:64))*STEP;
+        if(!lower)high=Math.max(high,d-40);
+        if(lower||!L.grandStaff)low=Math.max(low,-d);
+      }
+      const topPad=Math.max(0,high-12), bottomPad=Math.max(0,low-(L.showTab?33:20));
+      L.staffOff+=topPad; L.lowerStaffOff+=topPad; L.scoreBottomOff+=topPad;
+      L.tabOff+=topPad+bottomPad; L.sysH+=topPad+bottomPad;
+    }
     const staves = [{ offset: L.staffOff, bass: bassClef }];
     if (L.grandStaff) staves.push({ offset: L.lowerStaffOff, bass: true });
     L.showLyrics = !!(t.lyrics && t.lyrics.show !== false && vnotes.some(n => n.lyric || n.lyricExtend));
@@ -294,19 +307,34 @@
       L.sysH = Math.max(L.sysH, L.lyricOffset + 36);
     }
     const marks = song.barMarks || {};
-    const multiVoiceTrack = vnotes.some(n => n.voice);
+    const multiVoiceTrack = new Set(vnotes.map(n=>n.voice||0)).size > 1;
 
     const key = (st) => Math.round(st * 24);
     const groups = new Map();
     // every note gets a string; notes of one chord on different strings (SDAW.fixStrings, model.js)
     SDAW.fixStrings(vnotes, t.type);
-    vnotes.forEach(n => {
+    // Split the drawing only. The editor and playback still refer to one original note.
+    const pieces=[], B=BT();
+    for(const n of vnotes){
+      const end=Math.min(n.start+n.dur,song.bars*B);
+      let at=n.start, part=0;
+      while(at<end-.00001){
+        const to=Math.min(end,(Math.floor(at/B)+1)*B);
+        if(!(to>at))break;
+        const piece={...n,start:at,dur:to-at};
+        if(part++)Object.assign(piece,{tie:true,tech:{},lyric:'',lyricExtend:!!(n.lyric||n.lyricExtend),continuation:true});
+        pieces.push(piece);at=to;
+      }
+      if(!part)pieces.push(n);
+    }
+    pieces.forEach(n => {
       const staff = L.grandStaff ? SDAW.pianoStaffForPitch(n.pitch) : 1;
       const voice = n.voice || 0;
       const k = key(n.start) + '|' + staff + '|' + voice;
       if (!groups.has(k)) groups.set(k, { notes: [], staff, voice });
       groups.get(k).notes.push(n);
     });
+    const drawnParts=new Map();
     const glist = [...groups.values()];
     glist.forEach(g => {
       g.notes.sort((a, b) => a.pitch - b.pitch);
@@ -329,7 +357,7 @@
       staves.forEach(({ offset }, i) => {
         for (let b = 0; b < song.bars; b++) {
           const voices = groupsInBar.get(barKey(i + 1, b)) || new Map();
-          const vlist = [...voices.keys()]; if (!vlist.includes(0)) vlist.push(0);
+          const vlist = [...voices.keys()]; if (!vlist.length) vlist.push(0);
           vlist.forEach(v => {
             const bs = b * BT(), be = bs + BT(), multi = vlist.length > 1;
             let cur = bs; const gaps = [];
@@ -550,6 +578,13 @@
           }
           // tie arc to the previous same-pitch note
           if (n.tie && prev) {
+            if(n.continuation && n._ref) {
+              const prior=drawnParts.get(n._ref);
+              if(prior && prior.start<g.start)drawTie(prior);
+            } else drawTie(prev);
+          }
+          drawnParts.set(n._ref||n,g);
+          function drawTie(prev) {
             const pn = prev.notes.find(q => q.pitch === n.pitch);
             if (pn) {
               const prevLine = lineOf(L, prev.start);

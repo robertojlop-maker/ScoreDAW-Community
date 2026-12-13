@@ -60,7 +60,9 @@
         this.port.onmessage = e => {
           const m = e.data;
           if (m.type === 'params') this.P = m.p;
-          else if (m.type === 'events') this.enqueue(m.list);
+          else if (m.type === 'events') {this.sleeping=false;this.enqueue(m.list);}
+          else if (m.type === 'sleep') this.sleeping=true;
+          else if (m.type === 'wake') this.sleeping=false;
           else if (m.type === 'panic') { this.q.length = 0; this.v.length = 0; this.ped = 0; this.soft = 0; this.org.keys.clear(); this.org.dirty = true; }
           // dispose: end the processor (a disconnected worklet node would keep running forever)
           else if (m.type === 'dispose') { this.dead = true; this.q.length = 0; this.v.length = 0; }
@@ -468,6 +470,7 @@
       }
       process(inputs, outputs) {
         if (this.dead) return false;
+        if (this.sleeping && !this.q.length) return true;
         const L = outputs[0][0], R = outputs[0][1] || L, n = L.length, f0 = currentFrame;
         if (this.tmp.length < n) this.tmp = new Float32Array(n);
         let i0 = 0;
@@ -720,9 +723,11 @@
       const w = s.width;
       set(n.wLL.gain, (1 + w) / 2); set(n.wRR.gain, (1 + w) / 2); set(n.wRL.gain, (1 - w) / 2); set(n.wLR.gain, (1 - w) / 2);
       set(n.out.gain, dB(s.output));
+      this.power?.route(s,T,mode);
     }
     /** play events (seconds on the context clock, time-ordered) */
     send(list, opt) {
+      if (list.length) this.power?.wake();
       if (!list.length) return;
       const mode = this.mode || 'model', n = this.n, org = this.type && PL.TYPES[this.type].model === 'organ';
       for (const e of list) {
@@ -743,6 +748,7 @@
       this.n.resGain.gain.setTargetAtTime(this.resClosed || 0, this.ctx.currentTime, 0.05);
     }
     dispose() {
+      this.power?.dispose();
       try { this.stop(); } catch (e) { /* closed */ }
       try { this.node.port.postMessage({ type: 'dispose' }); } catch (e) { /* closed */ }      // end the worklet processor
       [this.n.analyser, this.node, this.sampler.out].forEach(x => { try { x.disconnect(); } catch (e) { /* not connected */ } });

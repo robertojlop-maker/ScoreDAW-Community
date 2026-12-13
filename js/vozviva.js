@@ -377,6 +377,10 @@
   const baseURL = file => new URL(CONFIG_VV.base + file, document.baseURI).href;
   const fromDisk = location.protocol === 'file:';
   const pendingPacks = new Map();
+  // file:// packs already read (path -> promise). The singing model is ~92 MB of script packs: each
+  // background worker asks for it, and re-reading it for every worker froze the page (and the song) for
+  // seconds (2026-12-13). Read once, kept for the session; a failed read is tried again next time.
+  const packCache = new Map();
   let diskEngine;
 
   function loadScript(url) {
@@ -411,6 +415,8 @@
     const resource = new URL(url, bankRoot).href;
     if (!resource.startsWith(bankRoot)) return Promise.reject(new Error('Voice resource outside the voice bank'));
     const path = decodeURIComponent(resource.slice(bankRoot.length));
+    const kept = packCache.get(path);
+    if (kept) return kept;
     const existing = pendingPacks.get(path);
     if (existing) return existing.promise;
     const pack = {};
@@ -431,6 +437,8 @@
         }
       };
     }).finally(() => pendingPacks.delete(path));
+    packCache.set(path, pack.promise);
+    pack.promise.catch(() => packCache.delete(path));
     return pack.promise;
   }
 
@@ -482,7 +490,8 @@
   // Keep English phrases on one shared multi-threaded model where available.
   // For plain HTTP or file URLs at most two single-thread sessions run concurrently.
   function slotsFor(project, disk) {
-    const limit = workerLimit(disk);
+    const realtime=SDAW.audio?.playing && !SDAW.audio.offline;
+    const limit = realtime ? Math.min(workerLimit(disk),2) : workerLimit(disk);
     if (SDAW.desktop?.info?.nativeSinging || project.language !== 'en' ||
         project.mode === 'choir' || !project.notes.some(n => n.lyric?.trim())) return limit;
     // one thread per session now (see tools/voz-viva/src/neural.mjs): isolated pages also run two sessions
@@ -642,6 +651,8 @@
         return;
       }
       const limit = slotsFor(job.project, disk);
+      // Let jobs already rendering finish, including those outside the new playback limit.
+      if (pool.slots.filter(s=>s.job).length >= limit) return;
       let slot = pool.slots.slice(0, limit).find(s => !s.job);
       if (!slot && pool.slots.length < limit) {
         try { slot = makeWorker(); pool.slots.push(slot); } catch (err) { pool.broken = true; continue; }
@@ -973,11 +984,14 @@
 
   /* ========================================================== DIAGNOSE == */
   /** what the engine bridge is doing (for the console: SDAW.vozViva.diagnose()) */
+  /** true while phrases are still being sung in the background (audio.js schedules further ahead then) */
+  VV.busy = () => queue.length > 0 || pool.mainBusy || pool.slots.some(s => s.job);
+
   VV.diagnose = function () {
     const states = {}; cache.forEach(e => { states[e.state] = (states[e.state] || 0) + 1; });
     return {
       tracks: vozTracks().map(t => ({ name: t.name, voice: VV.params(t).voice, phrases: VV.status(t) })),
-      workers: pool.slots.length, workerLimit: workerLimit(useDiskWorker()), busy: pool.slots.filter(s => s.job).length, workerFailures: pool.failures,
+      workers: pool.slots.length, workerLimit: Math.min(workerLimit(useDiskWorker()), SDAW.audio?.playing && !SDAW.audio.offline ? 2 : Infinity), busy: pool.slots.filter(s => s.job).length, workerFailures: pool.failures,
       mainThreadFallback: pool.broken, queued: queue.length, cache: states, lastError: pool.lastError || null,
       singing: pool.slots.filter(s => s.job).map(s => s.job.at), next: queue.slice(0, 6).map(j => j.at),   // song seconds of the phrases
       renderMode: fromDisk ? (useDiskWorker() ? 'local-script-packs + background worker' : 'local-script-packs (main thread)') : pool.broken ? 'main-thread' : 'module-workers',

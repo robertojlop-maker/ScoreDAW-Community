@@ -1,0 +1,28 @@
+.family-list p,.family-panel small {color:#b7bad2;font-size:12px;line-height:1.5}
+.family-list p {margin:5px 4px 10px}
+body .library .family-list .family-item,body.ui-clean .family-list .lib-item.family-item,.family-list .lib-item.family-item{padding:9px 7px;gap:7px;flex-wrap:wrap;border-bottom:1px solid #ffffff0d;cursor:grab}
+.family-list .family-item .star{position:static;opacity:.8}
+.family-list .family-item .src {color:#b8bada;background:#ffffff0a;border-radius:6px;padding:3px 6px}
+.family-list .nm {font-weight:600}
+.family-list small {flex-basis:100%;padding-left:44px;color:#b9b9d4}
+.family-panel {width:min(570px,92vw);box-sizing:border-box;padding:22px;border:1px solid #544878;border-radius:19px;background:linear-gradient(140deg,#201e3e,#0f1123);color:#f7f6ff;box-shadow:0 20px 90px #000b}
+.family-panel::backdrop {background:#06061ad1}
+.family-panel header,.family-panel footer,.family-panel .family-pick,.family-panel .family-level {display:flex;gap:9px;align-items:center;justify-content:space-between}
+.family-panel header span {font-size:21px;font-weight:700}
+.family-panel p {font-size:12px;letter-spacing:1px;color:#beb2ff;margin:20px 0 8px}
+.family-panel select {min-width:0;flex:1;max-width:100%;height:39px;background:#121328;color:white;border:1px solid #615885;border-radius:7px;padding:5px;font-size:14px}
+.family-panel .family-pick button {font-size:19px;width:36px;height:38px;padding:2px}
+.family-panel .family-level {padding:19px 0;gap:16px;flex-wrap:wrap}
+.family-panel label {display:flex;gap:5px;align-items:center;flex:1;font-size:13px}
+.family-panel label input {width:100%;min-width:54px}
+.family-panel label b {min-width:40px;text-align:right;color:#d8cdff}
+.family-panel .family-voice{background:#0d1021;padding:6px 14px;border:1px solid #363859;border-radius:12px}
+.family-panel .family-voice .insp-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.family-panel .family-voice .insp-row>span:first-child{width:100px}
+.family-panel footer {margin:12px 0;flex-wrap:wrap;justify-content:flex-start}
+body.ui-clean .family-panel .btn.family-vst, .family-panel .btn.family-vst {color:#131829!important;background:#ffd298!important;border-color:#ffd298;font-weight:700}
+.family-panel .family-vst:hover {filter:brightness(1.09)}
+.family-panel .family-pick .btn {font-family:'Segoe UI',sans-serif}
+.family-panel .family-pick select{max-width:100%}
+.family-panel .btn:focus-visible {outline:2px solid #70ebff}
+.family-panel .btn {min-height:34px}

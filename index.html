@@ -31,6 +31,7 @@
   <!-- Clean UI: simpler, calmer layout (visual only; remove this line and js/clean-ui.js to go back) -->
   <link rel="stylesheet" href="css/clean-ui.css?v=ui2">
 <link rel="stylesheet" href="css/lyrics.css?v=20261211-lyrics1">
+<link rel="stylesheet" href="css/families.css?v=a2af24f2c305">
 </head>
 <body class="mode-pro">
 
@@ -245,43 +246,45 @@
 </div>
 
 <!-- Scripts (plain scripts, no build step needed) -->
-<script src="js/config.js?v=bb1072701d19"></script>
+<script src="js/config.js?v=85ee382dcc2c"></script>
 <script src="js/util.js?v=ad99ab3703e4"></script>
 <script src="js/pedals.js?v=ed1c9d15ed92"></script>
 <script src="js/model.js?v=20261211-lyrics1"></script>
 <script src="js/bowed.js?v=20261211-web011"></script>
 <script src="js/harp.js?v=20261211-web011"></script>
-<script src="js/audio.js?v=98419039efcd"></script>
+<script src="js/audio.js?v=c3954cf3ed13"></script>
 <!-- Guitar Rig: the Guitar Lab engine (tools/guitar-lab) — gl-base.js tells it where its files are -->
 <script src="js/gl-base.js?v=610fdec45b89"></script>
 <script src="tools/guitar-lab/presets.js?v=1c3f1c5d45c9"></script>
 <script src="tools/guitar-lab/airwindows.js?v=95f81ac1b411"></script>
 <script src="tools/guitar-lab/sampler.js?v=eab5ac4f66f3"></script>
-<script src="tools/guitar-lab/engine.js?v=6d22142caf63"></script>
-<script src="js/guitarrig.js?v=244975f8b974"></script>
+<script src="js/rig-power.js?v=c0ef492dbd53"></script>
+<script src="tools/guitar-lab/engine.js?v=131d2f40bb28"></script>
+<script src="js/guitarrig.js?v=6e7ff41a3690"></script>
 <!-- Piano Rig: the Piano Lab engine (tools/piano-lab) — pl-base.js tells it where its files are -->
 <script src="js/pl-base.js?v=b9e08905d9b9"></script>
 <script src="tools/piano-lab/presets.js?v=65987691ed65"></script>
 <script src="tools/piano-lab/sampler.js?v=fdfa44e7388d"></script>
-<script src="tools/piano-lab/engine.js?v=53be308d942a"></script>
-<script src="js/pianorig.js?v=20261211-web011"></script>
+<script src="tools/piano-lab/engine.js?v=846b802e17c2"></script>
+<script src="js/pianorig.js?v=d98370e4276e"></script>
 <!-- Wind Rig: the Wind Lab engine (tools/wind-lab) — wl-base.js tells it where its files are -->
 <script src="js/wl-base.js?v=a695a149f238"></script>
 <script src="tools/wind-lab/presets.js?v=d53670a4b4c3"></script>
-<script src="tools/wind-lab/engine.js?v=dcd09c524c74"></script>
-<script src="js/windrig.js?v=20261211-web011"></script>
+<script src="tools/wind-lab/engine.js?v=0303478bce16"></script>
+<script src="js/windrig.js?v=6d03cc2922b2"></script>
 <script src="js/samples.js?v=c6e40732e44f"></script>
 <script src="js/factory.js?v=37765f2a77ee"></script>
-<script src="js/views/library.js?v=48e5d7f6b382"></script>
+<script src="js/views/families.js?v=abaffdf286e2"></script>
+<script src="js/views/library.js?v=f855b4965f2a"></script>
 <script src="js/views/arrange.js?v=f44777d7dd91"></script>
 <script src="js/views/input.js?v=c68e538239b3"></script>
 <script src="js/views/pattern.js?v=db19092a55c3"></script>
 <script src="js/views/pianoroll.js?v=5f12a1037eac"></script>
-<script src="js/views/notation.js?v=61b47e7ed2d7"></script>
+<script src="js/views/notation.js?v=36202489122b"></script>
 <script src="js/views/mixer.js?v=3f510a12fc32"></script>
-<script src="js/views/inspector.js?v=e3fbc62e2194"></script>
+<script src="js/views/inspector.js?v=84a4112afc1b"></script>
 <!-- Voz Viva real singers, English diction and editable lyric underlay. -->
-<script src="js/vozviva.js?v=7cbb4b95a895"></script>
+<script src="js/vozviva.js?v=7dc20b3d7170"></script>
 <script src="js/english-words.js?v=20261211-lyrics1"></script>
 <script src="js/lyric-library.js?v=d8a99dd3cb92"></script>
 <script src="js/lyrics.js?v=938fa49fd488"></script>
@@ -304,7 +307,8 @@
 <script src="js/symphonic.js?v=335f1fbfb99f"></script>
 <script src="js/christmas.js?v=456ff88434e1"></script>
 <script src="js/vocal-arc.js?v=cc296aad14f6"></script>
-<script src="js/songgen.js?v=1ca2587af571"></script>
+<script src="js/expression18.js?v=4858141f9d5b"></script>
+<script src="js/songgen.js?v=4196f62a76cc"></script>
 <script src="js/concert-styles.js?v=66f892d7c46c"></script>
 <script src="js/melody-flow.js?v=b8385eb557e0"></script>
 <script src="js/hendrix.js?v=1accdc554cec"></script>
@@ -322,14 +326,14 @@
 <script src="js/recorder.js?v=3e0477f8ba79"></script>
 <script src="js/recstudio.js?v=71046c25c920"></script>
 <script src="js/midi-import.js?v=exchange015"></script>
-<script src="js/guided-export.js?v=362167961ee3"></script>
+<script src="js/guided-export.js?v=82ee91bd7320"></script>
 <script src="js/track-freeze.js?v=3fa90b3cff44"></script>
 <script src="js/navigation.js?v=5529db7dae43"></script>
 <script src="js/midi-expression.js?v=7c2858156c2b"></script>
 <script src="js/audio-clip-editor.js?v=babcee3fedcc"></script>
 <script src="js/recording-takes.js?v=c4f5c1a8c799"></script>
-<script src="js/live-recording.js?v=exchange015"></script>
-<script src="js/desktop.js?v=ea26cb14b0fa"></script>
+<script src="js/live-recording.js?v=dbd3a9890ca3"></script>
+<script src="js/desktop.js?v=d31b61edaaad"></script>
 <script src="js/views/instrument.js?v=0ae9d0437f1d"></script>
 <script src="js/views/rig-art.js?v=rig016"></script>
 <script src="js/views/guitarrig-panel.js?v=rig016"></script>
@@ -346,6 +350,6 @@
 <script src="js/app.js?v=exchange015"></script>
 <script src="js/auto-rewind.js?v=55b36bf121d4"></script>
 <!-- Clean UI: regroups the toolbars (one-row Song toolbar, More menu, foldable palette) -->
-<script src="js/clean-ui.js?v=ui2"></script>
+<script src="js/clean-ui.js?v=b6cf4140d1af"></script>
 </body>
 </html>

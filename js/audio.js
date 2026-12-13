@@ -73,12 +73,31 @@
     return op.promise;
   };
 
+  /**
+   * The output can be interrupted by the system while a song plays (another program takes the device,
+   * the sound device resyncs, a focus change on some drivers): the audio clock stops and nothing is
+   * heard until it runs again. Each interruption is recorded (A.outputLog, for diagnostics) and the
+   * output is asked to run again at once.
+   */
+  A.outputLog = [];
+  function watchOutput(ctx) {
+    ctx.addEventListener('statechange', () => {
+      const entry = { at: Math.round(performance.now()), state: ctx.state, playing: !!A.playing, time: +ctx.currentTime.toFixed(2) };
+      A.outputLog.push(entry); if (A.outputLog.length > 200) A.outputLog.splice(0, 100);
+      if (ctx.state !== 'running' && ctx.state !== 'closed' && A.playing) {
+        console.warn('ScoreDAW audio: the output stopped (' + ctx.state + ') while playing; resuming');
+        A.resumeOutput();
+      }
+    });
+  }
+
   A.init = function () {
     if (A.ctx) { A.resumeOutput(); return; }
     const Ctx = window.AudioContext || window.webkitAudioContext;
     A.ctx = new Ctx({ latencyHint: CONFIG.audio.latency || (SDAW.settings && SDAW.settings.data.latency) || 'interactive' });
     setTimeout(() => SDAW.settings && SDAW.settings.apply(), 0);
     A.resumeOutput();
+    watchOutput(A.ctx);
     buildGraph(A.ctx);
     SDAW.store.song.tracks.forEach(t => A.updateTrack(t));
   };
@@ -942,9 +961,13 @@
     // A stalled UI must not replay the missed interval as simultaneous notes.
     // Continue from the next unscheduled tick with a fresh audio deadline.
     if (A.nextTime < c.currentTime && !(A.endTimer && A.pos >= A.seq.end)) {
+      A.schedulerMisses=(A.schedulerMisses||0)+1;
       A.nextTime = c.currentTime + 0.03;
     }
-    const horizon = c.currentTime + CONFIG.audio.scheduleAheadSec;
+    // While voices are still being sung in the background (or instruments load) the page can pause for a
+    // moment: notes are then scheduled further ahead, so such a pause is not heard (CONFIG.audio.busyAheadSec)
+    const busy = SDAW.rigPower?.light() || !!(SDAW.vozViva && SDAW.vozViva.busy && SDAW.vozViva.busy()) || !!(SDAW.instrumentPreparation && SDAW.instrumentPreparation.running);
+    const horizon = c.currentTime + (busy ? (CONFIG.audio.busyAheadSec || CONFIG.audio.scheduleAheadSec) : CONFIG.audio.scheduleAheadSec);
     while (A.nextTime < horizon) {
       if (A.endTimer && A.pos >= A.seq.end) break;   // end already reached: nothing more to schedule (and don't push the stop timer later)
       const tick = seqTick(A.pos);
