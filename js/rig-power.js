@@ -10,7 +10,9 @@
     const total=c.playbackStats?.underrunDuration || 0;
     const delayed=a.schedulerMisses||0;
     if(a.runId!==run){
-      run=a.runId; strikes=0; P.protected=false; lost=total;lastDelay=delayed;last=now;return;
+      run=a.runId; strikes=0;
+      // Reuse a proven fallback on another heavy run in this session.
+      P.protected=P.pressure>0 && D.store.song.tracks.filter(t=>!t.mute&&t.clips?.length&&['rig','pianorig','windrig'].includes(String(t.engine).toLowerCase())).length>=4; lost=total;lastDelay=delayed;last=now;return;
     }
     const delta=Math.max(0,total-lost);
     strikes=delta>=.008||delayed>lastDelay?strikes+1:Math.max(0,strikes-1);
@@ -20,7 +22,7 @@
       P.protected=true;P.pressure++;
       P.events.push({run,at:c.currentTime,gapMs:Math.round(delta*1000),misses:delayed});
       if(P.events.length>40)P.events.shift();
-      D.toast?.('Playback protection active · lighter guitar amps and faster idle release for all rigs. Export keeps full quality.');
+      D.toast?.('Playback protection active · lighter amps, reduced oversampling and earlier idle release. Export keeps full quality.');
     }
   };
   P.light=()=>!!(D.audio?.playing&&!D.audio.offline&&P.protected&&(D.settings?.data?.ampPlayback||'auto')==='auto');
@@ -81,8 +83,17 @@
     };
     q.dispose=()=>{q.dead=true;for(const l of q.links.values())clearTimeout(l.timer);q.links.clear();};
     q.reset=()=>{q.held.clear();q.manualPedal=false;r.lastNote=r.ctx.currentTime;q.quietSince=0;};
+    // Only the playback graph has a power manager. The worklet and
+    // samplers continue to receive every event. No change to the saved preset.
+    const shapers=[n.sh1,n.sh2,n.sat,n.drv].filter(Boolean).map(node=>[node,node.oversample]);
+    let reduced=false;
     q.tick=now=>{
       P.monitor();
+      const protect=P.light() && !r.demo && !r.id.startsWith('__');
+      if(protect!==reduced && !q.dead){
+        for(const [node,quality] of shapers) node.oversample=protect?'none':quality;
+        reduced=protect;
+      }
       if(q.sleeping||q.dead||r.demo||r.queue.length||r.pend.length||q.held.size||q.manualPedal)return;
       const wait=P.light()?2.25:(CONFIG.guitarRig?.idleSleepSec||5);
       if(now-r.lastNote<wait||now-(q.checked||0)<.18)return;

@@ -100,10 +100,10 @@
     box.appendChild(row('Latency mode', el('select', { onchange: e => { ST.data.latency = e.target.value; save(); SDAW.toast('Latency mode changes after reloading the program (F5)'); } },
       [['interactive', 'Low latency (live playing)'], ['balanced', 'Balanced'], ['playback', 'Safe (big projects, no clicks)']].map(([v, l]) => el('option', { value: v, selected: ST.data.latency === v ? true : null }, l))),
       'Low latency = notes respond faster when you play; Safe = fewer clicks on slow computers.'));
-    box.appendChild(row('Guitar amp playback', el('select', { onchange: e => { ST.data.ampPlayback = e.target.value; save(); } },
-      [['auto', 'Auto · protect playback'], ['full', 'Original amps'], ['light', 'Light preview']].map(([v,label]) =>
+    box.appendChild(row('Playback protection', el('select', { onchange: e => { ST.data.ampPlayback = e.target.value; save(); } },
+      [['auto', 'Auto · protect playback'], ['full', 'Full processing'], ['light', 'Light preview']].map(([v,label]) =>
         el('option', {value:v,selected:(ST.data.ampPlayback || 'auto') === v ? true : null},label))),
-      'Auto switches to built-in guitar amps if the browser reports repeated dropouts. The sound may change until Stop. Exports keep the original amps.'));
+      'Auto can simplify guitar amps and reduce oversampling on all rigs when playback stutters. Stop restores full quality. Export always uses the original processing.'));
     const info = A.ctx ? 'Sample rate ' + A.ctx.sampleRate + ' Hz · base latency ' + Math.round((A.ctx.baseLatency || 0) * 1000) + ' ms' + (A.ctx.outputLatency ? ' · output latency ' + Math.round(A.ctx.outputLatency * 1000) + ' ms' : '') : '—';
     box.appendChild(row('Audio engine', el('span', { class: 'st-val' }, info)));
     const vol = (key, label) => {

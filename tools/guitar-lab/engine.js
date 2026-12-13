@@ -309,7 +309,7 @@
           else if (d.type === 'wake') this.asleep = false;
           else if (d.type === 'dispose') { this.dead = true; this.q = []; this.sq = []; }
           else if (d.type === 'stop') this.stopAll();
-          else if (d.type === 'panic') { this.q = []; this.sq = []; this.st.forEach(s => { s.reset(); s.noteId = 0; }); }
+          else if (d.type === 'panic') { this.excited=false; this.q = []; this.sq = []; this.st.forEach(s => { s.reset(); s.noteId = 0; }); }
         };
       }
       applyParams() {
@@ -414,6 +414,14 @@
         if (this.dead) return false;                               // disposed: the browser may free the processor
         if (this.asleep && !this.q.length) return true;            // sleeping: silence (the output is already zero)
         const out = outputs[0], L = out[0], R = out[1] || out[0], n = L.length;
+        // A samples-only instrument sends note-offs to both engines. An off
+        // cannot excite a string. Keep the model dormant until a real excitation
+        // arrives, including fallback harmonics, squeaks and preloaded events.
+        if(!this.excited){
+          while(this.q.length && this.q[0].frame<currentFrame+n && this.q[0].type==='off') this.q.shift();
+          if(!this.q.length || this.q[0].frame>=currentFrame+n) return true;
+          this.excited=true;
+        }
         const P = this.P, st = this.st, el = !!P.electric;
         this.block(currentFrame, n);
         const k = P.coupling;
