@@ -18,7 +18,7 @@ namespace ScoreDAW
         private readonly MainForm form;
         private readonly CoreWebView2 web;
         private readonly PluginScanner scanner = new();
-        private readonly NativeSinger singer;
+        private readonly RockD26 rockD26 = new();
         private int sampleRate;
         private string engineError = "";
         private bool engineOk;
@@ -30,7 +30,6 @@ namespace ScoreDAW
         {
             this.form = form;
             this.web = web;
-            singer = new NativeSinger(webRoot);
             scanner.Load();
             try
             {
@@ -95,7 +94,7 @@ namespace ScoreDAW
                     string file = form.StartupFile;
                     return new
                     {
-                        app = "ScoreDAW for Windows", version = Application.ProductVersion, dataDirectory = HostPaths.DataDir, testMode = HostPaths.TestMode, engine = engineOk, engineError, sampleRate, nativeSinging = singer.Available,
+                        app = "ScoreDAW for Windows", version = Application.ProductVersion, dataDirectory = HostPaths.DataDir, testMode = HostPaths.TestMode, engine = engineOk, engineError, sampleRate, d26 = rockD26.Available, popSinger = rockD26.PopAvailable,
                         latencyMs = engineOk ? Native.sdaw_output_latency_ms() : 0, now = engineOk ? Native.sdaw_now_ms() : 0,
                         viva = LocalGuitar(), plugins = scanner.Plugins, failed = scanner.Failed.Count, folders = AllFolders(), userFolders = form.Settings.PluginFolders,
                         startupFile = file != null ? new { name = Path.GetFileName(file), text = File.ReadAllText(file) } : null
@@ -154,7 +153,10 @@ namespace ScoreDAW
                     return Native.sdaw_set_state(I(a, "track"), I(a, "slot"), b, b.Length) == 1;
                 }
                 case "render": return await Render(a);
-                case "sing": return await singer.Render(I(a, "frames"), S(a, "mel"), S(a, "f0"));
+                case "d26Release": return rockD26.ReleaseIdle();
+                case "d26Start": return rockD26.Start(a);
+                case "d26Status": return rockD26.Status(S(a,"id"));
+                case "d26Cancel": return rockD26.Stop(S(a,"id"));
                 case "fullscreen": form.ToggleFullScreen(); return true;
                 case "openUrl": MainForm.OpenExternal(S(a, "url")); return true;
                 case "close": form.BeginInvoke(new Action(form.Close)); return true;
@@ -221,7 +223,7 @@ namespace ScoreDAW
 
         public void Shutdown()
         {
-            try { singer.Dispose(); } catch { }
+            try { rockD26.Dispose(); } catch { }
             try { if (engineOk) Native.sdaw_shutdown(); } catch { }
             try { foreach (var f in Directory.GetFiles(MainForm.RenderDir, "*.wav")) File.Delete(f); } catch { }
         }

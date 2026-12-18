@@ -5,6 +5,8 @@
  *         · Reverb / Delay sends · pan · fader · live meter · Mute / Solo
  *  Drop an Effect or Preset from the library onto a strip to apply it.
  *  Master: fader + meter + RMS level readout.
+ *  Level: the level trim of mix-balance.js (equal loudness at the 60 % fader, singer and solos above the
+ *         band) is shown under the fader; "⚖ Balance levels" measures the song and sets it.
  * ============================================================================= */
 
 (function (SDAW) {
@@ -48,6 +50,13 @@
         meter
       ]));
       strip.appendChild(db);
+      // LEVEL TRIM (mix-balance.js): after the fader, sets every instrument to the same loudness at 60 %
+      const lv = SDAW.mixBalance ? SDAW.mixBalance.levelDb(t) : null;
+      if (lv !== null) {
+        const L = t.mixLevel, role = { vocal: 'singer', melody: 'lead', choir: 'choir', drums: 'drums', bass: 'bass', band: 'band' }[L.role] || 'band';
+        strip.appendChild(el('div', { class: 'db mb-level', 'data-help': 'Level trim after the fader: ' + (L.by === 'measured' ? 'measured on this song (' + L.lufs + ' LUFS at ' + Math.round(SDAW.CONFIG_MIX.fader * 100) + ' %)' : 'from the instrument calibration') + '. Role: ' + role + (L.secDb ? ' — louder in its solo, softer under the singer' : '') + '. ⚖ Balance levels (Mixer) measures it again.' },
+          'Lvl ' + (lv >= 0 ? '+' : '') + lv.toFixed(1) + (L.secDb ? ' ↕' : '')));
+      }
       strip.appendChild(el('div', { class: 'ms' }, [
         el('button', { class: 'ms-btn m' + (t.mute ? ' on' : ''), onclick: () => s.mutate('Mute', () => { t.mute = !t.mute; }) }, 'M'),
         el('button', { class: 'ms-btn s' + (t.solo ? ' on' : ''), onclick: () => s.mutate('Solo', () => { t.solo = !t.solo; }) }, 'S')
@@ -90,6 +99,8 @@
   };
 
   mx.tools = function (box) {
+    if (SDAW.mixBalance) box.appendChild(el('button', { class: 'chip-btn', 'data-help': 'Measures how loud every instrument sounds alone (the song is rendered once in the background) and sets every fader to 60 % (lead guitar 80 %, bass 50 %); at 60 % all instruments sound equally loud. The singer sits a little above the band and each solo stands out. One Undo returns the old mix.',
+      onclick: () => SDAW.mixBalance.open() }, '⚖ Balance levels'));
     box.appendChild(el('span', { class: 'chip-btn' }, 'Drop effects or presets on a strip'));
   };
 

@@ -1,4 +1,10 @@
-# ScoreDAW para Windows — version de pruebas 0.1.10
+# ScoreDAW para Windows — version de pruebas 0.1.32
+
+## ScoreDAW 0.1.32
+
+**ES** · Create Song → Blues permite alternar voz y guitarra en ciclos de doce compases. Standard y Extended añaden solos completos según el tempo y la idea. Auto prepara la resolución final. Algunas canciones incluyen intervenciones vocales breves durante el solo. Las voces renderizadas viajan con el proyecto. Crear nuevas tomas requiere el entorno local de canto y los perfiles correspondientes, que no se distribuyen aquí.
+
+**EN** · Create Song → Blues now plans complete twelve-bar exchanges, instrumental choruses and a tonic ending. Standard and Extended adapt to tempo. Some solos include brief vocal ad-libs. Saved vocal audio travels with the project. New vocal renders require a separately configured local singing environment and profiles, which are not distributed here.
 
 Abre **ScoreDAW.exe**. Manten junto al ejecutable las carpetas `web` y `licenses`,
 `ScoreDawEngine.dll` y `ScoreDawScan.exe`. Para moverlo a otro equipo, copia toda

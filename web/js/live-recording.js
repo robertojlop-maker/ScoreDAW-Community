@@ -22,7 +22,7 @@
   }
   function messageError(err) { SDAW.toast(err.message || String(err)); }
 
-  LR.importAudio = async function (file, start) {
+  LR.importAudio = async function (file, start, guide = null) {
     if (LR.busy() || SDAW.store.rendering) throw new Error('Finish recording or exporting before importing audio.');
     const s = SDAW.store, song = s.song;
     LR.importing = true; status('Reading audio…');
@@ -34,7 +34,15 @@
       const track = audioTrack(file.name.replace(/\.[^.]+$/, ''));
       const at = Math.max(0, start || 0), length = Math.max(1, Math.ceil(buffer.duration / SDAW.audio.tickDur()));
       let clip;
-      s.mutate('Import audio', () => {
+      if (guide && (!song.tracks.includes(guide) || !SDAW.vozViva.isTrack(guide) || SDAW.audio.playing))
+        throw new Error('Stop playback and select the original vocal track again.');
+      s.mutate(guide ? 'Return vocal from lab' : 'Import audio', () => {
+        if (guide) {
+          track.solo = !!guide.solo; guide.solo = false; guide.mute = true;
+          track.pan = guide.pan; track.vol = guide.vol;
+          for(const pedal of Object.values(track.fx||{}))if(pedal&&typeof pedal==='object')pedal.on=false;
+          track.sendRev=0;track.sendDly=0;
+        }
         song.tracks.push(track); SDAW.registerSample(id);
         clip = s.placeAudio(track, id, at, length);
         song.bars = Math.max(song.bars, Math.ceil((at + length) / SDAW.barTicks(song)));
@@ -127,6 +135,8 @@
       session.track.recordTake = { group: session.options.takeGroup, index: session.options.takeIndex,
         count: session.options.takeCount, start: session.cue, end: session.endTick, mode: session.mode };
       session.track.name += ' · Take ' + session.options.takeIndex;
+      if(SDAW.d26) await SDAW.d26.beforeRecording();
+      if(session.token!==generation)return;
       const waits = a.prepareTracks();
       if (options.mode === 'midi') waits.push(...[SDAW.bowed?.whenReady(session.track, a.ctx), SDAW.harp?.whenReady(session.track, a.ctx)].filter(Boolean));
       waits.push(...[SDAW.guitarRig, SDAW.pianoRig, SDAW.windRig].map(r => r?.whenReady?.(session.track)).filter(Boolean));
@@ -242,6 +252,7 @@
     if (!session) return Promise.resolve();
     if (session.saving) return session.saving;
     const preparing = session.state === 'preparing';
+    if(preparing)SDAW.d26?.cancel();
     session.cancelled = preparing;
     const a = SDAW.audio, end = Math.min(a.ctx.currentTime, session.endAt || a.ctx.currentTime);
     const complete = automatic === true || (session.endAt && a.ctx.currentTime >= session.endAt - 0.01);

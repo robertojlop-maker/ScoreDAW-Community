@@ -40,7 +40,7 @@
     { id: 'bowed', name: 'Bowed Strings (recorded)' },
     { id: 'strings', name: 'Ensemble Engine' },
     { id: 'synth', name: 'Synth Engine' },
-    { id: 'vozviva', name: 'Voz Viva (real singers, optional)' },
+    { id: 'vozviva', name: 'Singers · English' },
     { id: 'drums', name: 'Drum Engine' }
   ];
   function section(id, title, content, icon, cls) {
@@ -163,7 +163,7 @@
     const WR = SDAW.windRig, wrig = !t.plugin && WR && WR.isRigTrack(t) && !t.sampler && WR.ok();
     const family = SDAW.instrumentFamilies.forTrack(t);
     const slot = section('sound', 'Sound Slot', [
-      family ? el('button', {class:'btn primary family-open', style:{width:'100%'}, onclick:()=>SDAW.instrumentFamilies.open(t.id)}, family.icon+' '+family.name+' · Presets & controls') : null,
+      family ? el('button', {class:'btn primary family-open', style:{width:'100%'}, onclick:()=>SDAW.instrumentFamilies.open(t.id)}, family.icon+' '+(family.name==='Voices'?'Singers':family.name)+' · Presets & controls') : null,
       el('div', { class: 'inst-card' }, [
         el('span', { class: 'big-ico' }, rig ? (GL.TYPES[RG.model(t)].icon || '🎸') : prig ? (PL.TYPES[PR.model(t)].icon || '🎹') : wrig ? (WL.TYPES[WR.model(t)].icon || '🎷') : SDAW.TRACK_ICONS[t.type] || '🎵'),
         el('div', {}, [el('b', {}, t.instrument), el('small', {}, (t.sampler ? 'Real samples: ' + t.sampler.zones.length + ' zone(s) from your library' : t.plugin ? t.plugin.format + ' · ' + t.plugin.name : rig ? 'Guitar Rig · real recordings, real amps and cabinets' : prig ? 'Piano Rig · ' + PL.TYPES[PR.model(t)].name : wrig ? 'Wind Rig · ' + WL.TYPES[WR.model(t)].name + ' (real recordings)' : ['bowed', 'harp', 'vozviva'].includes(t.engine) ? (t.source || 'Acoustic recordings') : 'Built-in preview engine') + ' · drop an instrument or a sample here')])

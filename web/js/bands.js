@@ -504,7 +504,7 @@
     leadPlan: {},
     melody: { heroes: ['vanhalen'], scales: ROCK_SCALES },
     types: {
-      rocker: { n: 'Riff rocker — triads over a pedal, tapping solo', w: 6,
+      rocker: { n: 'Riff rocker — triads over a pedal, fiery solo', w: 6,
         d: 'One guitar, one riff: triads and sus4 chords over a muted pedal note, open hi-hat in the verse, high harmonies in the chorus, and a solo over bass and drums alone.' },
       boogie: { n: 'Fast shuffle boogie — swung 8ths, double-time feel', w: 2,
         d: 'Swung and fast: boogie riff, shuffle on the ride, 12-bar verses when the idea picks them, a wild solo.',
@@ -546,7 +546,7 @@
             chorus: { kick: 'X...X...X...X...', snare: '....X.......X...', ride: 'X.x.X.x.X.x.X.x.' } } },
           rhythm: { riffs: { chorus: ['0:C:2a 2:C:2 4:C:4 8:C:2a 10:C:2 12:C:4', '0:O:6a 6:O:2 8:O:6a 14:C:2', '0:C:4a 4:C:4 8:C:2 10:C:2 12:C:4'] } } } },
       pedal: { n: 'Pedal burner — chords over a ringing open string', w: 2,
-        d: 'Fast and driving: the open low string rings under moving chords (bVII and IV over the tonic), quick chord stabs, flanged riffs and a solo full of tapping.',
+        d: 'Fast and driving: the open low string rings under moving chords (bVII and IV over the tonic), quick chord stabs, flanged riffs and a burning solo with a tapping burst.',
         set: { tempo: [138, 172, 150], minor: 0.35 },
         tracks: { rhythm: { play: 'vh' }, bass: { play: '8ths' } } },
       ballad: { n: 'Power ballad — synth pad, clean arpeggios, big chorus', w: 1,

@@ -717,6 +717,13 @@
 
 
 
+  // Original box phrases. Reprise a short rhythmic hook, then answer it.
+  for(const [rise,peak,home] of [['b31','41','R1'],['51','b71','R2'],['b71','b32','R2'],['40','50','R1']]){
+    BLUES_LICKS.call.push([[0,3,rise,'si'],[4,2,peak],[6,4,home,'v'],[12,2,rise],[14,2,peak],[16,6,home,'v'],[24,2,peak],[26,6,home,'v']]);
+    BLUES_LICKS.answer.push([[2,2,rise],[4,3,peak],[8,2,rise],[10,6,home,'v']],[[0,6,home,'v'],[8,2,rise],[10,2,peak],[12,4,home]]);
+    BLUES_LICKS.climax.push([[0,2,rise],[2,2,peak],[4,4,home],[8,2,rise],[10,2,peak],[12,4,home],[16,2,peak],[18,2,rise],[20,12,home,'v']]);
+  }
+  BLUES_LICKS.turn.push([[0,2,'R1'],[2,2,'b31'],[4,2,'41'],[6,2,'51'],[8,8,'51','v']],[[0,4,'41','b2'],[6,2,'41'],[8,8,'51','v']],[[2,2,'51'],[6,2,'51'],[8,6,'51','v']]);
   function bluesLeadSection(ctx, sec, isLastSection) {
     const { an, opts } = ctx;
     const mel = ctx.mel || {};
@@ -736,9 +743,9 @@
     };
     // fills only between the lines of a singer: when another melody plays in this section.
     // Without a singer the lead is the voice: it plays the whole AAB chorus.
-    const answers = ctx.play === 'answers' || (ctx.level === 0.5 && SDAW.store.song.tracks.some(t => t.id !== ctx.track.id && !t.mute &&
+    const answers = sec.type!=='solo' && (ctx.play === 'answers' || (ctx.level === 0.5 && SDAW.store.song.tracks.some(t => t.id !== ctx.track.id && !t.mute &&
       /vocal|voice|vox|sing|harmonica|sax|trumpet/i.test(t.name + ' ' + (t.instrument || '')) &&
-      SDAW.store.trackNotes(t).some(n => n.start >= sec.start * BAR && n.start < (sec.start + sec.length) * BAR)));
+      SDAW.store.trackNotes(t).some(n => n.start >= sec.start * BAR && n.start < (sec.start + sec.length) * BAR))));
     const hot = sec.type === 'solo' || sec.type === 'chorus';
     const busy = opts.complexity || 0.5;
     const bars = [];
@@ -1566,6 +1573,9 @@
           opts={...opts,role,genre:typeof opts.style==='string'?opts.style:song.style,range:cast.range};
         }
       }
+      const variedBlues=meter.B===BAR&&song.gen?.bluesBand&&song.style==='Blues'&&opts.style==='Blues'&&
+        !opts.addIntro&&!opts.addOutro&&song.sections?.length&&song.chords?.length;
+      if(variedBlues)opts={...opts,bluesScore:true,bluesReroll:true};
       if (meter.B === BAR) AG.generateRaw(opts);
       else AG.generateInMeter(opts, meter.B);
       // the recipe of this part (seed + options), shown in the dialog to reuse the idea
@@ -1573,6 +1583,8 @@
       if (t && SDAW.lyrics && t.engine === 'vozviva') {
         const sections = AG.analyze(song, t.id).sections.list.filter(sec => !opts.sections || opts.sections.includes(sec.key));
         if (sections.length) SDAW.lyrics.regenerated(t, Object.assign({},opts,{lyricBefore}), sections);
+        if(variedBlues&&t.styleTrack==='vox'&&opts.lyricsId!=='off'&&opts.mode!=='empty')
+          SDAW.bluesSong.voice(song,opts,sections,t,true);
       }
       if (t) t.gen = { by: 'autogen', seed: opts.seed || 1, role, style: typeof opts.style === 'string' ? opts.style : (opts.style && opts.style.name) || null };
     });
@@ -1854,10 +1866,27 @@
         else if (role === 'horn2') bars = harmonizeSection(ctx, sec);
         else if (role === 'melody' || role === 'counter' || role === 'horns') {
           const playWas = ctx.play;
+          if(role==='melody' && track.type==='guitar' && style?.melody?.licks==='blues' && secG.type==='solo' && want!=='fills'){
+            ctx.level=1;
+            if(ctx.play==='answers')ctx.play=null;
+          }
           if (ctx.leadMode === 'riff' && !(SDAW.legends && SDAW.legends.heroFor(ctx) && track.type === 'guitar')) ctx.play = 'riffs';   // non-guitar leads: 2-bar riffs
           bars = melodySection(ctx, secG, isLast);
           if (role === 'melody' && track.type === 'guitar' && style?.melody?.licks === 'blues' && ctx.mel?.licks !== false) {
-            addBluesPhrases(ctx, secG, bars, isLast);
+            if(!ctx.opts.bluesScore) addBluesPhrases(ctx, secG, bars, isLast);
+            // The soloist owns this chorus. Keep expressive space inside a bar.
+            if(secG.type==='solo' && want!=='fills' && bars.some(b=>!b.notes.length)){
+              const pool=bars.filter(b=>b.notes.length>=2);
+              const fallback=bluesLeadSection(ctx,secG,isLast);
+              bars.forEach((b,i)=>{
+                if(b.notes.length)return;
+                const echo=pool.filter(z=>ctx.an.chordAt(z.bar*BAR).root===ctx.an.chordAt(b.bar*BAR).root);
+                const source=echo.length?echo[Math.abs(ctx.seed+i)%echo.length]:fallback.find(z=>z.notes.length);
+                if(!source)return;
+                const tail=source.notes.slice(-3), shift=Math.min(tail[0].start,i%2?2:0);
+                b.notes=tail.map(n=>({...n,start:n.start-shift,tech:{...n.tech},vel:clamp(n.vel-5,35,119)}));
+              });
+            }
           }
           ctx.play = playWas;
         }
@@ -1871,6 +1900,7 @@
         if (vocalNotes && (ctx.level === 0.5 || sec.type === 'outro' || gapsOnly) && role !== 'drums') SDAW.vocals.keepGaps(bars, vocalNotes, 1);
         results.push({ sec, bars });
       });
+      if(opts.bluesReroll)SDAW.bluesSong.regenerate(ctx,results);
       writeBars(ctx, results);
     }
     return AG.lastCount;

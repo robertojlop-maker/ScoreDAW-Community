@@ -1,0 +1,40 @@
+{
+  "base": "0.1.31",
+  "files": [
+    {
+      "path": "web/js/blues-song.js",
+      "sha256": "29af47d302e5e20d615b4eaa095dfcff0ec12f9fb004008c7898b7f5a7e0f5ae",
+      "previous": "abd7e0bf42570b2a5cb6d0eb320da902fd758a4833dae2c54a7d388adb10a7f7"
+    },
+    {
+      "path": "web/js/songgen.js",
+      "sha256": "469861c79764f83586bcaad70eb4609f0ab0df5e900e4ec7d466fe4ff360b73f",
+      "previous": "65d380097521345019f1be290a2e218c97dc3ed2cb62c9a5a27158b5acd1059b"
+    },
+    {
+      "path": "web/js/arrangement-flow.js",
+      "sha256": "402290e6c31c19283b569f9006702115b0f5cce652856f2c002f5336fe57cf1e",
+      "previous": "30174eb1195b28b020565a9e82a76c0bcf4e95eced9cc44eaae9d596ed755258"
+    },
+    {
+      "path": "web/index.html",
+      "sha256": "a4372e9a26e8c426a52e59fdb2589926bc25da183b380b8c09505c3355af42c4",
+      "previous": "0c8f1f45a878d85ecf8829978ed0b5e8465011628f583eb5e93a2b84adcd6359"
+    },
+    {
+      "path": "src/Host/HostPaths.cs",
+      "sha256": "648ee8d76f7d50298e98bf227897f8b3f37f2685b3414cc629b43abf328105be",
+      "previous": "1f014dca6fd4c28a514167ea4447f73acaf293d9c562de3fac0997eab982f6fb"
+    },
+    {
+      "path": "src/Host/ScoreDAW.csproj",
+      "sha256": "56fd70a7a8b828da7bd9ab5d6f7cf0bc19a8a26909be6daeb9e7e6f84448beeb",
+      "previous": "0abf44d8217f4295d13c6b467836124570e35b3d714d0eb96e16fe5416ef5534"
+    },
+    {
+      "path": "scripts/Build.ps1",
+      "sha256": "a46b052155f44ea98d4f6ad091ae49b38c7874cf9d1b715e8b7914c7b46f479f",
+      "previous": "4952a6468c33043ac3a4ede5c7c95ea445f2dda6527b8465c40213b3a1b5fa6b"
+    }
+  ]
+}

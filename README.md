@@ -1,6 +1,12 @@
 # ScoreDAW for Windows 11 x64
 
-**0.1.10 preview** · [Web edition](https://www.master-the-guitar.com/herramientas/scoredaw/) · [Guía de pruebas](LEEME-PRUEBAS.md) · [Cambios de esta versión](docs/Comparativa-web-Windows-0.1.10.md)
+## ScoreDAW 0.1.32
+
+**ES** · Create Song → Blues permite alternar voz y guitarra en ciclos de doce compases. Standard y Extended añaden solos completos según el tempo y la idea. Auto prepara la resolución final. Algunas canciones incluyen intervenciones vocales breves durante el solo. Las voces renderizadas viajan con el proyecto. Crear nuevas tomas requiere el entorno local de canto y los perfiles correspondientes, que no se distribuyen aquí.
+
+**EN** · Create Song → Blues now plans complete twelve-bar exchanges, instrumental choruses and a tonic ending. Standard and Extended adapt to tempo. Some solos include brief vocal ad-libs. Saved vocal audio travels with the project. New vocal renders require a separately configured local singing environment and profiles, which are not distributed here.
+
+**0.1.32 preview** · [Web edition](https://www.master-the-guitar.com/herramientas/scoredaw/) · [Guía de pruebas](LEEME-PRUEBAS.md) · [Cambios de esta versión](docs/Comparativa-web-Windows-0.1.10.md)
 
 ## Ejecutar en Windows
 
@@ -24,7 +30,7 @@ Use PowerShell from the extracted project folder. The SDK script obtains the pin
 .\scripts\Test.ps1
 ~~~
 
-Tests use Node.js 22 or newer and isolated profiles. Plugin fixture tests run only when a local tests/native-plugin-fixtures.json is supplied. The rebuilt application goes to artifacts/ScoreDAW-Windows-x64-0.1.10. **Abrir ScoreDAW.cmd** prefers that build when available and otherwise runs the bundled executable.
+Tests use Node.js 22 or newer and isolated profiles. Plugin fixture tests run only when a local tests/native-plugin-fixtures.json is supplied. The rebuilt application goes to artifacts/ScoreDAW-Windows-x64-0.1.32. **Abrir ScoreDAW.cmd** prefers that build when available and otherwise runs the bundled executable.
 
 The C# host lives under src/Host and the native C++ sources under src/Native. The web folder contains the desktop application assets. The included build-info.json identifies the prebuilt executable. The provenance folder records upstream versions and development history. Machine-specific profiles, backups, local plugin paths, SDK files and development logs are excluded.
 

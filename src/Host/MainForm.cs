@@ -57,7 +57,7 @@ namespace ScoreDAW
         public MainForm(string[] args)
         {
             this.args = args;
-            Text = "ScoreDAW for Windows — Preview " + HostPaths.Version;
+            Text = "ScoreDAW for Windows v" + HostPaths.Version;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             BackColor = Color.FromArgb(14, 12, 28);
             MinimumSize = new Size(1100, 680);
@@ -132,7 +132,8 @@ namespace ScoreDAW
             cw.NavigationStarting += (s, e) => { if (!HostPaths.IsTrusted(e.Uri)) { e.Cancel = true; OpenExternal(e.Uri); } };
             cw.NavigationCompleted += (s, e) => HostPaths.Log("Navigation completed: " + e.IsSuccess + "; " + e.WebErrorStatus);
             cw.ProcessFailed += (s, e) => HostPaths.Log("WebView2 process failed: " + e.ProcessFailedKind);
-            cw.DocumentTitleChanged += (s, e) => Text = "ScoreDAW for Windows — " + (string.IsNullOrWhiteSpace(cw.DocumentTitle) ? "Preview " + HostPaths.Version : cw.DocumentTitle);
+            cw.DocumentTitleChanged += (s, e) => Text = "ScoreDAW for Windows v" + HostPaths.Version +
+                (string.IsNullOrWhiteSpace(cw.DocumentTitle) || cw.DocumentTitle == "ScoreDAW" ? "" : " — " + cw.DocumentTitle);
             cw.DownloadStarting += OnDownloadStarting;
             Bridge = new Bridge(this, cw, root);
             cw.WebMessageReceived += (s, e) => { if (HostPaths.IsTrusted(e.Source) && HostPaths.IsTrusted(cw.Source)) Bridge.OnMessage(e.WebMessageAsJson); };

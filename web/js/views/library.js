@@ -491,6 +491,12 @@
       SDAW.instrumentFamilies.open(t.id, inst.familyName);
       return;
     }
+    // Every singer picker shares the same safety checks, current lyrics and per-track settings.
+    if(inst.engine==='vozviva'&&t.engine==='vozviva'&&!t.plugin&&!t.sampler){
+      SDAW.vozViva.setSinger(t,inst.params.vv.voice);
+      if(inst.familyName)SDAW.instrumentFamilies.open(t.id,inst.familyName);
+      return;
+    }
     const isRig = e => SDAW.isRigEngine(e);
     const toRig = isRig(inst.engine) && t.engine !== inst.engine;
     s.mutate('Replace sound', () => {

@@ -539,7 +539,10 @@
         after.push({ type: 'bend', t: t + dur * 0.55, s: st, semis: b0, glide: g(0.3) });
       } else after.push({ type: 'bend', t: t + dur * 0.12, s: st, semis: b0 + amt, glide: g(0.3) });
     }
-    if (sl === 'outDown' || sl === 'outUp') after.push({ type: 'bend', t: t + dur * 0.65, s: st, semis: b0 + (sl === 'outDown' ? -1 : 1) * C.slideOutSemis, glide: dur * 0.35 });
+    if (sl === 'outDown' || sl === 'outUp') {
+      const fall = SDAW.slideExit(tech, C.slideOutSemis);
+      after.push({ type:'bend', t:t+dur*(1-fall.share), s:st, semis:b0+fall.semis, glide:dur*fall.share });
+    }
     // ---- string squeak when the hand jumps on a wound string
     if (!on.legato && st <= 3 && L.fret !== null && Math.abs(fret - L.fret) >= 3 && s.squeak > 0 && Math.random() < s.squeakProb) {
       const up = Math.random() < 0.5;

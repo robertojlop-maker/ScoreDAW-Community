@@ -300,6 +300,7 @@
 
     load(song, keepUndo) {
       song = SDAW.migrateSong(song);
+      SDAW.vozViva?.upgradeSong(song);
       this.song = song;
       if (!keepUndo) { this.undoStack = []; this.redoStack = []; }
       this.sel.trackId = song.tracks[0] ? song.tracks[0].id : null;

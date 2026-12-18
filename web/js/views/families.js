@@ -9,7 +9,8 @@
   const guitarPlugin=()=>S.desktop?.on && S.desktop.info?.engine &&
     (S.desktop.plugins.find(isViva) || S.desktop.info.viva);
   function family(it) {
-    if (it.engine==='vozviva'||it.type==='vocal'||/choir|vocal/i.test(it.name)) return 'Voices';
+    if (it.engine==='vozviva') return 'Voices';
+    if (it.type==='vocal'||/choir|vocal/i.test(it.name)) return 'Ensemble pads';
     if (it.engine==='rig'||it.engine==='guitar'||it.type==='guitar') return 'Guitar';
     if (it.type==='bass'||it.engine==='bass'||/\bbass\b/i.test(it.name)) return 'Bass';
     if (it.type==='drums') return 'Drums & percussion';
@@ -38,12 +39,12 @@
   F.render=(list,lib,item,match,favOk)=>{
     const cards=[];
     for(const f of F.list()){
-      const key='family:'+f.name, all=match(f.name)||(f.name==='Guitar'&&match('Guitarra Viva VST3'));
+      const key='family:'+f.name, all=match(f.name)||(f.name==='Voices'&&match('Singers'))||(f.name==='Guitar'&&match('Guitarra Viva VST3'));
       const choices=f.options.filter(({it,group})=>(all||match(it.name)||match(group))&&(favOk(key)||favOk('inst:'+it.name)));
       if(!choices.length)continue;
       const it=choices[0].it;
       const payload={...it,kind:'instrument',familyName:f.name,trackName:f.name};
-      const card=item({key,name:f.name,payload,source:f.options.length===1?'Edit':f.options.length+' presets',
+      const card=item({key,name:it.engine==='vozviva'?'Singers':f.name,payload,source:it.engine==='vozviva'?'Rock + Pop':f.options.length===1?'Edit':f.options.length+' presets',
         help:f.name+' · Click to listen. Drag to a track or double-click to open its own preset panel.',
         preview:()=>S.audio.previewInstrument(it),apply:()=>S.applyInstrument(payload)});
       card.classList.add('family-item');card.dataset.family=f.name;
@@ -61,7 +62,8 @@
     if(!f)return;
     s.selectTrack(id);
     document.querySelector('dialog.family-panel')?.close();
-    const dlg=el('dialog',{class:'family-panel','aria-label':f.name+' presets'});
+    const title=f.name==='Voices'?'Singers':f.name;
+    const dlg=el('dialog',{class:'family-panel','aria-label':title+' presets'});
     const close=()=>dlg.close();
     const guard=()=>{if(s.track(id)!==t){close();return false;}return true;};
     const stop=e=>{if(e.key==='Escape'){e.preventDefault();close();}e.stopPropagation();};
@@ -77,10 +79,7 @@
         if(!guard())return;
         const it=f.options[i]?.it;if(!it)return;
         if(it.engine==='vozviva'&&t.engine==='vozviva'&&!t.plugin){
-          s.mutate('Singer preset',()=>{
-            t.params.vv={...S.vozViva.params(t),voice:it.params.vv.voice};t.instrument=it.name;
-            S.rockVoices?.pin(s.song,t);
-          });
+          S.vozViva.setSinger(t,it.params.vv.voice);
         } else S.applyInstrument({...it,fromPresetPanel:true},id);
         show();
       };
@@ -107,9 +106,10 @@
       const extra=[];
       if(voice){
         // Use the same validated controls and listeners as the inspector.
-        const rows=S.vozViva.inspectorRows(t).filter(r=>r&&['Vowel','Technique','Room','Expression'].includes(r.firstChild?.textContent));
+        const rows=S.vozViva.inspectorRows(t).filter(r=>r&&['Vowel'].includes(r.firstChild?.textContent));
         for(const r of rows)r.addEventListener('click',e=>{if(e.target.tagName==='BUTTON')show();});
-        extra.push(el('div',{class:'family-voice'},rows));
+        if(S.d26?.is(t))extra.push(S.d26.panel(t));
+        if(rows.length)extra.push(el('div',{class:'family-voice'},rows));
       }
       const favorite=current>=0?'inst:'+t.instrument:null;
       const star=button(S.library.favs.has(favorite)?'★':'☆',()=>{
@@ -118,14 +118,15 @@
       });
       star.title='Favorite this preset';
       dlg.replaceChildren(
-        el('header',{},[el('span',{},f.icon+'  '+f.name),button('Done',close)]),
+        el('header',{},[el('span',{},f.icon+'  '+title),button('Done',close)]),
         el('p',{},'TRACK   /   '+t.name),
-        el('div',{class:'family-pick'},[
+        voice&&total===1?document.createDocumentFragment():el('div',{class:'family-pick'},[
           button('‹',()=>choose(current<=0?total-1:current-1)),select,button('›',()=>choose((current+1)%total)),favorite?star:null]),
         el('div',{class:'family-level'},[control('vol','Volume',0,1),control('pan','Pan',-1,1)]),
         ...extra,
         el('footer',{},[
-          !active?button('▶  Listen',()=>S.inspector.listen(t)):null,
+          voice&&total===1&&favorite?star:null,
+          !active&&!voice?button('▶  Listen',()=>S.inspector.listen(t)):null,
           !active&&!voice&&hasEditor?button(panel?'Open '+({rig:'Guitar',pianorig:'Piano',windrig:'Wind'}[t.engine])+' Rig':'More controls',advanced,'primary'):null,
           native?button(active?'Open Guitarra Viva · VST3':'Use Guitarra Viva · 40 presets',async()=>{
             if(!active)S.desktop.useInstrument(native,id);
@@ -135,6 +136,7 @@
         el('small',{},active?'Select a built-in preset above to switch back.':voice?'Lyrics, vocal arc and performance options are in the Inspector.':'Changes apply only to this track. Notes and clips stay in place.')
       );
     }
+    dlg.addEventListener('d26refresh',show);
     document.body.append(dlg);show();dlg.showModal();
   };
 })(window.SDAW);

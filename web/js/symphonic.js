@@ -1576,8 +1576,8 @@
       choices.map(([v, h]) => el('option', { value: v, selected: v === value ? true : null }, h)));
     const name = id => S.names[id];
     const autoName = S.autoPreset(opts, style);
-    if (style.profile.concertVoice) parent.append(row('Voz Viva',select([
-      ['on',['satb','requiem'].includes(style.profile.concertVoice)?'SATB choir':style.profile.concertVoice==='duet'?'Tenor and mezzo':'Soprano'],
+    if (style.profile.concertVoice) parent.append(row('Vocal part',select([
+      ['on',['satb','requiem'].includes(style.profile.concertVoice)?'SATB choir':style.profile.concertVoice==='duet'?'Rock Singer · D26 · two parts':'Rock Singer · D26 · aria'],
       ['off','Orchestra only']],c.concertVoice||'on',v=>{c.concertVoice=v;})));
     /* ---- 1. orchestra ---- */
     parent.append(el('div', { class: 'ag-sub', 'data-help': 'A ready-made orchestra, or switch instruments on and off one by one (Custom). On Auto every idea may use a different orchestra of the character.' }, '1 · Orchestra'));

@@ -14,7 +14,7 @@
  L.key=n=>(n._clip?.id||n.clipId||'')+'|'+(n._ref?.id||n.id||'')+'|'+(n._iteration||0);
  L.pick=function(seed,genre){
   // Theme groups per genre (300 songs, 20 themes): energetic, tender and party flavours.
-  const tags=/rock|metal|punk/i.test(genre||'')?['freedom','journey','hope','courage','city']:/ballad|bolero|soul/i.test(genre||'')?['love','heartbreak','peace','memory','rain']:/funk|disco|dance|salsa|merengue|reggaeton/i.test(genre||'')?['dance','love','night','celebration','music']:null;
+  const tags=genre==='Blues'&&hash(seed||1)%6!==0?['heartbreak','journey','rain','memory','love','night','city','home']:/rock|metal|punk/i.test(genre||'')?['freedom','journey','hope','courage','city']:/ballad|bolero|soul/i.test(genre||'')?['love','heartbreak','peace','memory','rain']:/funk|disco|dance|salsa|merengue|reggaeton/i.test(genre||'')?['dance','love','night','celebration','music']:null;
   const list=tags?library().filter(x=>tags.includes(x.theme)):library();return list[(hash(seed||1)+17)%list.length]||library()[0];
  };
  L.textOf=entry=>Object.entries(entry.sections).map(([name,lines])=>'['+({verse:'Verse 1',verse2:'Verse 2',chorus:'Chorus',bridge:'Bridge',pre:'Pre-Chorus',outro:'Outro'}[name]||name)+']\n'+lines.join('\n')).join('\n\n');
@@ -73,28 +73,94 @@
  }
  // Use the pronunciation units, so one vowel can be held without repeating the
  // onset or stretching the final consonant. Integer grid units keep words aligned.
+ /* English syllable prominence from CMUdict, aligned to the ScoreDAW lexicon.
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+   The contents of this file are deemed to be source code.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
+
+This work was supported in part by funding from the Defense Advanced
+Research Projects Agency, the Office of Naval Research and the National
+Science Foundation of the United States of America, and by member
+companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+the contributions of many volunteers to the expansion and improvement of
+this dictionary.
+
+THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+ const prominence={"about":"01","above":"01","across":"01","advance":"01","aflame":"01","after":"10","again":"01","against":"01","alive":"01","alone":"01","along":"01","already":"010","always":"12","among":"01","ancient":"10","anew":"01","another":"010","another's":"010","answer":"10","any":"10","anyone":"102","anything":"102","apart":"01","apples":"10","armor":"10","around":"01","arrive":"01","arrived":"01","arrows":"10","aside":"01","awake":"01","away":"01","beautiful":"100","became":"01","become":"01","before":"01","began":"01","begin":"01","begins":"01","begun":"01","behind":"01","being":"10","belonged":"01","beneath":"01","beside":"01","between":"01","beyond":"01","bigger":"10","blackbird":"10","borrowed":"12","branches":"10","broken":"10","burning":"10","buses":"10","buzzing":"10","calling":"10","candle":"10","cannot":"10","careful":"10","carried":"10","carry":"10","cedar":"10","ceiling":"10","choices":"10","choir":"10","circle":"10","circles":"10","city":"10","clever":"10","closer":"10","cloudless":"10","cloudy":"10","color":"10","colors":"10","comfort":"10","coming":"10","common":"10","compass":"10","complained":"01","corner":"10","couldn't":"10","crooked":"10","crossing":"10","crowded":"10","curtain":"10","dashboard":"12","daylight":"12","deadline":"12","decide":"21","desire":"010","different":"10","distant":"10","drifted":"10","drummer":"10","edges":"10","embrace":"01","empty":"10","endings":"10","enough":"01","erase":"01","escaped":"01","even":"10","evening":"10","every":"10","everybody":"1020","everyone":"102","everything":"102","excuses":"010","explain":"01","faces":"10","factory":"100","fallen":"10","falling":"10","farther":"10","feathers":"10","final":"10","finding":"10","finish":"10","fire":"10","flower":"10","flowers":"10","folded":"10","footsteps":"12","forever":"010","forget":"01","forgets":"01","garden":"10","gentle":"10","gentler":"10","golden":"10","goodbye":"21","greener":"10","guitar":"01","hadn't":"10","hanging":"10","happy":"10","harbor":"10","harmony":"100","heavy":"10","hello":"01","hidden":"10","higher":"10","holding":"10","honest":"10","hour":"10","hours":"10","hurry":"10","inside":"21","instead":"21","into":"10","ire":"10","isn't":"10","itself":"21","journey":"10","kettle":"10","kinder":"10","kindness":"10","kitchen":"10","lantern":"10","laughter":"10","linger":"10","listen":"10","little":"10","living":"10","lonely":"10","longer":"10","longest":"10","making":"10","many":"10","market":"10","maybe":"10","melody":"100","midnight":"12","moment":"10","morning":"10","moving":"10","music":"10","myself":"21","nearly":"10","neon":"10","never":"10","nothing":"10","ocean":"10","offered":"10","only":"10","open":"10","orchard":"10","our":"10","ours":"10","ourselves":"001","outside":"11","painted":"10","paper":"10","patient":"10","patiently":"100","perfect":"01","pictures":"10","pieces":"10","polished":"10","printed":"10","promise":"10","puddles":"10","questions":"10","quiet":"10","quieter":"100","rainy":"10","real":"10","recalled":"01","receives":"01","redraw":"01","refrain":"01","remain":"01","remake":"11","replace":"21","restless":"10","resumed":"01","return":"01","revive":"01","reward":"01","rhythm":"10","richest":"10","rising":"10","river":"10","rivers":"10","running":"10","rushing":"10","rusty":"10","sadness":"10","saturday":"100","seasons":"10","serene":"01","settle":"10","shadow":"12","shadows":"12","shaking":"10","shoreline":"12","shoulders":"10","shouldn't":"10","shyest":"10","silence":"10","silver":"10","simple":"10","singing":"10","skyline":"12","sleepless":"10","sleepy":"10","slower":"10","smaller":"10","smallest":"10","softer":"10","softest":"10","somebody":"120","someone":"12","something":"10","sorry":"10","springtime":"12","station":"10","steady":"10","stories":"10","story":"10","streetlight":"12","suitcase":"12","summer":"10","sunbeams":"12","sunlight":"12","sunrise":"12","sunset":"12","sunshine":"12","survive":"01","table":"10","tender":"10","they're":"10","thousand":"10","ticket":"10","tire":"10","tired":"10","today":"01","together":"010","tomorrow":"012","tonight":"01","toward":"01","towers":"10","travel":"10","treasure":"10","trial":"10","under":"10","unfinished":"010","unfold":"01","untied":"01","until":"01","untold":"01","upon":"01","upstream":"11","urgent":"10","valley":"10","voices":"10","waiting":"10","waking":"10","wander":"10","wanted":"10","wasn't":"10","water":"10","weekday":"12","welcome":"10","wider":"10","willing":"10","window":"10","windows":"10","winter":"10","wire":"10","withdrew":"01","within":"01","without":"01","wooden":"10","worries":"10","wouldn't":"10","yesterday":"102"};
  const lightWords=new Set('a an the and or but of to for from in on at by with as is am are was were be it that my your our his her than'.split(' '));
- function phraseRhythm(line,span,kind,number,song){
+ function phraseRhythm(line,span,kind,number,song,generated,callPlan){
   const grid=6, size=Math.floor(span*grid+1e-6), min=Math.ceil(.125*song.tempo/15*grid-1e-6);
   if(min*line.length>size)throw Error('Too many syllables for this tempo. Shorten the lines or lower the tempo.');
   const seed=(Number(song.gen?.seed)||0)+number*5+line.length;
   const breath=Math.min(size-min*line.length,Math.round(Math.min(span*.13,[1.5,2,2.5,3][Math.abs(seed)%4])*grid));
-  const space=size-breath;
+  // Duration budget in six subdivisions per tick. Leave space for the band,
+  // rather than stretching a short sentence across its whole slot.
+  let space=size-breath, pickup=0;
+  const genre=song.gen?.opts?.genre||song.style||'', family=SDAW.expression18?.family(genre);
+  const sing=generated&&family!=='Classic';
+  const vibe=genre+' '+(song.gen?.opts?.songType||'');
+  const lyrical=/bolero|ballad|slow|bossa|balada/i.test(vibe);
+  const shuffle=!lyrical&&(family==='Blues_Jazz'||/boogie|shuffle/i.test(vibe));
+  const fastBlues=genre==='Blues'&&song.tempo>=130;
+  const pace=fastBlues?1.88:lyrical?3.95:shuffle?(song.tempo<90?2.95:2.35):
+   ({Soul_Funk:1.86,Rap_Hip_Hop:1.7,Hard_Heavy:2.1,Progressive:2.22,Bossa_Salsa:2.3,Reggae:2.48,Country_Folk:2.64,Flamenco:2.47})[family]||(/rock|punk|boogie/i.test(vibe)?2.13:2.57);
+  const motif=hash([seed,kind,genre,line[0].word].join('|'));
+  if(sing){
+   const accent=kind==='chorus'?1.16:kind==='pre'?.91:1;
+   const avg=pace*accent*(.93+(motif%5)*.04)*Math.max(.86,Math.min(1.16,Math.sqrt(song.tempo/114)));
+   const target=(line.length-1)*avg+Math.max(avg,lyrical?6:kind==='chorus'?5:2.7+(motif%3));
+   space=Math.min(space,Math.max(min*line.length,Math.round(target*2)*3));
+   const offsets=shuffle?[0,0,4/3,8/3,4]:family==='Soul_Funk'?[0,1,2,3,6]:[0,0,1,2,4];
+   pickup=Math.min(size-space-breath,Math.round(grid*offsets[(motif>>>5)%offsets.length]));
+  }
+  if(callPlan){
+   space=Math.max(min*line.length,Math.round(callPlan.space*grid));
+   pickup=Math.round(callPlan.pickup*grid);
+  }
   const g=song.gen?.opts,profile=g&&!SDAW.STYLES[g.genre]?.classical&&SDAW.phrasePalette?.get(g,SDAW.expression18.family(g.genre))?.voice;
   const sustain=profile?.files>=12?Math.max(.94,Math.min(1.15,1+(profile.long-.25)*.4)):1;
   const weights=line.map((u,i)=>{
    const end=u.syllabic==='end'||u.syllabic==='single', light=lightWords.has(u.word);
    const vowel=/(?:ee|ea|ai|ay|ow|oa|oo|igh|ou|[aeiou]r|[aeiou][^aeiou]e$)/i.test(u.text);
    const stress=SDAW.ENGLISH_WORDS?.[u.word]?.stress?.[u.index];
+   if(sing){
+    const pulse=[[1,.72,1.18,.91],[.83,1.21,.76,1.09],[1.12,.98,.72,1.22]][motif%3][i%4];
+    const weak=light||stress===0;
+    if(u.lineEnd)return sustain*(weak?1.15:(kind==='chorus'?2.38:1.42+(motif%4)*.24))*(vowel?1.08:1);
+    return (weak?.58:stress===1?1.28:vowel?1.15:.95)*pulse;
+   }
    const strong=stress===1||(!light&&(vowel||u.syllabic==='begin'));
    const length=light?.55:strong?1.35:end?1.06:.69;
    const pulse=[1.12,.84,1.24,.96,.82,1.08][Math.abs(seed+i)%6];
    if(u.lineEnd)return sustain*(kind==='chorus'?2.95:kind==='bridge'?2.6:2.15)*(vowel?1.17:1);
    return length*pulse*(end&&u.syllabic!=='single'&&vowel?1.18:1);
   });
+  if(callPlan?.pulse)return SDAW.bluesSong.rhythm(weights,min,space,pickup,callPlan);
   // Favour ordinary and dotted values. Recalculate the remaining budget after
   // each onset, reserving the minimum singing time for every following syllable.
-  const points=[0], values=[1,1.5,2,3,4,6,8,12,16].map(x=>x*grid);
+  const points=[0], values=(sing&&shuffle?[4/3,2,8/3,4,16/3,6,8]:[1,1.5,2,3,4,6,8,12,16]).map(x=>x*grid);
   let left=space,sum=weights.reduce((a,b)=>a+b,0);
   weights.forEach((w,i)=>{
    const rest=weights.length-i-1, max=left-rest*min, ideal=left*w/sum;
@@ -103,9 +169,9 @@
    const length=!rest?left:candidates.length?candidates.reduce((a,b)=>cost(b)<cost(a)?b:a):min;
    left-=length;sum-=w;points.push(space-left);
   });
-  return points.map(n=>n/grid);
+  return points.map(n=>(pickup+n)/grid);
  }
- function arrangeText(track,doc,fit,sections){
+ function arrangeText(track,doc,fit,sections,generated=false){
   const store=SDAW.store,song=store.song,B=SDAW.barTicks(),original=onsets(track);
   if(!original.length)throw Error('Write or generate a vocal melody first, then apply lyrics.');
   if(fit&&track.clips.some(c=>c.kind==='audio'))throw Error('Fit melody works on note clips only. This track also contains audio.');
@@ -115,8 +181,9 @@
    const begin=section.start*B,end=(section.start+section.length)*B,notes=original.filter(n=>n.start>=begin-.001&&n.start<end-.001);
    if(!notes.length)return;
    const kind=sectionKind(section);if(kind==='solo')return;
-   const available=linesFor(doc,kind,/verse|part/.test(kind)?verse++:0)||[];
-   const limit=section.length>=8?4:section.length>=4?2:1;
+   let available=linesFor(doc,kind,/verse|part/.test(kind)?verse++:0)||[];
+   if(generated&&song.gen?.bluesBand&&track.styleTrack==='vox')available=SDAW.bluesSong.lyricLines(song,section,doc,available);
+   const limit=fit&&song.gen?.opts?.genre==="Blues"&&section.length===12?3:section.length>=8?4:section.length>=4?2:1;
    const chosen=available.slice(0,Math.min(limit,available.length));
    if(!chosen.length)return;
    const units=chosen.map(line=>L.units(line));total+=units.reduce((sum,u)=>sum+u.length,0);
@@ -133,7 +200,7 @@
   const doc={version:1,language:'en',enabled:true,show:true,...document};doc.sections=doc.sections||L.parse(doc.text||'');doc.text=doc.text||L.textOf(doc);
   if(doc.pronunciations)dictionary=Object.assign({},dictionary||{},doc.pronunciations);
   doc.pronunciations=Object.fromEntries([...new Set(norm(Object.values(doc.sections).flat().join(' ')).match(wordRe)||[])].filter(w=>!SDAW.ENGLISH_WORDS?.[w]&&dictionary?.[w]).map(w=>[w,dictionary[w]]));
-  const {plan,total}=arrangeText(track,doc,!!options.fit,options.sections),s=SDAW.store,B=SDAW.barTicks();
+  const {plan,total}=arrangeText(track,doc,!!options.fit,options.sections,!!options.raw),s=SDAW.store,B=SDAW.barTicks();
   const perform=()=>{
    const alignment=[];
    const previousAlignment=options.sections?(track.lyrics?.alignment||[]):[];
@@ -143,15 +210,31 @@
      const p=SDAW.makePattern('notes','Vocal · '+section.name,end-begin,track.color);const clip={id:SDAW.uid('clp'),kind:'pattern',patternId:p.id,start:begin,len:p.length};
      units.forEach((line,li)=>{
       const lineStart=(end-begin)*li/units.length,span=(end-begin)/units.length;
-      const rhythm=phraseRhythm(line,span,sectionKind(section),li,s.song);
+      // Keep the latter part of each four-bar line for the instrumental answer.
+      const call=options.raw&&s.song.gen?.opts?.genre==='Blues'&&span===64;
+      const windowTicks=call?Math.min(span,Math.max([32,36,40][(li+Math.abs(s.song.gen.seed||0))%3],line.length*Math.ceil(.125*s.song.tempo/15*6)/6+4)):span;
+      const callPlan=call && track.styleTrack==='vox' && SDAW.bluesPhrasing.call(s.song,section,li,line);
+      const rhythm=phraseRhythm(line,callPlan?span:windowTicks,sectionKind(section),li,s.song,options.raw&&track.styleTrack==="vox",callPlan);
       line.forEach((u,i)=>{
-       const start=lineStart+rhythm[i],next=lineStart+rhythm[i+1];
+       const pause=callPlan && i>=callPlan.split ? callPlan.pause : 0;
+       const start=lineStart+rhythm[i]+pause,next=lineStart+rhythm[i+1]+pause;
        const template=notes.reduce((best,n)=>Math.abs(n.start-(begin+start))<Math.abs(best.start-(begin+start))?n:best,notes[0]);
        const voice=SDAW.CONFIG_VV?.voices.find(v=>v.id===track.params?.vv?.voice),range=SDAW.rockVoices?.current(track)?.range||voice?.range||[48,78];let pitch=template.pitch;
        while(pitch<range[0]&&pitch+12<=range[1])pitch+=12;while(pitch>range[1]&&pitch-12>=range[0])pitch-=12;pitch=Math.max(range[0],Math.min(range[1],pitch));
        // Match the score/MusicXML timing grid so an onset never rounds into a different bar.
        const quantizedStart=Math.round(start*6)/6,quantizedEnd=Math.round(next*6)/6;
        const n={id:SDAW.uid('n'),start:quantizedStart,dur:Math.max(1/6,quantizedEnd-quantizedStart),pitch,vel:template.vel||96,voice:0,tech:{}};
+       // Separate the attack accent from note length. A weak syllable at the end
+       // of a word can ring briefly without becoming the word's main stress.
+       if(options.raw && track.styleTrack==='vox'){
+         const accent=prominence[u.word]?.[u.index];
+         if(call){
+           const arc=li===0?-5:li===1?1:7;
+           n.vel+=arc+Math.round(5*Math.sin(Math.PI*i/line.length))+(u.lineEnd?2:0);
+         }
+         const trim=lightWords.has(u.word)?-8:accent==='0'?-9:accent==='1'?7:accent==='2'?2:0;
+         n.vel=Math.min(123,Math.max(35,n.vel+trim));
+       }
        p.notes.push(n);alignment.push({...u,at:clip.id+'|'+n.id+'|0'});
       });
      });
@@ -189,7 +272,7 @@
   return{syllables:total,sections:plan.length};
  };
  L.generated=function(song,opts){
-  if(!opts.realisticSinger||opts.realisticSinger==='off')return;
+  if(opts.lyricsId==='off')return;
   const track=song.tracks.find(t=>t.styleTrack==='vox');if(!track)return;
   const entry=library().find(e=>e.id===opts.lyricsId)||L.pick(opts.seed,opts.genre);if(!entry)return;
   L.apply(track,{libraryId:entry.id,title:entry.title,sections:SDAW.deepCopy(entry.sections),text:L.textOf(entry)},{fit:true,raw:true});
@@ -237,7 +320,7 @@
   const textarea=el('textarea',{'aria-label':'Lyrics text',rows:15,maxlength:MAX_TEXT,spellcheck:'true'});textarea.value=track.lyrics?.text||(entry?L.textOf(entry):'');
   const fit=el('input',{type:'checkbox',checked:track.lyrics?null:true});
   const message=el('p',{class:'live-recording-note',role:'status','aria-live':'polite'},track.lyrics?.noteEdits?'Individual words have been edited on the score. Applying this full text replaces those note edits.':'Original English lyrics · 100 songs. Use section headings such as [Verse 1], [Chorus], [Verse 2] and [Bridge].');
-  body.append(el('p',{class:'live-recording-note'},'Place words beneath the melody and let Voz Viva sing them. Repeated choruses keep the same lyrics.'),filter,select,el('button',{class:'btn',onclick:()=>{const e=library().find(x=>x.id===selected);if(e){textarea.value=L.textOf(e);message.textContent='Loaded “'+e.title+'”. Apply when ready.';}}},'Load selected lyric'),textarea,
+  body.append(el('p',{class:'live-recording-note'},'Place words beneath the melody and let the selected singer sing them. Repeated choruses keep the same lyrics.'),filter,select,el('button',{class:'btn',onclick:()=>{const e=library().find(x=>x.id===selected);if(e){textarea.value=L.textOf(e);message.textContent='Loaded “'+e.title+'”. Apply when ready.';}}},'Load selected lyric'),textarea,
    el('label',{class:'ag-check-opt'},[fit,' Fit vocal melody to words']),el('p',{class:'live-recording-note'},'Fit changes only this vocal track: it keeps the melodic contour and adds syllable note onsets. Leave it off to keep every existing note. Changes can be undone.'),message);
   const apply=el('button',{class:'btn primary',onclick:async()=>{
    apply.disabled=true;message.textContent='Checking English pronunciation…';

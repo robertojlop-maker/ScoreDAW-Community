@@ -515,15 +515,21 @@
   /* ======================================================== MENUS ===== */
   const MENUS = {
     File: [['New project…', 'Ctrl+N', () => app.showWelcome()], ['Open…', 'Ctrl+O', () => app.openFile()], ['Save', 'Ctrl+S', () => app.saveFile()], ['Save as…', 'Ctrl+Shift+S', () => app.saveFile(true)], null, ['⇪ Export…', 'Ctrl+E', () => SDAW.exporter.open()], ['Exchange with other DAWs…', '', () => SDAW.exchange.open()], ['Export audio (WAV / MP3)…', '', () => SDAW.exporter.open('audio')], ['Export MIDI…', '', () => SDAW.exporter.open('midi')], ['Export MusicXML (Guitar Pro / MuseScore)…', '', () => SDAW.exporter.open('xml')], ['Print / Save as PDF…', 'Ctrl+P', () => SDAW.exporter.open('print')], null,
+      ['Rock Singer · D26 · Every Day With You…', '', () => SDAW.d26.example()],
+      ['Pop Singer · P03 B · A cappella…', '', () => SDAW.d26.example('p03b')],
       ['Import audio…', '', () => SDAW.liveRecording.pickFile('audio', SDAW.store.sel.cursor)],
       ['Import MIDI…', '', () => SDAW.liveRecording.pickFile('midi', SDAW.store.sel.cursor)], null,
-      ['Settings…', 'Ctrl+,', () => SDAW.settings.open()], ['Audio devices…', '', () => SDAW.settings.open('audio')], ['MIDI devices…', '', () => SDAW.settings.open('midi')], ['Library folders…', '', () => SDAW.settings.open('folders')], null, ['Song title…', '', () => app.renameSong()]],
+      ['Settings…', 'Ctrl+,', () => SDAW.settings.open()], ['Audio devices…', '', () => SDAW.settings.open('audio')], ['MIDI devices…', '', () => SDAW.settings.open('midi')], ['Library folders…', '', () => SDAW.settings.open('folders')], null, ['Song title…', '', () => app.renameSong()],
+      ...(window.chrome?.webview ? [null, ['Exit', 'Alt+F4', () => {
+        if (window.confirm('Exit ScoreDAW? Cancel to save your project first with Ctrl+S.')) SDAW.desktop.call('close');
+      }]] : [])],
     Edit: [['Undo', 'Ctrl+Z', () => SDAW.store.undo()], ['Redo', 'Ctrl+Y', () => SDAW.store.redo()], null, ['Delete selected notes', 'Del', () => SDAW.store.deleteSelectedNotes()], ['Select all notes of track', 'Ctrl+A', () => selectAll()]],
     Track: [['Add track…', '', (e) => $('#btnAddTrack').click()], ['Duplicate selected track', '', () => dupTrack()], ['Delete selected track', '', () => delTrack()], null,
       ['New notes pattern', '', () => SDAW.store.newPattern('notes', 'Pattern ' + (SDAW.store.song.patterns.length + 1), SDAW.barTicks())], ['New drum pattern', '', () => SDAW.store.newPattern('drums', 'Beat ' + (SDAW.store.song.patterns.length + 1), SDAW.barTicks())],
       ['Song length…', '', () => SDAW.ask('Song length in bars', String(SDAW.store.song.bars), v => SDAW.store.mutate('Song length', s => { s.bars = Math.max(1, parseInt(v, 10) || s.bars); }))],
       ['Connect sound folder…', '', () => SDAW.samples.connectFolder()]],
     Score: [['Score + Tab', 'F6', () => app.showView('scoretab')], ['Score only', 'F4', () => app.showView('score')], ['Tab only', 'F5', () => app.showView('tab')], null, ['Insert chord (Chord Builder)', '', () => SDAW.input.setMode('chords')]],
+    Settings: [['Vocal rendering…', '', () => SDAW.settings.open('voice')], ['All settings…', 'Ctrl+,', () => SDAW.settings.open('audio')]],
     Tools: [['✨ Auto Generate Track (melody / harmony / bass / drums)…', 'Ctrl+G', () => SDAW.autogen.open()], ['🎼 Auto Generate Full Song (genre, key, band)…', 'Ctrl+Shift+G', () => SDAW.songgen.open()], null, ['Song Builder (start with a style)…', '', () => app.showWelcome()], ['Load style groove…', '', () => app.showView('pattern')], null, ['Metronome', 'M', () => toggleMetronome()], ['Simple mode', '', () => app.setMode('simple')], ['Pro mode', '', () => app.setMode('pro')]],
     View: [['Pattern', 'F2', () => app.showView('pattern')], ['Piano Roll', 'F3', () => app.showView('pianoroll')], ['Mixer', 'F7', () => app.showView('mixer')], ['Generator (instrument panel)', 'F8', () => app.showView('instrument')], null, ['Library panel', 'Alt+1', () => SDAW.layout.toggle('libOpen')], ['Song / Arrange panel', 'Alt+2', () => SDAW.layout.toggle('arrOpen')], ['Input panel', 'Alt+3', () => SDAW.layout.toggle('inOpen')], ['Editor panel', 'Alt+4', () => SDAW.layout.toggle('edOpen')], ['Inspector panel', 'Alt+5', () => SDAW.layout.toggle('inspOpen')], ['Reset panel layout', 'Alt+0', () => SDAW.layout.reset()], null, ['Interface: Auto size', 'Ctrl+0', () => app.changeScale(0)], ['Interface: larger', 'Ctrl +', () => app.changeScale(1)], ['Interface: smaller', 'Ctrl −', () => app.changeScale(-1)]],
     Help: [
@@ -657,7 +663,7 @@
         el('div', { class: 'wcards' }, [
           el('div', { class: 'wcard style', 'data-help': 'Creates drums, bass, piano, guitar strums and a melody in the chosen style. Everything stays editable.', onclick: () => {
             // the welcome style starts with its own options (e.g. Van Halen: the lead as soloist, fast runs)
-            const sg = genreSel.value === W.style ? SG.createSong(SG.startDefaults(SG.variedDefaults(genreSel.value))) : SDAW.buildSong(genreSel.value); close(); app.loadNewSong(sg); SDAW.toast(genreSel.value + ' song ready (' + SDAW.songIdeaText(sg) + ') — press Space to play');
+            const sg = genreSel.value === W.style ? SG.createSong(SG.startDefaults(SG.variedDefaults(genreSel.value))) : SDAW.buildSong(genreSel.value); close(); app.loadNewSong(sg); SDAW.d26?.afterGeneration(sg); SDAW.toast(genreSel.value + ' song ready (' + SDAW.songIdeaText(sg) + ') — press Space to play');
           } }, [el('div', { class: 'wico' }, '🎵'), el('h3', {}, 'Start with a style'), el('p', {}, 'Choose a genre, a band or a guitarist and get a ready-to-edit song.'), kindTabs, genreSel,
             // every option of the Full Song panel: instruments, key, form, progressions, the lead in each section, ending…
             el('button', { class: 'btn small w-custom', 'data-help': 'Choose everything: instruments (add any), singer, key, tempo, form, progressions, complexity, the guitarist style, what the lead plays in each section and the ending',
@@ -675,7 +681,7 @@
         el('div', { class: 'welcome-foot' }, [
           el('button', { class: 'btn', onclick: () => { close(); app.openFile(); } }, '📂 Open project'),
           el('span', { style: { color: 'var(--text-dim)' } }, 'Popular:'),
-          ...['Pop', 'Rock', 'Salsa', 'Bachata', 'Blues', 'Ballad'].map(g => el('button', { class: 'tpl-chip', onclick: () => { const sg = SDAW.buildSong(g); close(); app.loadNewSong(sg); SDAW.toast(g + ' template loaded (' + SDAW.songIdeaText(sg) + ')'); } }, g)),
+          ...['Pop', 'Rock', 'Salsa', 'Bachata', 'Blues', 'Ballad'].map(g => el('button', { class: 'tpl-chip', onclick: () => { const sg = SDAW.buildSong(g); close(); app.loadNewSong(sg); SDAW.d26?.afterGeneration(sg); SDAW.toast(g + ' template loaded (' + SDAW.songIdeaText(sg) + ')'); } }, g)),
           el('button', { class: 'tpl-chip', 'data-help': 'An empty song with a Grand Piano track, in the time signature chosen on the guitar card', onclick: () => { app.loadSong(SDAW.emptySong(meterSel.value.split('/').map(Number))); close(); } }, 'Empty project'),
           el('span', { class: 'spacer' }),
           el('label', { style: { fontSize: '13px', color: 'var(--text-dim)', display: 'flex', gap: '6px', alignItems: 'center' } }, [

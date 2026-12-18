@@ -127,10 +127,65 @@
     return moved;
   }
 
+  // Score the full duration, including changes beneath a held vowel.
+  // Keep short passing notes and the original contour between chord anchors.
+  function contour(song,track,clip,line,origin,lo,hi,beat){
+    const units=new Map(track.lyrics.alignment.map(a=>[a.at,a]));
+    const scale=SDAW.scalePCs(song.key,song.scale==='minor'?'Natural Minor':'Major');
+    const seed=((song.gen?.seed||0)+Math.floor(origin/SDAW.barTicks(song)/4))>>>0;
+    const kind=SDAW.autogen.sectionType(song.sections?.find(s=>s.start*SDAW.barTicks(song)===clip.start)?.name||'Verse');
+    let pos=0,phrase=0,moves=0;
+    const scoreLine=end=>{
+      const dir=kind==='pre'?1:([1,-1,0,1,-1,1,0,-1])[(seed+phrase+(kind==='chorus'?2:0))%8];
+      const last=line[end],climb=last.tech?.vocalClimax||kind==='pre';
+      const first=pos;
+      for(;pos<=end;pos++){
+        const n=line[pos],at=origin+n.start,prev=pos>first?line[pos-1].pitch:null;
+        if(n.tech?.vocalClimax)continue;
+        const ending=pos===end, long=n.dur>=beat*.74;
+        const cadence=ending||long||Math.abs(at/beat-Math.round(at/beat))<.01;
+        const harmony=chordAt(song,at);
+        if(!harmony?.length)continue;
+        const chords=[{time:at,pcs:harmony}];
+        for(const c of song.chords||[])if(c.tick>at+.001&&c.tick<at+n.dur-.001)
+          chords.push({time:c.tick,pcs:chordAt(song,c.tick)||harmony});
+        const motion=climb?1:dir;
+        const goal=ending&&prev!=null&&motion?prev+motion*2.6:
+          n.pitch+(climb?0:(pos===end-1?-motion:pos===first?0:Math.sin((pos-first)*1.4+phrase)*1.4));
+        let best=Infinity,q=n.pitch;
+        for(let pitch=lo;pitch<=hi;pitch++){
+          const key=pc(pitch),onChord=harmony.includes(key);
+          if(!onChord&&pitch!==n.pitch&&!scale.includes(key))continue;
+          let cost=Math.abs(goal-pitch)+.32*Math.abs(n.pitch-pitch);
+          if(!onChord)cost+=cadence?5:.12;
+          if(prev!=null){
+            const dist=Math.abs(prev-pitch);
+            cost+=Math.max(0,dist-5)*2.1;
+            if(dist===0)cost+=pos>first+1&&line[pos-2].pitch===prev?7:1.3;
+            if(ending&&motion&&Math.sign(pitch-prev)!==motion)cost+=3.6;
+          }
+          if(long||ending)for(let j=0;j<chords.length;j++){
+            const {time,pcs}=chords[j],weight=((chords[j+1]?.time??at+n.dur)-time)/n.dur;
+            if(!pcs.includes(key))cost+=weight*(pcs.some(p=>[1,11].includes(pc(p-key)))?10:5);
+          }
+          if(cost<best){best=cost;q=pitch}
+        }
+        if(n.pitch!==q){n.pitch=q;moves++}
+        if(n._vocalArcApplied)n._vocalArcApplied.pitch=q;
+      }
+      phrase++;
+    };
+    line.forEach((n,i)=>{if(units.get(clip.id+'|'+n.id+'|0')?.lineEnd||i===line.length-1)scoreLine(i)});
+    return moves;
+  }
+
   F.vocal = function(song, track, sections) {
     if (!CONFIG_MF.enabled || !track || track.styleTrack !== 'vox') return 0;
     const voice = SDAW.CONFIG_VV?.voices.find(v => v.id === track.params?.vv?.voice);
-    const [lo,hi] = SDAW.rockVoices?.current(track)?.range || voice?.range || [48,78];
+    const [lo,top] = SDAW.rockVoices?.current(track)?.range || voice?.range || [48,78];
+    // 0.1.12 · a moved syllable never climbs above the climax note of the vocal arc (js/vocal-arc.js):
+    // the highest sustained note of the song stays the highest one.
+    const peak = track.vocalArc?.peak?.midi, hi = Number.isFinite(peak) ? Math.min(top, peak - 1) : top;
     const beat = SDAW.beatTicks(song), bar = SDAW.barTicks(song);
     const scale = SDAW.scalePCs(song.key, song.scale === 'minor' ? 'Natural Minor' : 'Major');
     const pats = new Map(song.patterns.map(p => [p.id,p])), seen = new Set();
@@ -143,6 +198,8 @@
       const origin = clip.start - (clip.offsetTicks || 0);
       const line = p.notes.slice().sort((a,b) => a.start-b.start);
       moved += shape(line, [], beat, lo, hi, at => ({chord:chordAt(song, origin+at),scale}), Math.floor(origin/bar), true);
+      if(track.lyrics?.alignment?.length && song.gen?.by==='songgen' && !SDAW.STYLES[song.style]?.classical)
+        moved+=contour(song,track,clip,line,origin,lo,hi,beat);
     }
     return moved;
   };
