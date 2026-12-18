@@ -269,7 +269,7 @@
         ['Warm Pad', 'Warm pad', 'background'], ['Glockenspiel', 'Glockenspiel', 'answer'], ['Vibraphone', 'Vibraphone', 'arpeggio']]],
       ['Guitars & bass', [['Classical Guitar - Nylon', 'Nylon guitar', 'arpeggio'], ['Acoustic Guitar - Steel', 'Acoustic guitar', 'chords'], ['Electric Guitar - Clean', 'Clean electric guitar', 'arpeggio'],
         ['Electric Guitar - Lead', 'Lead guitar', 'answer'], ['Electric Bass - Finger', 'Electric bass', 'bass'], ['Synth Bass', 'Synth bass', 'bass']]],
-      ['Voices', [['Lead Vocal', 'Male voice', 'harmony2'], ['Female Vocal', 'Female voice', 'harmony2'], ['Choir Aah', 'Choir (aah)', 'background'], ['Choir Ooh', 'Choir (ooh)', 'background']]],
+      ['Ensemble pads', [['Choir Aah', 'Choir (aah)', 'background'], ['Choir Ooh', 'Choir (ooh)', 'background']]],
       ['Percussion', [['Timpani', 'Timpani', 'perc'], ['Orchestral Percussion', 'Orchestral percussion', 'perc', { perc: 'film' }], ['Studio Kit', 'Epic drums (toms)', 'groove', { groove: 'toms', crash: 'yes' }],
         ['Studio Kit', 'Drum kit', 'groove'], ['Latin Percussion Kit', 'Latin percussion', 'groove', { groove: 'sparse' }]]]
     ]

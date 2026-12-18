@@ -8,6 +8,9 @@
   const copy = value => JSON.parse(JSON.stringify(value));
   const kind = section => section.type || D.autogen.sectionType(section.name) || 'verse';
   const modes = [['off','Original interpretation'],['natural','Natural build and release'],['dramatic','Dramatic climax']];
+  // 0.1.12 · register arc of a rock singer (casting of js/rock-voices.js): where the verses sit in the range,
+  // how much the pre-chorus climbs, how much higher later choruses sing, and the shortest climax hold (bars).
+  const ROCK_ARC = { firstVerse: 0.29, laterVerse: 0.34, preClimb: 3, laterChorus: 1, peakLift: 2, minHoldBars: 1.25, dramaticHoldBars: 1.6, reserve: 1 };
   function nearest(target, pcs, lo, hi) {
     let best = clamp(Math.round(target),lo,hi), distance = Infinity;
     for (let pitch=lo;pitch<=hi;pitch++) if (pcs.includes((pitch%12+12)%12) && Math.abs(pitch-target)<distance) {best=pitch;distance=Math.abs(pitch-target);}
@@ -143,8 +146,13 @@
         const isPeak=section._index===climax?._index;
         const peakLine=isPeak?list.filter(n=>targetKeys.has(clip.id+'|'+n.id+'|0')):[];
         const finale=peakLine.at(-1);
+        // The guitarist owns the rest after this line. Shape a sustained
+        // climax within its original vocal window, never from the entire verse.
+        const trade=song.gen?.bluesDialogue?.starts?.includes(section.start) && track.styleTrack==='vox';
+        const release=trade && finale ? finale.start+finale.dur : Infinity;
         const hasPeak=finale && clip.id+'|'+finale.id+'|0'===targetEnd;
-        let apex=hi;
+        // 0.1.12 · the top notes of the range are kept for the climax: other rock sections stay below them
+        let apex=cast?hi-ROCK_ARC.reserve:hi;
         // A long vowel is one note, including across the barline. Keep it inside
         // the clip and leave room for a breath and all the other words.
         const extended = hasPeak && (mode==='dramatic' || Math.abs(Number(song.gen?.seed)||0)%3===0);
@@ -152,13 +160,17 @@
           const after=list.find(n=>n.start>finale.start);
           const end=Math.min(after?.start??Infinity,pattern.length,offset+clip.len,(section.start+section.length)*B-clip.start+offset);
           const dramatic=mode==='dramatic';
-          const usual=(cast?.hold || 1.4)*(dramatic?1.30:1);
+          const bar=B*tickSeconds, usual=Math.max((cast?.hold || 1.4)*(dramatic?1.30:1), cast ? bar*(dramatic?ROCK_ARC.dramaticHoldBars:ROCK_ARC.minHoldBars) : 0);
           const sustain=extended?Math.max(usual,Math.min(6,B*tickSeconds*(dramatic?1.5:1.22))):usual;
-          rockEnding(list,peakLine,end,sustain,tickSeconds,dramatic);
+          rockEnding(trade ? peakLine : list,peakLine,Math.min(end,release),sustain,tickSeconds,dramatic);
           apex=rockPitch(finale,clip,offset,analysis,lo,hi);
         }
-        const plainMean=cast ? list.reduce((sum,n)=>sum+n.pitch,0)/list.length : 0;
-        const shift=cast && section._kind==='verse' ? Math.max(0,plainMean-(lo+.35*(hi-lo))) : 0;
+        const plainMean=cast ? list.reduce((sum,n)=>sum+(n._vocalArcBase?.pitch??n.pitch),0)/list.length : 0;
+        // the first verse sits lowest; later verses a little higher; later choruses a little higher than the first
+        const occurrence=sections.filter(s=>s._kind===section._kind&&s._index<=section._index).length;
+        const verseShare=occurrence>1?ROCK_ARC.laterVerse:ROCK_ARC.firstVerse;
+        const shift=cast && section._kind==='verse' ? Math.max(0,plainMean-(lo+verseShare*(hi-lo))) : 0;
+        const later=cast && section._kind==='chorus' && occurrence>1 ? ROCK_ARC.laterChorus : 0;
         for(const note of list) {
           const base=note._vocalArcBase, abs=clip.start+note.start-offset, progress=clamp((abs/B-section.start)/section.length,0,1);
           let energy=section._kind==='chorus'?.64+.12*progress:section._kind==='pre'?.44+.24*progress:section._kind==='bridge'?.28+.30*progress:section._kind==='outro'?.34-.14*progress:.29+.12*progress;
@@ -176,7 +188,8 @@
             if(isPeak && pos<0) energy=abs>(targetLine.at(-1)?.abs??Infinity) ? .36 : .54+.25*progress;
             const raised=section._kind==='chorus'||duringBridge||isPeak;
             const ceil=Math.max(lo+3,apex-(pos>=0?1:raised?2:4));
-            const aim=base.pitch-shift+(duringBridge?3*progress:raised?1:0);
+            const climb=section._kind==='pre'?ROCK_ARC.preClimb*progress:0;
+            const aim=base.pitch-shift+climb+later+(isPeak?ROCK_ARC.peakLift:0)+(duringBridge?3*progress:raised?1:0);
             const rise=apex-(mode==='dramatic'?9:7)*(1-lift)-1;
             const melody=pos>=0 ? rise+(aim-rise)*.24 : aim;
             const tones=Math.abs(abs%4)<.05 ? analysis.chordAt(abs).pcs : pcs;
@@ -187,7 +200,7 @@
         }
         if(peakLine.length&&clip.id+'|'+peakLine.at(-1).id+'|0'===targetEnd) {
           const last=peakLine.at(-1), after=list.find(n=>n.start>last.start), localEnd=Math.min(pattern.length,offset+clip.len), limit=after?after.start:localEnd;
-          if(!cast && !extended) holdLine(peakLine,limit,mode==='dramatic'?1.85:1.30,tickSeconds);
+          if(!cast && !extended) holdLine(peakLine,Math.min(limit,release+2),mode==='dramatic'?1.85:1.30,tickSeconds);
           const abs=clip.start+last.start-offset, pcs=analysis.chordAt(abs).pcs;
           last.pitch=(cast||extended)?apex:nearest(mode==='dramatic'?hi:range[1]-1,pcs,lo,hi);
           last.vel=cast?(mode==='dramatic'?126:120):(mode==='dramatic'?118:108);

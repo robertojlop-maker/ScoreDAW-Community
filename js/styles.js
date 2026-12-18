@@ -131,7 +131,7 @@
 
   /* ================================================================ BLUES == */
   STYLES['Blues'] = {
-    family: 'Blues / Jazz', desc: '12-bar shuffle: swung 8ths, boogie bass, two-note shuffle guitar with light overdrive, blues-scale lead with bends.',
+    family: 'Blues / Jazz', desc: 'Blues for a full band or a smaller combo. Trade phrases with the singer, play instrumental solos and vary the opening and the last chord.',
     tempo: [70, 120, 92], swing: 0.62, grid: 8, key: { major: 'E', minor: 'A' }, mode: 'major',
     structures: {
       Short: 'Intro:4 Verse:12 Verse:12 Outro:4',
@@ -737,4 +737,39 @@
     }
   };
 
+
+  // Each groove keeps the twelve-bar clock and the player's own lead vocabulary.
+  const bluesBand=STYLES.Blues;
+  const bluesFeel=(n,d,tempo,swing,comp,bass,keys,kick,snare,hat,mode='major')=>{
+    const old=bluesBand.tracks.find(t=>t.id==='drums').pat;
+    const verse={kick,snare,hhc:hat,hho:''};
+    const solo={kick,snare,ride:hat};
+    return {n,d,set:{tempo,swing,mode},tracks:{
+      drums:{pat:{...old,verse,solo,intro:{...verse,hhc:'x...x...x...x...'}}},
+      rhythm:{play:'mix',mix:{intro:comp[0],verse:comp[1],solo:comp[2],chorus:comp[2],outro:comp[0]}},
+      bass:bass==='walking'?{play:'walking'}:{play:'boogie',p:{boogie:{verse:bass,solo:bass+' 14:A:2'}}},
+      piano:{play:'chords',p:{chords:{verse:keys,solo:keys,intro:'0:4 10:2'}}}
+    }};
+  };
+  const backbeat='....X.......X...', shuffleHat='X.x.X.x.X.x.X.x.';
+  bluesBand.types={
+    classic:{n:'Classic shuffle',d:'Twelve-bar shuffle with a boogie bass and Delta turnaround.',w:3},
+    slowBurn:bluesFeel('Slow electric blues','Long calls, spacious piano and a singing lead.',[52,76,64],.66,['arp','strum','shuffle'],'0:R:6 8:5:4','0:5 10:3','X.......x.......',backbeat,'x.x.X.x.x.x.X.x.'),
+    minorMidnight:bluesFeel('Midnight minor blues','Minor-key tension, late chords and a quiet pulse.',[62,88,74],.58,['arp','arp','strum'],'0:R:5 6:5:2 8:b7:4 12:5:2','2:4 8:4','X.....x.X.......',backbeat,'X...x...X...x...','minor'),
+    deltaStomp:bluesFeel('Delta stomp','Alternating thumb, sparse drums and a foot-stomp pulse.',[78,112,94],.59,['delta','delta','shuffle'],'0:R:3 4:5:3 8:R:3 12:8:2','6:2 14:2','X...x...X...x...',backbeat,'....x.......x...'),
+    chicago:bluesFeel('Chicago shuffle','Backbeat, clipped chords and a rolling bass.',[90,124,106],.65,['shuffle','shuffle','texas'],'0:R:2 2:3:2 4:5:3 8:6:2 10:5:2 12:3:2','2:2 6:2 12:3','X.....x.X.....x.',backbeat,shuffleHat),
+    swamp:bluesFeel('Swamp blues','Laid-back syncopation and space behind the singer.',[70,98,84],.56,['delta','hendrix','delta'],'0:R:4 6:b7:2 8:5:3 12:R:2','4:2 10:2','X.....x...X.....','....X....o..X...','x...X.x.x...X.x.'),
+    texasDrive:bluesFeel('Texas drive','Driving shuffle with accented guitar and quick answers.',[110,152,132],.62,['texas','texas','hendrix'],'0:R:2 2:5:2 4:6:2 6:5:2 8:R:3 12:5:2','4:2 6:2 12:2','X..x....X.x.....',backbeat,shuffleHat),
+    jumpSwing:bluesFeel('Jump blues','Walking bass, swinging ride and piano punches.',[134,184,158],.64,['berry','shuffle','berry'],'walking','2:2 8:2 14:2','X.......X.......',backbeat,'X...X.x.X...X.x.'),
+    soulMemphis:bluesFeel('Memphis soul blues','Short offbeat chords, syncopated bass and a gospel piano response.',[82,116,96],.16,['strum','hendrix','strum'],'0:R:3 3:R:2 6:5:2 8:8:4 12:6:2','0:3 6:2 10:2','X..x..x.X.....x.',backbeat,'X.x.x.x.X.x.x.x.'),
+    westSide:bluesFeel('West Side stop-time','Unison stops give the singer room. The rhythm section answers in full.',[80,136,110],.68,['shuffle','shuffle','texas'],'0:R:4 4:5:2 6:6:2 8:b7:4 12:5:2','2:2 6:2 12:2','X.....x.X.......',backbeat,shuffleHat),
+    gospelSlow:bluesFeel('Gospel slow blues','Slow triplet feel with a sustained piano response and a gentle lift.',[48,78,60],.96,['arp','arp','strum'],'0:R:4 4:3:4 8:5:4 12:6:2','0:6 8:4 14:2','X.......X.....x.',backbeat,'x.x.X.x.x.x.X.x.'),
+    piedmont:bluesFeel('Piedmont rag blues','Alternating thumb with syncopated treble, ragtime accents and light drums.',[94,148,118],.34,['delta','delta','berry'],'0:R:3 4:5:3 8:R:3 12:5:3','2:2 10:2','X.......x.......','....x.......x...','x...x...x...x...'),
+    british:bluesFeel('British electric blues','Straight eighths, a driven low riff and a long high guitar reply.',[92,146,124],.08,['texas','berry','texas'],'0:R:3 3:R:1 4:5:2 6:b7:2 8:8:2 10:5:2','0:3 6:2 12:3','X..x..x.X.x.....',backbeat,shuffleHat),
+    boogieFast:bluesFeel('Boogie express','Fast eighths with stop accents and a climbing bass.',[146,196,172],.55,['berry','berry','texas'],'0:R:2 2:3:2 4:5:2 6:6:2 8:b7:2 10:6:2 12:5:2','0:2 6:2 10:2','X...x...X...x...',backbeat,shuffleHat)
+  };
+  bluesBand.progs.push(
+    P('Gospel IV return','major','verse solo','I7 IV7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7-IV7 I7-V7'),
+    P('Swing ii–V return','major','verse solo','I7 I7 I7 I7 IV7 IV7 I7 VI7 ii7 V7 I7-VI7 ii7-V7'),
+    P('Minor dominant return','minor','verse solo','i7 iv7 i7 i7 iv7 iv7 i7 i7 V7 iv7 i7 V7'));
 })(window.SDAW);

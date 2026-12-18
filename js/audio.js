@@ -188,6 +188,9 @@
    *  OFF is taken out of the chain (true bypass).
    * ------------------------------------------------------------------- */
   const PEDAL_ORDER = ['comp', 'drive', 'dist', 'amp', 'eq', 'chorus', 'delay', 'reverb'];
+  // LEVEL TRIM of a track (mix-balance.js): gain 1 when the track has none (old projects sound as before)
+  const levelGain = (t, tick) => SDAW.mixBalance ? SDAW.mixBalance.gainAt(t, tick) : 1;
+  const levelMoves = t => !!(SDAW.mixBalance && SDAW.mixBalance.moving(t));
 
   function getChain(track) {
     if (A.chains[track.id]) return A.chains[track.id];
@@ -196,17 +199,19 @@
       input: c.createGain(),
       stages: {},
       vol: c.createGain(), pan: c.createStereoPanner ? c.createStereoPanner() : c.createGain(),
+      trim: c.createGain(),           // LEVEL TRIM after the fader (mix-balance.js): equal loudness at 80 %
       analyser: c.createAnalyser(),
       rev: c.createGain(), dly: c.createGain(),
       sig: ''
     };
     const initiallyAudible = !track.mute && (!SDAW.store.song.tracks.some(t=>t.solo) || track.solo) && !SDAW.liveRecording?.isBackingExcluded(track);
     ch.vol.gain.value = initiallyAudible ? track.vol * track.vol * 1.2 : 0;
-    ch.rev.gain.value = track.sendRev || 0; ch.dly.gain.value = track.sendDly || 0;
+    ch.trim.gain.value = levelGain(track, null);
+    ch.rev.gain.value = SDAW.d26?.dry(track) ? 0 : track.sendRev || 0; ch.dly.gain.value = SDAW.d26?.dry(track) ? 0 : track.sendDly || 0;
     if (ch.pan.pan) ch.pan.pan.value = track.pan || 0;
     PEDAL_ORDER.forEach(k => { ch.stages[k] = SDAW.makePedalStage(c, k); });
     ch.analyser.fftSize = 512;
-    ch.vol.connect(ch.pan); ch.pan.connect(ch.analyser); ch.analyser.connect(A.master);
+    ch.vol.connect(ch.trim); ch.trim.connect(ch.pan); ch.pan.connect(ch.analyser); ch.analyser.connect(A.master);
     ch.pan.connect(ch.rev); ch.rev.connect(A.reverbBus);
     ch.pan.connect(ch.dly); ch.dly.connect(A.delayBus);
     A.chains[track.id] = ch;
@@ -219,23 +224,26 @@
     track.fx = SDAW.normalizePedals(track.fx);
     const ch = getChain(track), fx = track.fx, now = A.ctx.currentTime;
     ch.track = track;
+    const dryD26=SDAW.d26?.dry(track);
     const anySolo = SDAW.store.song.tracks.some(t => t.solo);
     const audible = !track.mute && (!anySolo || track.solo) && !SDAW.liveRecording?.isBackingExcluded(track);
     if (track.plugin && SDAW.desktop && SDAW.desktop.on && !A.offline && !(A.playing && track.auto)) SDAW.desktop.trackParams(track);
     const autoOn = A.playing && !A.patternMode && track.auto;
     if (!(autoOn && track.auto.vol && track.auto.vol.length)) ch.vol.gain.setTargetAtTime(audible ? track.vol * track.vol * 1.2 : 0, now, 0.02);
+    // the level trim follows its section points while the song plays (applyAutomation), otherwise it holds
+    if (!(A.playing && !A.patternMode && levelMoves(track))) ch.trim.gain.setTargetAtTime(levelGain(track, A.patternMode ? null : (A.stopTick || 0)), now, 0.02);
     if (ch.pan.pan && !(autoOn && track.auto.pan && track.auto.pan.length)) ch.pan.pan.setTargetAtTime(track.pan, now, 0.02);
-    ch.rev.gain.setTargetAtTime(track.sendRev || 0, now, 0.05);
-    ch.dly.gain.setTargetAtTime(track.sendDly || 0, now, 0.05);
-    PEDAL_ORDER.forEach(k => { if (fx[k].on) ch.stages[k].update(fx[k], SDAW.store.song.tempo); });
+    ch.rev.gain.setTargetAtTime(SDAW.d26?.dry(track) ? 0 : track.sendRev || 0, now, 0.05);
+    ch.dly.gain.setTargetAtTime(SDAW.d26?.dry(track) ? 0 : track.sendDly || 0, now, 0.05);
+    PEDAL_ORDER.forEach(k => { if (!dryD26 && fx[k].on) ch.stages[k].update(fx[k], SDAW.store.song.tempo); });
     // rewire only when the on/off pattern changed
-    const sig = PEDAL_ORDER.map(k => fx[k].on ? 1 : 0).join('');
+    const sig = PEDAL_ORDER.map(k => !dryD26 && fx[k].on ? 1 : 0).join('');
     if (sig !== ch.sig) {
       ch.sig = sig;
       try { ch.input.disconnect(); } catch (e) { /* not connected */ }
       PEDAL_ORDER.forEach(k => { try { ch.stages[k].out.disconnect(); } catch (e) { /* not connected */ } });
       let node = ch.input;
-      PEDAL_ORDER.forEach(k => { if (fx[k].on) { node.connect(ch.stages[k].in); node = ch.stages[k].out; } });
+      PEDAL_ORDER.forEach(k => { if (!dryD26 && fx[k].on) { node.connect(ch.stages[k].in); node = ch.stages[k].out; } });
       node.connect(ch.vol);
     }
     // Guitar Rig tracks: create / connect their engine and push the panel settings (guitarrig.js)
@@ -292,7 +300,7 @@
     const ch = A.chains[id]; if (!ch) return;
     // every node of the chain leaves the graph (before, the chain of a deleted track stayed connected
     // to the master with its pedals and oscillators running)
-    [ch.input, ch.vol, ch.pan, ch.analyser, ch.rev, ch.dly].forEach(n => { try { n.disconnect(); } catch (e) { /* not connected */ } });
+    [ch.input, ch.vol, ch.trim, ch.pan, ch.analyser, ch.rev, ch.dly].forEach(n => { try { n.disconnect(); } catch (e) { /* not connected */ } });
     PEDAL_ORDER.forEach(k => { const s = ch.stages[k]; if (s && s.dispose) s.dispose(); });
     delete A.chains[id];
     delete A.lastPitch[id];
@@ -352,6 +360,14 @@
     return g;
   }
 
+  // Same exit contour for the sample preview and the guitar rig. Old scores
+  // retain their 35% tail and their configured default pitch travel.
+  SDAW.slideExit = function (tech, defaultSemis) {
+    const share = Number.isFinite(tech.slideOutShare) ? SDAW.clamp(tech.slideOutShare,.1,.85) : .35;
+    const depth = Number.isFinite(tech.slideOutSemis) ? SDAW.clamp(tech.slideOutSemis,1,12) : defaultSemis;
+    return {share, semis:tech.slide === 'outDown' ? -depth : depth};
+  };
+
   /**
    * Pitch techniques shared by the string model and the sampler.
    *   r = playbackRate AudioParam · base = rate of the written pitch
@@ -370,8 +386,11 @@
       if ((sl === true || sl === 'shift' || sl === 'legato') && from !== undefined) { r.setValueAtTime(base * Math.pow(2, (from - pitch) / 12), time); r.linearRampToValueAtTime(base, time + st); }
       else if (sl === 'inBelow') { r.setValueAtTime(base * Math.pow(2, -4 / 12), time); r.linearRampToValueAtTime(base, time + st); }
       else if (sl === 'inAbove') { r.setValueAtTime(base * Math.pow(2, 4 / 12), time); r.linearRampToValueAtTime(base, time + st); }
-      else if (sl === 'outDown') { r.setValueAtTime(base, time + dur * 0.65); r.linearRampToValueAtTime(base * Math.pow(2, -7 / 12), time + dur); }
-      else if (sl === 'outUp') { r.setValueAtTime(base, time + dur * 0.65); r.linearRampToValueAtTime(base * Math.pow(2, 7 / 12), time + dur); }
+      else if (sl === 'outDown' || sl === 'outUp') {
+        const fall = SDAW.slideExit(tech, 7);
+        r.setValueAtTime(base, time + dur * (1-fall.share));
+        r.linearRampToValueAtTime(base * Math.pow(2, fall.semis / 12), time + dur);
+      }
     }
     if (tech.bend) {
       const semis = typeof tech.bend === 'number' ? tech.bend : (T.bendRange || 2);
@@ -1019,6 +1038,11 @@
   function applyAutomation(tick, at, anySolo, jump) {
     if (A.patternMode) return;
     SDAW.store.song.tracks.forEach(t => {
+      // the level trim of a lead (mix-balance.js): its role level of each section (solo, fills, melody)
+      if (levelMoves(t)) {
+        const ch = getChain(t), g = levelGain(t, tick);
+        if (jump) { ch.trim.gain.cancelScheduledValues(at); ch.trim.gain.setValueAtTime(g, at); } else ch.trim.gain.linearRampToValueAtTime(g, at);
+      }
       if (!t.auto) return;
       const ch = getChain(t);
       if (t.plugin && SDAW.desktop && SDAW.desktop.on && !A.offline)
@@ -1125,6 +1149,7 @@
     opts = opts || {};
     A.init();
     if (A.playing) A.stop();
+    if (SDAW.d26) await SDAW.d26.beforeExport(opts);
     await preloadSamples();
     const keep = ['ctx', 'master', 'masterAnalyser', 'reverbBus', 'delayBus', 'sendNodes', 'noise', 'chains', 'active', 'lastPitch', 'seq', 'pos', 'nextTime', 'tl', 'loop', 'patternMode', 'index', 'audioClips'];
     const saved = {}; keep.forEach(k => { saved[k] = A[k]; });
@@ -1133,6 +1158,7 @@
     // and nothing of the render touches the live project, the playback context or the cursor
     const store = SDAW.store, liveSong = store.song;
     store.song = SDAW.deepCopy(liveSong);
+    if (opts.prepareSong) opts.prepareSong(store.song);     // mix-balance.js: faders at 80 %, no trims, no fades
     store.rendering = true;
     try {
       A.patternMode = false; A.loop = { on: false, start: 0, end: null }; CONFIG.audio.metronome = false;
@@ -1157,6 +1183,8 @@
       await Promise.allSettled(SDAW.store.song.tracks.flatMap(t =>
         [SDAW.bowed.whenReady(t, oc), SDAW.harp.whenReady(t, oc)]));
       const anySolo = SDAW.store.song.tracks.some(x => x.solo);
+      // mix-balance.js: taps (K-weighting + analysers) on the chains to measure each track
+      if (opts.onGraph) opts.onGraph(oc, A.chains);
       applyAutomation(seqTick(A.seq.start), 0.1, anySolo, true);
       // plugin tracks (Windows version): rendered by the native engine, then mixed through their track chain
       if (SDAW.desktop && SDAW.desktop.on) {
@@ -1238,6 +1266,7 @@
   A.play = function (fromTick, popts) {
     A.init();
     if (A.playing || A.preparing) return;
+    if (SDAW.d26?.deferPlay(fromTick,popts)) return;
     // real instruments (Guitar / Piano / Wind Rig) still loading their recordings, amp captures or
     // IRs: wait for them, so the first notes already have the real sound (Stop cancels the wait)
     const waits = popts?.noWait ? [] : A.prepareTracks(fromTick || 0);
@@ -1305,6 +1334,7 @@
   };
 
   A.stop = function (options) {
+    SDAW.d26?.stopWaiting();
     const flush = !!(options && options.flush);
     if (A.preparing) { clearTimeout(A.prepTimer); A.preparing = false; A.prepId = (A.prepId || 0) + 1; if (flush) A.flushEffectTails(); SDAW.bus.emit('transport', { playing: false }); return; }
     if (!A.playing) { if (flush) A.flushEffectTails(); return; }
@@ -1325,8 +1355,8 @@
     if (SDAW.desktop && SDAW.desktop.on) { SDAW.desktop.allOff(); SDAW.desktop.transport(false); }
     // back from automation to the fader values
     SDAW.store.song.tracks.forEach(t => {
-      if (!t.auto || !A.chains[t.id]) return;
-      const ch = A.chains[t.id]; ch.vol.gain.cancelScheduledValues(now); if (ch.pan.pan) ch.pan.pan.cancelScheduledValues(now);
+      if ((!t.auto && !levelMoves(t)) || !A.chains[t.id]) return;
+      const ch = A.chains[t.id]; ch.vol.gain.cancelScheduledValues(now); ch.trim.gain.cancelScheduledValues(now); if (ch.pan.pan) ch.pan.pan.cancelScheduledValues(now);
       A.updateTrack(t);
     });
     if (flush) A.flushEffectTails();

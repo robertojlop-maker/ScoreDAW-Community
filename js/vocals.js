@@ -104,6 +104,9 @@
   }
 
   /* ------------------------------------------------- the lead vocal --- */
+  // 0.1.12 · where each section of a rock song sits in the singer's range (0 = lowest note, 1 = highest)
+  // and how far above its centre a chorus or bridge line may climb (semitones).
+  const ROCK_REGISTER = { verse: 0.29, pre: 0.45, chorus: 0.55, bridge: 0.54, outro: 0.38, reach: 9 };
   /**
    * One section of the lead vocal. Returns bars [{ bar, notes }].
    *   ctx.opts.choirMode = 'call' -> in choruses the singer only answers (bars 3–4 of each 4)
@@ -123,9 +126,16 @@
     const sc = scaleOf(an, f);
     // register: verse low-middle, chorus higher, bridge in between, outro = the hook softly
     const span = HI - LO;
-    let center = LO + Math.round(span * (chorus ? 0.55 : pre ? 0.48 : bridge ? 0.5 : 0.36)) + (chorus ? f.lift - 3 : 0);
+    // 0.1.12 · rock singers (js/rock-voices.js) use the whole register like a real rock voice: the verse sits
+    // low and soft, the pre-chorus climbs, the chorus sings in the upper part and the bridge pushes towards
+    // the climax (js/vocal-arc.js then places the sustained peak at the top). CONFIG: ROCK_REGISTER.
+    const rock = !!SDAW.rockVoices?.supports?.(ctx.opts) && !f.reg;
+    const share = rock ? ROCK_REGISTER[chorus ? 'chorus' : pre ? 'pre' : bridge ? 'bridge' : sec.type === 'outro' ? 'outro' : 'verse']
+      : (chorus ? 0.55 : pre ? 0.48 : bridge ? 0.5 : 0.36);
+    let center = LO + Math.round(span * share) + (chorus ? f.lift - 3 : 0);
     if (f.reg && f.reg[sec.type] !== undefined) center = LO + Math.round(span * f.reg[sec.type]);
     center = clamp(center, LO + 3, HI - 4);
+    const reach = rock && (chorus || bridge) ? ROCK_REGISTER.reach : 7;
     const lo = LO, hi = HI;
     const call = ctx.opts.choirMode === 'call' && chorus;
     // a 2-bar motif (rhythm cells + contour) repeated through the section
@@ -180,7 +190,7 @@
         const lastNote = i === cell.length - 1 && lastBarOfPhrase;
         if (lastNote && line === 3) p = nearestIn(p, [mod12(an.key.root), mod12(an.key.root + (an.key.mode === 'minor' ? 3 : 4)), mod12(an.key.root + 7)].filter(pc => ch.pcs.includes(pc)).concat([mod12(an.key.root)]), lo, hi);
         // keep the register of the section
-        if (p > center + 7) p = nearestIn(p - 5, ch.pcs, lo, hi);
+        if (p > center + reach) p = nearestIn(p - 5, ch.pcs, lo, hi);
         if (p < center - 7) p = nearestIn(p + 5, ch.pcs, lo, hi);
         p = clamp(p, lo, hi);
         const tech = {};

@@ -56,8 +56,6 @@
     'Melodica':    { osc: [{ wave: 'square', oct: 0, det: 0, vol: 0.4 }, { wave: 'sawtooth', oct: 0, det: 5, vol: 0.4 }, { wave: 'sine', oct: 1, det: 0, vol: 0.1 }], cutoff: 2200, res: 2, envAmt: 0.2, a: 0.03, d: 0.1, s: 0.9, r: 0.1, lfoTo: 'amp', lfoDepth: 0.06, lfoRate: 5, gain: 0.6 },
     'Vibraphone':  { osc: [{ wave: 'sine', oct: 0, det: 0, vol: 0.7 }, { wave: 'sine', oct: 2, det: 0, vol: 0.15 }, { wave: 'triangle', oct: 1, det: 0, vol: 0.1 }], cutoff: 6000, res: 0.7, envAmt: 0.1, a: 0.002, d: 1.4, s: 0, r: 1, lfoTo: 'amp', lfoDepth: 0.25, lfoRate: 5, gain: 0.7 },
     // ---- voices: formant filters ("aah", "ooh"…) + a singer's delayed vibrato ----
-    'Lead Vocal':  { osc: [{ wave: 'sawtooth', oct: 0, det: -4, vol: 0.55 }, { wave: 'sawtooth', oct: 0, det: 5, vol: 0.45 }, { wave: 'noise', oct: 0, det: 0, vol: 0.02 }], cutoff: 5200, res: 0.7, envAmt: 0.05, a: 0.05, d: 0.2, s: 0.9, r: 0.18, glide: 0.05, gain: 0.9, formant: 'ah', voiceVib: 0.5 },
-    'Female Vocal': { osc: [{ wave: 'sawtooth', oct: 0, det: -3, vol: 0.5 }, { wave: 'triangle', oct: 0, det: 4, vol: 0.4 }, { wave: 'noise', oct: 0, det: 0, vol: 0.02 }], cutoff: 6500, res: 0.7, envAmt: 0.05, a: 0.04, d: 0.2, s: 0.9, r: 0.2, glide: 0.04, gain: 0.85, formant: 'ah-f', voiceVib: 0.55 },
     'Choir Aah':   { osc: [{ wave: 'sawtooth', oct: 0, det: -12, vol: 0.45 }, { wave: 'sawtooth', oct: 0, det: 11, vol: 0.45 }, { wave: 'sawtooth', oct: 0, det: 0, vol: 0.3 }], cutoff: 4200, res: 0.7, envAmt: 0, a: 0.18, d: 0.3, s: 0.95, r: 0.45, gain: 0.7, formant: 'ah', voiceVib: 0.3 },
     'Choir Ooh':   { osc: [{ wave: 'sawtooth', oct: 0, det: -10, vol: 0.4 }, { wave: 'triangle', oct: 0, det: 9, vol: 0.5 }, { wave: 'sine', oct: 0, det: 0, vol: 0.3 }], cutoff: 3000, res: 0.7, envAmt: 0, a: 0.2, d: 0.3, s: 0.95, r: 0.5, gain: 0.8, formant: 'oo', voiceVib: 0.25 },
     'Wobble Bass': { osc: [{ wave: 'sawtooth', oct: -1, det: 0, vol: 0.7 }, { wave: 'square', oct: -2, det: 0, vol: 0.5 }, { wave: 'sine', oct: -2, det: 0, vol: 0.4 }], cutoff: 500, res: 9, envAmt: 0.2, a: 0.005, d: 0.2, s: 0.8, r: 0.15, lfoTo: 'cutoff', lfoDepth: 0.85, lfoRate: 3 }
@@ -120,13 +118,12 @@
     const N = n => { nodes.push(n); return n; };
     const P = Object.assign(SDAW.deepCopy(SDAW.GEN_DEFAULT), (track.params && track.params.gen) || {});
     const tech = opts.tech || {}, T = track.technique || {};
-    const leadVoice = (P.preset === 'Lead Vocal' || P.preset === 'Female Vocal') && !!SDAW.FORMANTS[P.formant];
     const vel = (opts.vel || 100) / 127;
     const end = time + Math.max(dur, P.a + 0.01);
     const stopAt = end + P.r * 2.5 + 0.05;
 
     // amplitude envelope (ADSR)
-    const amp = N(c.createGain()), peak = 0.2 * vel * (P.gain || 0.8) * (leadVoice ? 1.5 : 1);
+    const amp = N(c.createGain()), peak = 0.2 * vel * (P.gain || 0.8);
     amp.gain.setValueAtTime(0.0001, time);
     amp.gain.linearRampToValueAtTime(peak, time + P.a);
     amp.gain.setTargetAtTime(Math.max(0.0001, peak * P.s), time + P.a, Math.max(0.005, P.d / 3));
@@ -141,20 +138,13 @@
     flt.frequency.setTargetAtTime(Math.max(40, cut * (0.4 + 0.6 * P.s)), time + P.a, Math.max(0.01, P.d / 3));
     if (P.formant && SDAW.FORMANTS[P.formant]) {
       // voice: the filtered tone goes through the vowel's formant resonances (+ a little dry)
-      const fsum = N(c.createGain()); fsum.gain.value = leadVoice ? 3.0 : 2.2;
-      const articulation = Math.min(0.11, dur * 0.45);
+      const fsum = N(c.createGain()); fsum.gain.value = 2.2;
       SDAW.FORMANTS[P.formant].forEach(([f, g]) => {
-        const bp = N(c.createBiquadFilter()); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = f / (leadVoice ? 155 : 90);
-        if (leadVoice) {
-          // An opening vowel moves the resonances during the note attack.
-          bp.frequency.setValueAtTime(f * 0.78, time);
-          bp.frequency.linearRampToValueAtTime(f, time + articulation);
-          bp.frequency.setTargetAtTime(f * 0.96, time + articulation, 0.12);
-        }
+        const bp = N(c.createBiquadFilter()); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = f / 90;
         const bg = N(c.createGain()); bg.gain.value = g;
         flt.connect(bp); bp.connect(bg); bg.connect(fsum);
       });
-      const dry = N(c.createGain()); dry.gain.value = leadVoice ? 0.05 : 0.12; flt.connect(dry); dry.connect(fsum);
+      const dry = N(c.createGain()); dry.gain.value = 0.12; flt.connect(dry); dry.connect(fsum);
       fsum.connect(amp);
     } else flt.connect(amp);
     amp.connect(dest);
@@ -175,10 +165,6 @@
         detuneTargets.push({ p: src.detune, base: o.det || 0 });
       }
       const g = N(c.createGain()); g.gain.value = o.vol;
-      if (leadVoice && o.wave === 'noise') {
-        g.gain.setValueAtTime(o.vol * 3, time);
-        g.gain.setTargetAtTime(o.vol * 0.7, time + Math.min(0.03, dur * 0.2), 0.025);
-      }
       src.connect(g); g.connect(flt);
       src.start(time); src.stop(stopAt);
       oscs.push(src);

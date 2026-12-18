@@ -44,7 +44,7 @@
     SDAW.audio.init();
     const close = () => back.remove();
     const body = el('div', { class: 'st-body' });
-    const tabs = el('div', { class: 'st-tabs' }, [['audio', '🔊 Audio'], ['midi', '🎹 MIDI'], ['folders', '📁 Library folders'], ['general', '⚙ General']].map(([id, label]) =>
+    const tabs = el('div', { class: 'st-tabs' }, [['audio', '🔊 Audio'], ['midi', '🎹 MIDI'], ['folders', '📁 Library folders'], ['general', '⚙ General'], ['voice', 'Vocal rendering']].map(([id, label]) =>
       el('button', { class: 'st-tab' + (ST.tab === id ? ' active' : ''), onclick: () => { ST.tab = id; render(); } }, label)));
     const back = el('div', { class: 'modal-back', onmousedown: e => { if (e.target === back) close(); } }, [
       el('div', { class: 'modal st-modal' }, [
@@ -55,9 +55,9 @@
     ]);
     $('#modalRoot').appendChild(back);
     function render() {
-      [...tabs.children].forEach((b, i) => b.classList.toggle('active', ['audio', 'midi', 'folders', 'general'][i] === ST.tab));
+      [...tabs.children].forEach((b, i) => b.classList.toggle('active', ['audio', 'midi', 'folders', 'general', 'voice'][i] === ST.tab));
       body.innerHTML = '';
-      ({ audio: audioTab, midi: midiTab, folders: foldersTab, general: generalTab })[ST.tab](body, render);
+      ({ audio: audioTab, midi: midiTab, folders: foldersTab, general: generalTab, voice: voiceTab })[ST.tab](body, render);
     }
     render();
   };
@@ -66,6 +66,27 @@
   const note = (txt) => el('div', { class: 'st-note' }, txt);
 
   /* ------------------------------------------------------------ AUDIO --- */
+  ST.voiceOptions=()=>({warm:ST.data.d26_warm===true,parallel:ST.data.d26_parallel===true,...Object.fromEntries(['turbo','whisper','retry','reuse','early','repeat'].map(k=>[k,ST.data['d26_'+k]!==false]))});
+  function voiceTab(box,render){
+    box.append(el('h3',{},'Singers · Vocal rendering'),note('Saved automatically on this computer. Changes apply to future renders. Existing audio stays intact.'));
+    const controls=[
+      ['warm','Keep voice model in GPU memory','Windows · Release after 5 idle minutes. Faster next take, more GPU memory.'],
+      ['parallel','Render two phrases at once','Rock Singer · Experimental. Requires enough free NVIDIA memory. Falls back to one worker.'],
+      ['early','Start vocals after song generation','Prepare the lead in the background as soon as the arrangement is ready.'],
+      ['repeat','Reuse matching phrases','Same words, melody, timing and dynamics. Turn off for an independent delivery each time.'],
+      ['reuse','Reuse identical finished vocals','Checks the audio file before reuse. No change to the sound.'],
+      ['turbo','English diction · Whisper Turbo','Rock Singer · Primary pronunciation check for Studio and Rock.'],
+      ['whisper','English diction · second opinion','Rock Singer · A second model helps choose between similar takes.'],
+      ['retry','Record extra takes automatically','Rock Singer · Try more takes when pitch or pronunciation needs work.']
+    ];
+    for(const [key,label,help] of controls){
+      const input=el('input',{type:'checkbox',onchange:()=>{ST.data['d26_'+key]=input.checked;save();if(!ST.data.d26_warm&&SDAW.desktop?.on)SDAW.desktop.call("d26Release").catch(()=>{});render();}});
+      input.checked=ST.voiceOptions()[key];
+      box.append(row(label,input),note(help));
+    }
+    box.append(note('Pop Singer uses one full-quality pass per new phrase. Rock Singer Studio and Rock compare takes. Keep both diction checks and retries on for these modes. Quick skips all three.'),
+      el('button',{class:'btn',onclick:()=>{controls.forEach(([k])=>delete ST.data['d26_'+k]);save();if(!ST.data.d26_warm&&SDAW.desktop?.on)SDAW.desktop.call("d26Release").catch(()=>{});render();}},'Restore recommended settings'));
+  }
   async function audioTab(box, rerender) {
     const A = SDAW.audio;
     let devices = [];

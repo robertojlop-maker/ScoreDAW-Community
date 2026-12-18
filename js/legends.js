@@ -86,22 +86,54 @@
      *  middle one, in sextuplets (16th triplets). The figures (semitones below the tapped note) and how
      *  many songs use them: −5 −2 (26) · −7 −4 (14) · −2 −5 (10) · −4 −7 (10) · −6 −3 / −7 −3 (8) ·
      *  −8 −5 (7) · −10 −7 (6). Double stops in the solos are mostly 4ths (then 3rds), harmonics at the
-     *  5th / 7th / 12th fret, whole-tone bends, whammy dives, legato in 89 songs, triplets everywhere. */
-    vanhalen: H('Eddie Van Halen', 'two-hand tapping (tap – pull – hammer), legato flurries, double stops in 4ths, harmonics, tremolo picking and dive bombs', {
-      scale: { minor: 'blues', major: 'mixoBlues' }, legato: 0.8, bend: 0.4, slide: 0.35,
+     *  5th / 7th / 12th fret, whole-tone bends, whammy dives, legato in 89 songs, triplets everywhere.
+     *
+     *  0.1.15 — tapping is ONE showcase moment, not the whole solo. In his songs the tapping is one
+     *  passage of 1 – 2 bars inside a solo (and about one song in three has none); the rest of the solo
+     *  is blues-rock vocabulary played his way. The solo now builds in three stages:
+     *    opening   a statement: a scoop into a high note and a dive, the harmonic "chime", a rake into a
+     *              bend, bend-and-release licks, a unison bend, his own cells from the library
+     *    middle    repeating legato flurries (3-note cells repeated, moving down the box), fast picked
+     *              runs, 4th double stops, chromatic lines, trills, harmonic runs — and the tapping, when
+     *              this solo has it
+     *    climax    the tremolo climb on the 1st string, fast runs to a pinched high note, flurries into a
+     *              dive bomb — or the tapping burst, if it did not happen yet
+     *  limit.tap: the tapping budget of a section (see L.leadSection). */
+    vanhalen: H('Eddie Van Halen', 'blues-rock licks played his way: repeating legato flurries, bend-and-release, unison bends, fast picked runs, double stops in 4ths, harmonics, tremolo picking, dive bombs — and two-hand tapping as one showcase moment', {
+      scale: { minor: 'blues', major: 'mixoBlues' }, legato: 0.8, bend: 0.5, slide: 0.35,
       tapFigs: [[[-5, -2], 26], [[-7, -4], 14], [[-2, -5], 10], [[-4, -7], 10], [[-7, -3], 8], [[-6, -3], 8], [[-8, -5], 7], [[-10, -7], 6], [[-4, -2], 5]],
-      // the original vocabulary (tapping, legato, 4ths, dives, harmonics) plus, now and then, a long tremolo
-      // climb on the 1st string and a short run of harmonics (natural or tapped) — measured from his songs
-      sig: [[['tap', 16, {}]], [['tap', 8, {}], ['run', 8, { dir: -1, fast: 1, leg: 1 }]], [['trem', 4, {}], ['run', 8, { dir: 1, fast: 1, leg: 1 }], ['hold', 4, { dive: 1 }]],
-        [['harm', 4, {}], ['run', 12, { g: 3, dir: -1, leg: 1 }]], [['hold', 6, { bend: 1 }], ['tap', 10, { walk: 1 }]],
-        [['ds', 8, { kind: 'fourths' }], ['hold', 8, { dive: 1 }]], [['harm', 4, {}], ['tap', 12, { walk: 1 }]],
-        [['run', 8, { g: 3, dir: -1, leg: 1, fast: 1 }], ['ds', 8, { kind: 'fourths', dir: 1 }]], [['trem', 8, { high: 1 }], ['hold', 8, { dive: 1 }]],
-        [['ds', 16, { kind: 'fourths' }]],
-        [['tremrun', 16, {}]], [['hold', 4, { pinch: 1 }], ['tremrun', 12, { n: 5 }]],
-        [['harmrun', 8, {}], ['run', 8, { dir: -1, fast: 1, leg: 1 }]]],
-      peak: [[['tap', 12, { walk: 1 }], ['hold', 4, { dive: 1 }]], [['run', 12, { dir: 1, fast: 1, leg: 1 }], ['hold', 4, { high: 1, pinch: 1 }]],
-        [['tap', 16, { walk: 1 }]], [['ds', 8, { kind: 'fourths', dir: 1 }], ['tap', 8, { walk: 1 }]], [['tremrun', 16, { n: 7 }]]],
-      fill: [[['tap', 8, {}]], [['run', 4, { dir: 1, leg: 1 }], ['hold', 4, { dive: 1 }]], [['ds', 8, { kind: 'fourths' }]], [['harm', 8, {}]], [['hold', 8, { pinch: 1, bend: 1 }]]] }),
+      // tapping budget of a section: about 2 solos out of 3 have ONE tapping passage (he tapped in 70 of his
+      // 109 songs) — at the climax of the solo if it did not come earlier, never in the opening line; it is
+      // 1 bar long, 2 bars 4 times out of 10. A verse / chorus / answer gets one only rarely; the guitar
+      // instrumental and the "pedal burner" song types may tap twice in a solo; the power ballad seldom taps.
+      limit: { tap: { solo: 0.65, other: 0.08, max: 1, more: 0.4, fromLine: 1, atPeak: 1, types: { instrumental: [1, 2, 0.35], pedal: [0.9, 2, 0.1], ballad: [0.3, 1, 0] } } },
+      sig: [[['rep', 8, {}], ['hold', 8, { bend: 1 }]], [['bendrep', 8, {}], ['run', 8, { g: 3, dir: -1, leg: 1 }]], [['hold', 6, { bend: 1 }], ['rep', 10, { shift: 1 }]],
+        [['harm', 4, {}], ['run', 12, { g: 3, dir: -1, leg: 1 }]], [['ds', 8, { kind: 'fourths' }], ['hold', 8, { dive: 1 }]],
+        [['run', 8, { dir: -1, fast: 1, pick: 1 }], ['hold', 8, { bend: 1 }]], [['uni', 8, {}], ['run', 8, { g: 3, dir: -1 }]], [['rake', 4, {}], ['hold', 4, { bend: 1 }], ['rep', 8, {}]],
+        [['chrom', 8, {}], ['hold', 8, { bend: 1 }]], [['trem', 4, {}], ['run', 8, { dir: 1, fast: 1, leg: 1 }], ['hold', 4, { dive: 1 }]],
+        [['harmrun', 8, {}], ['run', 8, { dir: -1, fast: 1, leg: 1 }]], [['tap', 8, {}], ['run', 8, { dir: -1, fast: 1, leg: 1 }]]],
+      stages: [
+        // opening line: a statement
+        [[['hold', 8, { si: 1, high: 1 }], ['hold', 8, { dive: 1 }]], [['harm', 8, { frets: [12, 7, 5], pairs: 1 }], ['hold', 8, { bend: 1 }]],
+          [['rake', 4, {}], ['hold', 4, { bend: 1 }], ['run', 8, { g: 3, dir: -1, leg: 1 }]], [['bendrep', 8, {}], ['hold', 8, { bend: 1 }]],
+          [['uni', 8, {}], ['run', 8, { dir: -1 }]], [['trem', 4, { high: 1 }], ['hold', 4, { dive: 1 }], ['mel', 8, {}]], [['hold', 6, { bend: 1, wide: 1 }], ['bendrep', 10, {}]],
+          [['cell', 16, {}]], [['dna', 16, {}]], [['cell', 8, {}], ['hold', 8, { bend: 1 }]]],
+        // middle lines: flurries, fast runs, 4ths, chromatic lines — the tapping, when this solo has it
+        [[['rep', 8, {}], ['hold', 8, { bend: 1 }]], [['rep', 16, { shift: 1 }]], [['run', 8, { dir: -1, fast: 1, pick: 1 }], ['bendrep', 8, {}]],
+          [['ds', 8, { kind: 'fourths' }], ['rep', 8, {}]], [['chrom', 8, {}], ['hold', 8, { bend: 1 }]], [['trill', 8, {}], ['run', 8, { dir: -1, fast: 1, leg: 1 }]],
+          [['harmrun', 8, {}], ['run', 8, { dir: -1, fast: 1, leg: 1 }]], [['ds', 16, { kind: 'fourths' }]], [['cell', 8, {}], ['dna', 8, {}]], [['dna', 16, {}]],
+          [['run', 8, { g: 3, dir: -1, leg: 1, fast: 1 }], ['ds', 8, { kind: 'fourths', dir: 1 }]],
+          [['tap', 8, {}], ['run', 8, { dir: -1, fast: 1, leg: 1 }]], [['hold', 6, { bend: 1 }], ['tap', 10, { walk: 1 }]]],
+        // climax lines
+        [[['hold', 4, { pinch: 1 }], ['tremrun', 12, { n: 5 }]], [['harmrun', 8, {}], ['hold', 8, { dive: 1 }]], [['rep', 12, { fast: 1, shift: 1 }], ['hold', 4, { high: 1, pinch: 1 }]],
+          [['run', 12, { dir: 1, fast: 1, pick: 1 }], ['hold', 4, { high: 1, bend: 1 }]], [['uni', 6, {}], ['run', 10, { g: 3, dir: -1, fast: 1, leg: 1 }]],
+          [['trem', 8, { high: 1 }], ['hold', 8, { dive: 1 }]], [['dna', 16, { fast: 1 }]], [['bendrep', 8, {}], ['run', 8, { dir: -1, fast: 1, pick: 1 }]],
+          [['tap', 16, { walk: 1 }]], [['harm', 4, {}], ['tap', 12, { walk: 1 }]]]],
+      peak: [[['run', 12, { dir: 1, fast: 1, leg: 1 }], ['hold', 4, { high: 1, pinch: 1 }]], [['tremrun', 16, { n: 7 }]], [['rep', 12, { fast: 1, shift: 1 }], ['hold', 4, { dive: 1 }]],
+        [['uni', 6, {}], ['run', 10, { dir: -1, fast: 1, pick: 1 }]], [['ds', 8, { kind: 'fourths', dir: 1 }], ['hold', 8, { dive: 1 }]], [['bendrep', 8, {}], ['hold', 8, { high: 1, pinch: 1 }]],
+        [['tap', 12, { walk: 1 }], ['hold', 4, { dive: 1 }]], [['ds', 8, { kind: 'fourths', dir: 1 }], ['tap', 8, { walk: 1 }]]],
+      fill: [[['rep', 8, {}]], [['rake', 2, {}], ['hold', 6, { bend: 1 }]], [['bendrep', 8, {}]], [['run', 4, { dir: 1, leg: 1 }], ['hold', 4, { dive: 1 }]], [['ds', 8, { kind: 'fourths' }]],
+        [['harm', 8, {}]], [['hold', 8, { pinch: 1, bend: 1 }]], [['tap', 8, {}]]] }),
     satriani: H('Joe Satriani', 'Lydian / Mixolydian melodies, liquid legato, whammy bar, harmonics', {
       scale: { minor: 'dorian', major: 'lydian' }, legato: 0.9, slide: 0.5, vib: 'wvib',
       sig: [[['run', 16, { dir: 1, leg: 1, scale: 1, fast: 1 }]], [['mel', 8, {}], ['run', 8, { dir: -1, leg: 1, scale: 1, fast: 1 }]], [['hold', 8, { si: 1 }], ['hold', 8, { dive: 1, high: 1 }]],
@@ -460,7 +492,8 @@
     let base = clamp(nearIdx(sc, S.p) - (dir > 0 ? R.int(0, 2) : -R.int(0, 2)), 0, sc.length - 1);
     if (dir > 0) base = Math.min(base, Math.max(0, sc.length - 1 - Math.min(span, sc.length - 1)));
     else base = Math.max(base, Math.min(sc.length - 1, Math.min(span, sc.length - 1)));
-    const leg = o.leg || R.chance(h.legato * 0.6);
+    // o.pick: alternate-picked (every note attacked — Van Halen's fast picked runs); o.leg: hammer-ons / pull-offs
+    const leg = !o.pick && (o.leg || R.chance(h.legato * 0.6));
     let prev = null;
     for (let i = 0; i < n; i++) {
       let k = g ? base + dir * (Math.floor(i / g) + i % g) : base + dir * i;
@@ -470,7 +503,7 @@
       const head = g ? i % g === 0 : i % 3 === 0;
       if (leg && !head && prev !== null && p !== prev && Math.abs(p - prev) <= 4) tech[p > prev ? 'h' : 'p'] = true;
       const d = i === n - 1 ? Math.max(r, len - i * r) : r;
-      S.emit(T + i * r, d, p, tech, { tup: r !== 1, acc: head ? 2 : -6 });
+      S.emit(T + i * r, d, p, tech, { tup: r !== 1, acc: o.pick ? (head ? 4 : -2) : (head ? 2 : -6) });
       prev = p;
     }
     S.p = prev;
@@ -888,6 +921,67 @@
     });
     S.p = last;
   };
+  /**
+   * Repeating legato flurry (Van Halen, also Page and Gibbons): three notes of the box — picked high
+   * note, PULL-OFF, then the note on the next string — repeated as one fast cell (16th triplets, or
+   * 16ths at fast tempos, where the 3-note cell rolls against the beat). o.shift: every two cells the
+   * figure moves one step down the scale. o.fast: the whole space; else the last quarter is a held
+   * note (bent into or with vibrato).
+   */
+  G.rep = function (S, T, len, o) {
+    const R = S.R, sc = lad(S, T, 'run');
+    if (sc.length < 5) return G.run(S, T, len, { dir: -1, leg: 1 });
+    const r = S.tempo <= 140 ? S6 : 1;
+    const tail = o.fast || len < 8 ? 0 : Math.max(2, Math.round(len / 4));
+    let n = Math.max(3, Math.floor((len - tail) / r));
+    if (r !== 1) n = Math.max(3, n - n % 3);         // triplets: whole cells, so the held note starts on a beat subdivision
+    // the top of the cell: a chord tone near (a little above) the line, with two scale notes below it
+    const ct = ctLad(S, T).filter(x => x - 5 >= sc[0]);
+    let top = ct.length ? ct[nearIdx(ct, S.p + 3)] : sc[Math.min(sc.length - 1, nearIdx(sc, S.p) + 2)];
+    let i = clamp(nearIdx(sc, top), 2, sc.length - 1);
+    const up = R.chance(0.25);                       // now and then the cell climbs (hammer-ons) instead of falling
+    let last = S.p;
+    for (let k = 0; k < n; k++) {
+      const ph = k % 3;
+      if (ph === 0 && k && o.shift && (k / 3) % 2 === 0) i = Math.max(2, i - 1);
+      const p = up ? sc[i - 2 + ph] : sc[i - ph];
+      const tech = ph === 0 ? {} : up ? { h: true } : (ph === 1 ? { p: true } : {});
+      S.emit(T + k * r, r, p, tech, { tup: r !== 1, acc: ph === 0 ? 4 : -7 });
+      last = p;
+    }
+    if (tail) {
+      const t = T + n * r, d = T + len - t;
+      if (d > 0.5) { S.p = last; G.hold(S, t, d, { bend: 1 }); return; }
+    }
+    S.p = last;
+  };
+  /**
+   * Bend-and-release lick: a scale note bent a whole tone (or a half) up to a chord tone, released,
+   * then pulled off to the scale note below — repeated (8ths or 8th triplets). The blues move of the
+   * Van Halen solos ("bend, let it down, pull off").
+   */
+  G.bendrep = function (S, T, len, o) {
+    if (!S.bends) return G.rep(S, T, len, o);
+    const R = S.R, sc = lad(S, T, 'scale');
+    const ct = ctLad(S, T).filter(x => x >= S.center && x <= S.hi);
+    let target = ct.length ? ct[nearIdx(ct, S.p + 2)] : ctNear(S, T, S.p + 2);
+    let j = nearIdx(sc, target); if (sc[j] >= target) j--;
+    if (j < 1) return G.rep(S, T, len, o);
+    const k2 = clamp(target - sc[j], 1, 2), from = target - k2;
+    const bl = sc.filter(x => x < from), below = bl.length ? bl[bl.length - 1] : from - 2;
+    const r = len >= 8 && S.tempo <= 150 && R.chance(0.5) ? T3 : 2, tup = r !== 2;
+    // whole cells (bend up – release – pull-off), then the bend once more, held
+    const cells = Math.max(1, Math.floor((len - r) / (3 * r)));
+    for (let c = 0; c < cells; c++) {
+      const t = T + c * 3 * r;
+      S.emit(t, r, from, { bend: k2, bendType: 'up' }, { tup, acc: 6 });
+      S.emit(t + r, r, from, { bend: k2, bendType: 'release' }, { tup, acc: -2 });
+      S.emit(t + 2 * r, r, below, { p: true }, { tup, acc: -6 });
+    }
+    const t = T + cells * 3 * r, d = T + len - t;
+    if (d > 0.3) S.emit(t, d, from, Object.assign({ bend: k2, bendType: 'up' }, d >= 4 ? vibOf(S) : {}), { acc: 6 });
+    S.p = target;
+  };
   G.rest = function () {};
 
   /* ------------------------------------------- the reference library ---
@@ -1155,13 +1249,67 @@
       } };
     const cx = ctx.opts.complexity === undefined ? 0.5 : ctx.opts.complexity;
     const hot = solo || sec.type === 'chorus';
-    const play = (tpl, k, off) => { let T = k * BAR + (off || 0); tpl.forEach(([g, len, o]) => { (G[g] || G.rest)(S, T, len, o || {}); T += len; }); };
+    const play = (tpl, k, off) => { let T = k * BAR + (off || 0); tpl.forEach(([g, len, o]) => { if (L.onGesture) L.onGesture(g, len, mode, id); (G[g] || G.rest)(S, T, len, o || {}); T += len; }); };
     let lnNow = 0;
-    const sig = () => R.pick(hero.stages && mode === 'solo' ? hero.stages[Math.min(lnNow, hero.stages.length - 1)] : hero.sig), peak = () => R.pick(hero.peak), fill = () => R.pick(hero.fill);
+    // budgets (hero.limit): how many passages with a given gesture this section may play — Eddie's
+    // tapping is one passage of a solo, not every other bar. { solo: chance a solo has it, other: chance
+    // for a verse / chorus / answers section, max: passages, more: chance a passage goes on into the next
+    // bar, fromLine: not before this line of the solo, atPeak: a solo that has the passage and has not
+    // played it yet plays it at the climax (the first "peak" bar of the last line), types: { songType:
+    // [chance, max, other] } }. Decided with its own random stream, so the rest of the solo keeps its choices.
+    const budget = {}, from = {}, more = {}, open = {}, extra = {}, rbs = {}, atPeak = {};
+    let kNow = -9;
+    Object.keys(hero.limit || {}).forEach(g => {
+      const lm = hero.limit[g], ty = lm.types && lm.types[ctx.style?.type];
+      const rb = rbs[g] = RU.makeRand(RU.hash(['budget', g, id, sec.type, sec.occ || 0, an.key.root].join('|')) ^ ctx.seed);
+      const chance = mode === 'solo' ? (ty ? ty[0] : lm.solo) : (ty ? ty[2] : lm.other);
+      budget[g] = mode === 'riff' ? 0 : rb.chance(chance) ? (mode === 'solo' && ty ? ty[1] : lm.max || 1) : 0;
+      from[g] = lm.fromLine || 0; more[g] = lm.more || 0; open[g] = -9; extra[g] = 0; atPeak[g] = !!lm.atPeak;
+    });
+    L.lastBudget = Object.assign({}, budget);                            // for the tests (tests\van-halen-check)
+    const uses = (tpl, g) => tpl.some(x => x[0] === g);
+    const choose = (list, isPeak) => {
+      let pool = list;
+      Object.keys(budget).forEach(g => {
+        const goOn = open[g] === kNow - 1 && extra[g] > 0;                 // the passage of the bar before goes on
+        const due = isPeak && atPeak[g] && mode === 'solo' && open[g] < 0 && budget[g] > 0;   // the climax of the solo
+        if (goOn || due) { const w = pool.filter(t => uses(t, g)); if (w.length) pool = w; }
+        else if (budget[g] <= 0 || (mode === 'solo' && lnNow < from[g] && lines > 1)) pool = pool.filter(t => !uses(t, g));
+      });
+      if (!pool.length) pool = list.filter(t => !Object.keys(budget).some(g => uses(t, g)));
+      if (!pool.length) pool = [[['run', list[0].reduce((a, x) => a + x[1], 0), { dir: -1, leg: 1 }]]];
+      const tpl = R.pick(pool);
+      Object.keys(budget).forEach(g => {
+        if (!uses(tpl, g)) return;
+        if (open[g] === kNow - 1 && extra[g] > 0) extra[g]--;
+        else { budget[g]--; extra[g] = rbs[g].chance(more[g]) ? 1 : 0; }
+        open[g] = kNow;
+      });
+      return tpl;
+    };
+    const sig = () => choose(hero.stages && mode === 'solo' ? hero.stages[Math.min(lnNow, hero.stages.length - 1)] : hero.sig), peak = () => choose(hero.peak, true), fill = () => choose(hero.fill);
     // riff: a 2-bar phrase of the player, the same choices every time (re-seeded), following the chords
+    // (never a budgeted gesture: a riff repeats, and a tapping riff every two bars tires the ear)
     const riffSeed = RU.hash(['legriff', id, sec.type, an.key.root].join('|')) ^ ctx.seed;
-    const rr = RU.makeRand(riffSeed), riffA = rr.pick(hero.sig), riffB = [['hold', 8, { bend: 1 }]].concat(rr.pick(hero.fill));
+    const noBudget = list => { const l = list.filter(t => !Object.keys(hero.limit || {}).some(g => uses(t, g))); return l.length ? l : list; };
+    const rr = RU.makeRand(riffSeed), riffA = rr.pick(noBudget(hero.sig)), riffB = [['hold', 8, { bend: 1 }]].concat(rr.pick(noBudget(hero.fill)));
 
+    // The final chord can be V or IV: resolve against it, not always the song tonic.
+    const closeSolo=()=>{
+      const landing={ring:1,root:isLastSection?1:0};
+      switch(R.int(0,7)){
+        case 0:return [['run',8,{dir:-1}],['hold',8,landing]];
+        case 1:return [['run',8,{dir:1,leg:1}],['hold',8,{...landing,high:1}]];
+        case 2:return [['hold',16,{...landing,high:1,bend:hero.bend>0?1:0}]];
+        case 3:return [['mel',8,{motif:'soloA',vary:1}],['hold',8,landing]];
+        case 4:return [['hold',6,{high:1}],['hold',2,{}],['hold',8,landing]];
+        case 5:return [['run',4,{dir:1}],['run',4,{dir:-1}],['hold',8,landing]];
+        case 6:return [['hold',4,{}],['run',4,{dir:1}],['hold',8,landing]];
+        default:return isLastSection?LAND:sig();
+      }
+    };
+    const bluesSolo=ctx.style?.melody?.licks==='blues'&&mode==='solo';
+    const arc=bluesSolo?R.int(0,3):0;
     const lines = Math.ceil(sec.length / 4);
     for (let ln = 0; ln < lines; ln++) {
       lnNow = ln;
@@ -1169,7 +1317,8 @@
       S.p = center + (solo ? Math.min(ln, 2) * 2 : 0);
       for (let b = 0; b < n; b++) {
         const k = k0 + b, lastBar = b === n - 1, final = isLastSection && lastLine && lastBar;
-        if (final) { play(LAND, k); continue; }
+        kNow = k;
+        if (final) { play(mode==='solo'?closeSolo():LAND, k); continue; }
         if (mode === 'fills') {
           if (b % 2 === 1) play(b === 3 || R.chance(0.5) ? fill() : [['mel', 8, {}]], k, 8);
           continue;
@@ -1181,10 +1330,14 @@
         }
         if (mode === 'solo') {
           let tpl;
-          if (lastLine && lines > 1) tpl = b === 0 ? sig() : b === 3 ? [['run', 8, { dir: -1 }], ['hold', 8, { root: 1 }]] : peak();
+          if(lastLine&&lastBar)tpl=closeSolo();
+          else if(bluesSolo&&arc===1&&b===0)tpl=[['mel',16,{motif:'soloA',vary:ln>0?1:0}]];
+          else if(bluesSolo&&arc===2&&b===1)tpl=ln===0?R.pick(BREATH):peak();
+          else if(bluesSolo&&arc===3&&b===2)tpl=ln===0?sig():[['mel',16,{motif:'soloA',vary:1}]];
+          else if(lastLine&&lines>1)tpl=b===0?sig():b===1&&arc===1?R.pick(BREATH):peak();
           else if (ln === 0) tpl = b === 0 ? [['mel', 16, { motif: 'soloA' }]] : b === 1 ? (cx > 0.35 ? sig() : [['mel', 16, { motif: 'soloA', vary: 1 }]]) : b === 2 ? sig() : R.pick(BREATH);
           else tpl = lastBar ? (hero.sparse || R.chance(0.6) ? R.pick(BREATH) : sig()) : sig();
-          if (lines === 1 && lastBar) tpl = [['run', 8, { dir: -1 }], ['hold', 8, { root: 1 }]];
+          
           play(tpl, k);
           continue;
         }

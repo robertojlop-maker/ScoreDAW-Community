@@ -112,6 +112,12 @@
     const s = SDAW.store, song = s.song;
     const keep = song.tracks.map(t => ({ t, solo: t.solo, mute: t.mute }));
     const playing = song.tracks.filter(t => !t.mute && t.clips.length);
+    // Render any missing masters before changing solo states. Undo must capture the user's mix.
+    if(playing.some(t=>SDAW.d26?.is(t))){
+      await SDAW.d26.beforeExport({trackIds:playing.map(t=>t.id)});
+      if(s.song!==song||playing.some(t=>s.track(t.id)!==t))throw Error('The song changed. Start the export again.');
+      keep.forEach(k=>{k.solo=k.t.solo;k.mute=k.t.mute});
+    }
     const files = [];
     try {
       for (let i = 0; i < playing.length; i++) {

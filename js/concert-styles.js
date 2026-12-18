@@ -8,9 +8,9 @@
       profile:{symphonic:true,character:id,name:n,lead:'auto',interaction:'solo',concertVoice:voice},
       structures:S.forms}};
   }
-  sym('belcanto','romantic','Opera · Bel canto','A legato soprano aria with turns, breaths and a decorated reprise.',{tempo:[52,104,74],meters:[['4/4',2],['6/8',1]],presets:[['strings-winds',2],['romantic',1]],
+  sym('belcanto','romantic','Opera · Bel canto','A legato Rock Singer · D26 aria with turns, breaths and a decorated reprise.',{tempo:[52,104,74],meters:[['4/4',2],['6/8',1]],presets:[['strings-winds',2],['romantic',1]],
     leads:['oboe','clarinet','violin'],styles:['lyrical','expressive'],forms:[['Standard',3],['Arch',1]]},'aria');
-  sym('zarzuela','spanish','Spanish theatre · Zarzuela','A dance pulse, a tenor copla and answering soprano over Spanish harmonies.',{
+  sym('zarzuela','spanish','Spanish theatre · Zarzuela','A dance pulse, a copla and answering vocal line over Spanish harmonies.',{
     tempo:[84,152,112],presets:[['spanish',1]],meters:[['6/8',2],['3/4',1]],forms:[['Rondo',2],['Standard',1]],
     harmony:['spanish','classical'],leads:['guitar','clarinet','oboe','trumpet']},'duet');
   sym('ballet','waltz','Dance · Romantic ballet','A dance in three with harp, woodwind and string variations.',{
@@ -21,9 +21,9 @@
     tempo:[56,132,84],soloist:'cello',soloStyle:'virtuoso',leads:['cello'],big:['violin','horn','oboe'],
     presets:[['chamber',3],['romantic',2]],forms:[['Concerto',1]],meters:[['4/4',2],['3/4',1]],
     arcs:[{intro:'tutti',verse:'solo',pre:'chamber',chorus:'tutti',bridge:'solo',solo:'cadenza',outro:'climax'}]});
-  sym('choral','handel','Choral · Sacred chorus','Four written Voz Viva parts, alternating chorale and antiphonal responses.',{
+  sym('choral','handel','Choral · Sacred chorus','Four written choral parts, alternating chorale and antiphonal responses.',{
     tempo:[60,112,86],presets:[['baroque',1]],meters:[['4/4',1]],forms:[['Standard',1]],minor:.2},'satb');
-  sym('requiem','dark','Sacred · Requiem','Voz Viva SATB choir with staggered entrances, low strings and a quiet closing prayer.',{
+  sym('requiem','dark','Sacred · Requiem','Four-part SATB ensemble with staggered entrances, low strings and a quiet closing prayer.',{
     tempo:[48,90,64],minor:1,presets:[['baroque',1],['romantic',1]],meters:[['4/4',1]],forms:[['Standard',1]],
     leads:['cello','horn','oboe'],emotions:[['character',1]],styles:['lyrical','simple'],
     arcs:[{intro:'calm',verse:'strings',pre:'build',chorus:'climax',bridge:'calm',solo:'chamber',outro:'calm'}]},'requiem');
@@ -130,17 +130,19 @@
     const choir=kind==='requiem'||kind==='satb', duet=kind==='duet';
     const B=D.barTicks(song),read=H.chordReader(song,opts);
     song.tracks.forEach(t=>t.vol*=choir?.62:.55);
-    for(const v of (duet?['m11','f05']:[choir?'f05':'f01'])){
-      const item=D.vozViva.items.find(i=>i.params.vv.voice===v);
-      const label=choir?'Voz Viva · SATB Choir':duet?(v==='m11'?'Tenor · Copla':'Mezzo · Response'):'Soprano · Aria';
+    // Keep the existing polyphonic ensemble as a pad. Each solo line is a D26 part.
+    for(const v of (duet?['call','response']:[choir?'choir':'aria'])){
+      const vowel=kind==='requiem'?'o':'a';
+      const item=choir?D.vozViva.choirItem(vowel):D.vozViva.items[0];
+      const label=choir?'SATB Choir':duet?(v==='call'?'Rock Singer · D26 · Copla':'Rock Singer · D26 · Response'):'Rock Singer · D26 · Aria';
       const t=D.makeTrack(item,label);
-      t.styleTrack='concert-'+v;t.vol=choir?.75:.84;t.pan=duet?(v==='m11'?-.12:.12):0;
-      t.params.vv={...t.params.vv,concertChoir:choir,vowel:kind==='requiem'?'o':'a',technique:choir?'straight':'messa'};
+      t.styleTrack='concert-'+v;t.vol=choir?.75:.84;t.pan=duet?(v==='call'?-.12:.12):0;
+      if(!choir)t.params.vv={...t.params.vv,vowel};
       song.tracks.push(t);
       sections.forEach(s=>{
         if(s.type==='intro'||s.type==='solo'||(s.type==='outro'&&!choir))return;
         for(let b=0;b<s.length;b++){
-          if(duet && s.type!=='chorus' && (b%4<2)!==(v==='m11'))continue;
+          if(duet && s.type!=='chorus' && (b%4<2)!==(v==='call'))continue;
           const ch=read((s.start+b)*B),pcs=ch.intervals.map(x=>pc(x+ch.root)).slice(0,3),n=[];
           const swell=s.type==='chorus'?96:s.type==='outro'?54:76;
           if(choir){
@@ -155,7 +157,7 @@
               if(split)n.push(note(B/2,B/2-pause, H.nearest(pitch+(j%2?2:-2),pcs,pitch-4,pitch+4),swell-9,j+1));
             });
           }else{
-            const lo=v==='m11'?51:61,hi=v==='m11'?68:v==='f05'?75:78;
+            const lo=v==='call'?51:61,hi=v==='call'?68:v==='response'?75:76;
             const target=H.nearest(lo+7+(s.type==='chorus'?4:0)+b%3,pcs,lo,hi);
             const pitch=degrees(H.barScale(opts.mode,opts.key,pcs),target,lo,hi);
             const fig=b%4===3?[[0,0,10]]:duet?[[0,0,3],[3,1,1],[4,2,2],[6,0,4],[10,-1,1]]:
