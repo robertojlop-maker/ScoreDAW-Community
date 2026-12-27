@@ -1,0 +1,64 @@
+/* Floating practice panel. Its coordinates use the same scale as #app. */
+#btnFretHand,#frettingHand button,#frettingHand select{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:7px;border:1px solid #393e5b;background:#22263e;color:#e8edff;font:600 12px 'Segoe UI',sans-serif;padding:0 10px;height:30px;cursor:pointer;white-space:nowrap;min-width:0}
+#btnFretHand{flex:none;color:#9ceade;background:#172c37;border-color:#286057}
+#btnFretHand:hover,#frettingHand button:not(:disabled):hover,#frettingHand select:hover{background:#333958;border-color:#7b82a5;color:white}
+#btnFretHand[aria-pressed=true],#frettingHand button[aria-pressed=true]{background:#174944;color:#aefff0;border-color:#338e82}
+#frettingHand button:disabled{opacity:.4;cursor:default}
+#frettingHand[hidden],#frettingHand.is-mini .fh-main,#frettingHand.is-max .fh-resize{display:none!important}
+#frettingHand{position:absolute;isolation:isolate;z-index:57;overflow:auto;background:#121629;color:#ecf0ff;border-radius:15px;box-shadow:0 19px 56px #0009,0 3px 12px #0006,0 0 0 1px #090d1f;border:1px solid #515979;font:13px 'Segoe UI',sans-serif;user-select:none;container-type:inline-size}
+#frettingHand *{box-sizing:border-box}
+#frettingHand button:focus-visible,#btnFretHand:focus-visible,#frettingHand select:focus-visible{outline:2px solid #66ebd9;outline-offset:1px}
+.fh-top,.fh-top b,.fh-select,.fh-select label,.fh-foot,.fh-legend,.fh-legend span,.fh-meta,.fh-key,.fh-nav,.fh-state{display:flex;align-items:center}
+.fh-top{padding:7px 12px 7px 17px;background:linear-gradient(112deg,#242b49,#1b2037);gap:5px;cursor:move;touch-action:none;border-bottom:1px solid #363c59}
+.fh-top b{gap:9px;font-size:15px;letter-spacing:.1px}
+.fh-top b svg{color:#79f1dd;margin-right:2px}
+.fh-top i{flex:1;opacity:.5;height:8px;background:radial-gradient(#7f87b4 1px,transparent 1px) center/5px 4px;max-width:70px;margin:auto}
+#frettingHand .fh-top button{border:0;width:28px;height:27px;background:#ffffff08;color:#c6cee7;font-size:17px;font-weight:400;padding:0}
+.fh-state{font-weight:600;color:#abb7d3;font-size:11px;margin-left:8px;background:#101529ab;border-radius:12px;padding:4px 9px;gap:6px}
+.fh-state:before{content:'';width:6px;height:6px;border-radius:100%;background:#8898bf}
+.is-live .fh-state{color:#83f5d5}.is-live .fh-state:before{background:#67ebce;box-shadow:0 0 7px #52ffae}
+.fh-select{gap:9px;padding:11px 15px 0}
+#frettingHand .fh-select select{flex:1;background:#0c1021;font-size:13px}
+.fh-select label{gap:7px;color:#bbc4de;font-size:12px}
+.fh-select input[type=range]{width:clamp(56px,15cqw,114px);accent-color:#73dcce;cursor:pointer}
+.fh-meta{padding:7px 17px 9px;gap:14px;min-height:46px}
+.fh-key{gap:9px;white-space:nowrap}
+.fh-key strong{font-size:21px;color:#fff6df;font-variant-numeric:tabular-nums}
+.fh-kicker{font-size:10px;letter-spacing:1.2px;color:#99a6c2;font-weight:700}
+.fh-next,.fh-time{font-variant-numeric:tabular-nums;color:#adbada;white-space:nowrap;font-size:12px}
+.fh-info{color:#82e9d6;font-weight:600;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;flex:1;text-align:center}
+.fh-warn .fh-info{color:#ffc78e}
+.fh-stage{aspect-ratio:2.23;position:relative;overflow:hidden;border-block:1px solid #424967;pointer-events:none}
+.fh-stage canvas{position:absolute;display:block;inset:0;width:100%;height:100%;pointer-events:none}
+.fh-grid{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;padding:11px 14px 2px}
+.fh-grid>div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:4px 9px 6px;border:1px solid #292e4a;border-radius:8px;background:#171b31;color:#8994b5;font-size:12px}
+.fh-grid .hit{background:color-mix(in srgb,var(--finger) 8%,#15192d);border-color:color-mix(in srgb,var(--finger) 38%,#15192d);color:#dfe9ff}
+.fh-grid strong{font-size:18px;font-variant-numeric:tabular-nums;color:var(--finger)}.fh-grid small{font-size:11px;grid-column:1/-1;white-space:nowrap}
+.fh-foot{gap:9px;justify-content:space-between;padding:9px 20px 11px 15px}
+.fh-legend{gap:clamp(6px,1.7cqw,22px);color:#c8d0e6;font-size:12px}
+.fh-legend span{gap:5px}.fh-legend b{display:grid;place-items:center;border-radius:50%;width:18px;height:18px;font-size:11px;color:#10132a;background:var(--finger)}
+.fh-nav{gap:4px}#frettingHand .fh-nav button:not([data-act=follow]){width:29px;font-size:21px;padding:0}
+.fh-resize{position:absolute;bottom:2px;right:2px;width:18px;height:18px;cursor:nwse-resize;background:repeating-linear-gradient(-45deg,transparent 0 3px,#8892b6 3px 4px);clip-path:polygon(0 100%,100% 0,100% 100%);touch-action:none}
+@media(max-width:1170px){#btnFretHand span{display:none}#btnFretHand{padding:0 6px}}
+@container (max-width:615px){.fh-kicker,.fh-next{display:none}.fh-grid{padding-inline:8px;gap:4px}.fh-grid>div{padding-inline:5px}.fh-legend{font-size:11px;gap:8px}.fh-legend span{flex-direction:column;gap:2px}.fh-foot{padding-left:11px}.fh-select{gap:6px;padding-inline:10px}.fh-meta{gap:9px;padding-inline:10px}}
+@container (max-width:455px){.fh-select label,.fh-state,.fh-time{display:none}.fh-foot{flex-wrap:wrap}.fh-grid>div{grid-template-columns:1fr;text-align:center}.fh-grid small{font-size:9px}.fh-grid span{font-size:10px}.fh-nav{margin:auto}.fh-legend{margin:auto}}
+
+#frettingHand .fh-key{border:1px solid #383f58;background:#1a2036;gap:9px;padding-inline:8px;height:34px}
+#frettingHand .fh-key:hover{border-color:#65cabb}
+#frettingHand .fh-key[aria-pressed=true]{background:#184343;border-color:#52c6bd}
+@container (max-width:570px){.fh-select label{display:none}.fh-time{font-size:11px}.fh-meta{gap:6px}.fh-info{font-size:11px}.fh-key strong{font-size:17px}}
+#frettingHand [data-act=flip][hidden]{display:none}
+#frettingHand [data-act=studio]{font-weight:750}
+#frettingHand.fh-3d .fh-stage{pointer-events:auto;touch-action:none;cursor:grab;aspect-ratio:1.92}
+#frettingHand.fh-3d .fh-stage:active{cursor:grabbing}
+#frettingHand.fh-3d .fh-stage::after{content:'Arrastra para girar';color:#e5dece;position:absolute;bottom:9px;left:9px;font:500 11px 'Segoe UI';background:#090912c9;border-radius:6px;padding:4px 8px;opacity:0;transition:opacity .18s;pointer-events:none}
+#frettingHand.fh-3d .fh-stage:hover:not(:active)::after{opacity:1}
+#fh-review{box-sizing:border-box;width:min(435px,93vw);padding:24px 26px;color:#edf0fe;background:#171a32;border:1px solid #464868;border-radius:14px;box-shadow:0 20px 68px #0009;font:14px/1.45 'Segoe UI',sans-serif}
+#fh-review::backdrop{background:#05061999}
+#fh-review small{letter-spacing:1.5px;font-weight:700;color:#82ebd7}
+#fh-review h2{font-size:19px;margin:6px 0 12px;overflow-wrap:anywhere}
+#fh-review p{color:#cbd1eb}
+#fh-review ul{padding:12px 15px;list-style:none;border-radius:8px;background:#0d1023;line-height:1.8}
+#fh-review footer{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-top:15px}
+#frettingHand button[hidden]{display:none}
+@container(max-width:610px){.fh-select label{display:none}#frettingHand .fh-select button{padding-inline:6px}}

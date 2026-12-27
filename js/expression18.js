@@ -75,6 +75,7 @@
          const strong=n.start%beat===0, at=c.start+n.start;
          const accent=strong?1.025: .89+off*.18;
          if(n.vel>1)n.vel=Math.max(1,Math.min(127,Math.round(n.vel*arc*accent*(.975+rand()*.05)*(solo&&last?1.035:1))));
+         if(st.jsTheme && t.styleTrack==='lead')continue;  // the phrase owns rests, accents and legato links
          if(st.classical||n.tie||next?.tie||Object.keys(tech).some(k=>tech[k])||prev?.start===n.start||next?.start===n.start)continue;
          if(solo&&t.type==='guitar'){
            const space=Math.min(p.length-n.start,(next?.start??p.length)-n.start);

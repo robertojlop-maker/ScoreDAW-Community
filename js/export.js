@@ -16,6 +16,8 @@
  *            strums), chord symbols, sections, repeats and alternate endings.
  *  PRINT     score / tab / score+tab of the chosen tracks in a print page —
  *            choose "Save as PDF" in the print dialog for a PDF.
+ *  PDF       (ScoreDAW for Windows, 0.1.62) the same page saved straight to a PDF file:
+ *            a "Save as" window chooses the folder and the name (EX.exportPdf → MainForm.SavePdf).
  * ============================================================================= */
 
 (function (SDAW) {
@@ -25,7 +27,7 @@
   SDAW.exporter = EX;
 
   /* ============================================================ helpers == */
-  const fileBase = () => (SDAW.store.song.title || 'song').replace(/[^\w\- ]/g, '').trim() || 'song';
+  const fileBase = () => SDAW.fileSafe(SDAW.store.song.title, 'song');   // 0.1.66 · accents and ñ are kept
   function download(data, name, type) {
     const blob = data instanceof Blob ? data : new Blob([data], { type: type || 'application/octet-stream' });
     const a = document.createElement('a');
@@ -124,7 +126,7 @@
         const tr = playing[i];
         song.tracks.forEach(t => { t.solo = t === tr; });
         const buf = await SDAW.audio.renderOffline({ sampleRate: o.sampleRate, tail: 3, onProgress: p => progress && progress('Stem ' + (i + 1) + '/' + playing.length + ' — ' + tr.name + '…', (i + p) / playing.length) });
-        files.push({ name: String(i + 1).padStart(2, '0') + ' ' + tr.name.replace(/[^\w\- ()]/g, '') + '.wav', blob: EX.encodeWav(buf, o.bits || 16, 1) });
+        files.push({ name: String(i + 1).padStart(2, '0') + ' ' + SDAW.fileSafe(tr.name, '', true) + '.wav', blob: EX.encodeWav(buf, o.bits || 16, 1) });
       }
     } finally { keep.forEach(k => { k.t.solo = k.solo; k.t.mute = k.mute; }); }
     if (progress) progress('Packing ZIP…', 1);
@@ -133,18 +135,31 @@
     download(zip, (o.fileName || fileBase()) + ' (stems).zip');
     return { count: playing.length, size: zip.size };
   };
+  /**
+   * The mix as one WAV / MP3.
+   * Level: o.loudness (0.1.68, a LUFS target such as −14) → loudness.js normalizes with a true-peak limiter
+   * (o.ceiling dBTP, default −1); otherwise o.normalize = loudest peak at −1 dB (as before); otherwise the mix level.
+   * Without o.loudness this function does exactly what it did before 0.1.68.
+   */
   EX.exportAudio = async function (o, progress) {
     if (o.stems) return EX.exportStems(o, progress);
-    const buf = await SDAW.audio.renderOffline({ sampleRate: o.sampleRate, tail: 3, onProgress: p => progress && progress('Rendering the song…', p) });
+    let buf = await SDAW.audio.renderOffline({ sampleRate: o.sampleRate, tail: 3, onProgress: p => progress && progress('Rendering the song…', p) });
     // trim the silent tail (keep reverb decay)
-    let gain = 1;
-    if (o.normalize) { const p = peak(buf); if (p > 0.0001) gain = Math.pow(10, -1 / 20) / p; }
+    let gain = 1, loud = null;
+    if (Number.isFinite(o.loudness) && SDAW.loudness) {
+      loud = await SDAW.loudness.normalize(buf, { target: o.loudness, ceiling: Number.isFinite(o.ceiling) ? o.ceiling : -1, onProgress: (t, p) => progress && progress(t, p) });
+      buf = loud.buffer;
+    } else if (o.normalize) { const p = peak(buf); if (p > 0.0001) gain = Math.pow(10, -1 / 20) / p; }
     let blob;
     if (o.format === 'mp3') blob = await EX.encodeMp3(buf, o.kbps || 256, gain, p => progress && progress('Encoding MP3…', p));
     else { if (progress) progress('Writing WAV…', 1); blob = EX.encodeWav(buf, o.bits || 16, gain); }
     download(blob, (o.fileName || fileBase()) + '.' + (o.format === 'mp3' ? 'mp3' : 'wav'));
-    return { seconds: buf.duration, size: blob.size };
+    const r = { seconds: buf.duration, size: blob.size };
+    if (loud) r.loudness = { lufs: loud.after.integrated, truePeak: loud.after.truePeak, before: loud.before.integrated, limitedDb: loud.limitedDb, target: loud.target };
+    return r;
   };
+  /** 0.1.68 · " · −14.0 LUFS · −1.0 dBTP" for the message after an export with a loudness target */
+  EX.loudnessText = r => r && r.loudness ? ' · ' + r.loudness.lufs.toFixed(1) + ' LUFS · ' + r.loudness.truePeak.toFixed(1) + ' dBTP' : '';
 
   /* =============================================================== MIDI == */
   /** General MIDI program (0-based) of a track */
@@ -222,16 +237,31 @@
     order.forEach((src, j) => { const sec = (song.sections || []).find(x => x.start === src); if (sec && (j === 0 || order[j - 1] !== src - 1 || true)) meta.push(textEv(j * BAR() * T16, 0x06, sec.name)); });
     tracks.push(midiTrack(meta));
     // instrument tracks
-    let chan = 0;
+    // 0.1.66 · MIDI channels: audio tracks have no notes and no longer use a channel. A MIDI file has
+    // 15 melodic channels (channel 10 is drums): when a song has more melodic tracks, an extra track
+    // shares the channel of a track with the same General MIDI sound (or the least used channel),
+    // and EX.lastMidiInfo.shared lists the tracks that share a channel (the export window warns).
+    const FREE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15], chanOf = new Map(), users = new Map();
+    song.tracks.filter(t => t.type !== 'drums' && t.type !== 'audio').forEach((t, i) => {
+      let ch;
+      if (i < FREE.length) ch = FREE[i];
+      else {
+        const same = song.tracks.find(x => chanOf.has(x.id) && EX.gmProgram(x) === EX.gmProgram(t));
+        ch = same ? chanOf.get(same.id) : FREE.slice().sort((a, b) => (users.get(a) || []).length - (users.get(b) || []).length)[0];
+      }
+      chanOf.set(t.id, ch); users.set(ch, (users.get(ch) || []).concat(t.name));
+    });
+    EX.lastMidiInfo = { shared: [...users.entries()].filter(([, names]) => names.length > 1).map(([channel, names]) => ({ channel: channel + 1, tracks: names })) };
     song.tracks.forEach(t => {
       if (t.type === 'drums' && !o.drums) return;
       const ev = [textEv(0, 0x03, t.name)];
-      const isDrum = t.type === 'drums';
-      const ch = isDrum ? 9 : chan;
-      if (!isDrum) { chan++; if (chan === 9) chan++; if (chan > 15) chan = 0; }
-      ev.push({ t: 0, o: 1, d: [0xC0 | ch, isDrum ? 0 : EX.gmProgram(t)] });
-      ev.push({ t: 0, o: 1, d: [0xB0 | ch, 7, Math.round(Math.max(0, Math.min(1, t.vol === undefined ? 0.8 : t.vol)) * 127)] });
-      ev.push({ t: 0, o: 1, d: [0xB0 | ch, 10, Math.round(((t.pan || 0) + 1) * 63.5)] });
+      const isDrum = t.type === 'drums', isAudio = t.type === 'audio';
+      const ch = isDrum ? 9 : (chanOf.get(t.id) || 0);
+      if (!isAudio) {
+        ev.push({ t: 0, o: 1, d: [0xC0 | ch, isDrum ? 0 : EX.gmProgram(t)] });
+        ev.push({ t: 0, o: 1, d: [0xB0 | ch, 7, Math.round(Math.max(0, Math.min(1, t.vol === undefined ? 0.8 : t.vol)) * 127)] });
+        ev.push({ t: 0, o: 1, d: [0xB0 | ch, 10, Math.round(((t.pan || 0) + 1) * 63.5)] });
+      }
       if (t.mute) ev.push(textEv(0, 0x01, 'muted in the project'));
       // audio blocks cannot travel in MIDI: a marker says where each one starts
       t.clips.filter(c => c.kind === 'audio').forEach(c => {
@@ -245,12 +275,18 @@
           const note = map[h.row] || DRUM_GM.default[h.row] || 38, at = (h.tick + swingTicks(h.tick)) * T16, vel = Math.max(1, Math.min(127, Math.round(h.v * 120)));
           ev.push({ t: at, o: 3, d: [0x99, note, vel] }, { t: at + T16 / 2, o: 2, d: [0x89, note, 0] });
         });
-      } else {
-        // bend range ±2 semitones
-        ev.push({ t: 0, o: 1, d: [0xB0 | ch, 101, 0] }, { t: 0, o: 1, d: [0xB0 | ch, 100, 0] }, { t: 0, o: 1, d: [0xB0 | ch, 6, 2] }, { t: 0, o: 1, d: [0xB0 | ch, 38, 0] });
+      } else if (!isAudio) {
+        // 0.1.66 · pitch-bend range: ±2 semitones, or wider when the track bends further (a 1½-tone
+        // bend = 3 semitones; up to 12). Before, every bend above 2 semitones was cut to 1 tone.
+        const semisOf = tech => typeof tech.bend === 'number' ? tech.bend : ((t.technique && t.technique.bendRange) || 2);
+        let widest = 2;
+        s.trackNotes(t).forEach(n => { if (n.tech && n.tech.bend) widest = Math.max(widest, Math.abs(semisOf(n.tech))); });
+        (t.midiExpr?.bend || []).forEach(point => { widest = Math.max(widest, Math.abs(point.v || 0)); });
+        const range = Math.min(12, Math.ceil(widest - 1e-9));
+        ev.push({ t: 0, o: 1, d: [0xB0 | ch, 101, 0] }, { t: 0, o: 1, d: [0xB0 | ch, 100, 0] }, { t: 0, o: 1, d: [0xB0 | ch, 6, range] }, { t: 0, o: 1, d: [0xB0 | ch, 38, 0] });
         for (const kind of ['bend','mod','sustain']) for (const point of t.midiExpr?.[kind] || []) {
           const sourceBar=Math.floor(point.t/BAR()); order.forEach((bar,index)=>{if(bar!==sourceBar)return;const at=(index*BAR()+point.t%BAR())*T16;
-            if(kind==='bend'){const value=Math.max(0,Math.min(16383,Math.round(8192+point.v/2*8192)));ev.push({t:at,o:1,d:[0xE0|ch,value&127,(value>>7)&127]});}
+            if(kind==='bend'){const value=Math.max(0,Math.min(16383,Math.round(8192+point.v/range*8192)));ev.push({t:at,o:1,d:[0xE0|ch,value&127,(value>>7)&127]});}
             else ev.push({t:at,o:1,d:[0xB0|ch,kind==='mod'?1:64,Math.round(point.v)]});
           });
         }
@@ -278,7 +314,7 @@
           ev.push({ t: on, o: 3, d: [0x90 | ch, n.pitch, vel] }, off);
           ends[voicePitch] = { ev: off, end: on + n.dur * T16 };
           if (tech.bend) {
-            const amt = Math.min(2, tech.bend) / 2, top = Math.min(16383, Math.round(8192 + amt * 8191));
+            const amt = Math.min(range, semisOf(tech)) / range, top = Math.min(16383, Math.round(8192 + amt * 8191));
             const pb = (t2, v) => ({ t: t2, o: 1, d: [0xE0 | ch, v & 127, (v >> 7) & 127] });
             if (tech.bendType === 'pre' || tech.bendType === 'prerelease') ev.push(pb(on - 1, top)); else ev.push(pb(on + len * 0.2, top));
             if (tech.bendType === 'release' || tech.bendType === 'prerelease') ev.push(pb(on + len * 0.65, 8192));
@@ -289,7 +325,7 @@
       if (o.separate && ev.some(e=>(e.d[0]&240)===144)) {
         // Include tempo, meter, key and markers in standalone type-0 files.
         const events=ev.concat(meta.filter(e=>e.d[1]!==3));
-        o.separate.push({name:t.name, data:new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,PPQ>>8,PPQ&255].concat(midiTrack(events)))});
+        o.separate.push({name:t.name, track:t, data:new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,PPQ>>8,PPQ&255].concat(midiTrack(events)))});
       }
       tracks.push(midiTrack(ev));
     });
@@ -580,38 +616,88 @@
   EX.exportMusicXml = function (o) { const x = EX.buildMusicXml(o); download(new Blob([x], { type: 'application/vnd.recordare.musicxml+xml' }), fileBase() + '.musicxml'); return x.length; };
 
   /* ========================================================= PRINT / PDF == */
-  EX.print = function (o) {
+  /**
+   * 0.1.62 · The elements of a printed track split by system (line of music). The print view draws the
+   * WHOLE track in every system and clips it (a <use> of the track per system): fine on screen, but a
+   * PDF of a long song then holds every note once per system. Here each system gets only the elements
+   * whose box reaches its band (measured in the page, transforms included), so the PDF shows the same
+   * picture with 10–20× fewer elements. null if the boxes cannot be measured (the <use> way is used).
+   */
+  function systemParts(r) {
+    const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'svg');
+    box.setAttribute('width', r.width);
+    box.setAttribute('height', r.systemTop + (r.lines + 1) * r.sysH);
+    box.style.cssText = 'position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none';
+    try {
+      box.innerHTML = r.inner;
+      document.body.appendChild(box);
+      const origin = box.getBoundingClientRect(), pad = 3;   // pad: strokes are outside the measured box
+      const parts = Array.from({ length: r.lines }, () => []);
+      for (const node of box.children) {
+        const b = node.getBoundingClientRect();
+        const top = b.top - origin.top - pad, bottom = b.bottom - origin.top + pad;
+        for (let ln = 0; ln < r.lines; ln++) {
+          const y0 = ln === 0 ? 0 : r.systemTop + ln * r.sysH, y1 = r.systemTop + (ln + 1) * r.sysH;
+          if (bottom >= y0 && top <= y1) parts[ln].push(node.outerHTML);
+        }
+      }
+      return parts.map(p => p.join(''));
+    } catch (e) { return null; }
+    finally { box.remove(); }
+  }
+  // The print page of the chosen tracks (every track on a new page). forPdf: without the preview bar
+  // and without the automatic print dialog (0.1.62 · used to save the PDF file directly).
+  function printPage(o, forPdf) {
     const song = SDAW.store.song;
     const tracks = melodicTracks().filter(t => !o.tracks || o.tracks.includes(t.id));
-    if (!tracks.length) return SDAW.toast('Choose at least one melodic track');
-    const win = window.open('', '_blank');
-    if (!win) return SDAW.toast('The browser blocked the print window — allow pop-ups for this page');
+    if (!tracks.length) return null;
     let defs = '', body = '';
     tracks.forEach((t, ti) => {
       const mode = (t.type === 'guitar' || t.type === 'bass') ? o.mode : 'score';
       const r = SDAW.notation.renderForPrint(t.id, mode, 1060);
       if (!r) return;
       const id = 'trk' + ti;
-      defs += `<g id="${id}">${r.inner}</g>`;
+      // PDF: each system carries only the elements that reach it (the same picture, far fewer elements to draw)
+      const parts = forPdf ? systemParts(r) : null;
+      if (!parts) defs += `<g id="${id}">${r.inner}</g>`;
       body += `<section class="track${ti ? ' newpage' : ''}">`;
       for (let ln = 0; ln < r.lines; ln++) {
         const y = ln === 0 ? 0 : r.systemTop + ln * r.sysH, h = ln === 0 ? r.systemTop + r.sysH : r.sysH;
-        body += `<svg class="sys" viewBox="0 ${y} ${r.width} ${h}" preserveAspectRatio="xMinYMin meet"><use href="#${id}"/></svg>`;
+        body += `<svg class="sys" viewBox="0 ${y} ${r.width} ${h}" preserveAspectRatio="xMinYMin meet">${parts ? parts[ln] : `<use href="#${id}"/>`}</svg>`;
       }
       body += '</section>';
     });
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${xmlEsc(song.title || 'Song')}</title>
 <style>@page{size:A4 portrait;margin:12mm}body{margin:0;background:#fff;font-family:Segoe UI,Arial,sans-serif}.sys{display:block;width:100%;height:auto;break-inside:avoid;page-break-inside:avoid}
 .newpage{break-before:page;page-break-before:always}.bar{position:sticky;top:0;background:#f4f2ff;padding:8px 12px;border-bottom:1px solid #ddd;font-size:14px}@media print{.bar{display:none}}</style></head>
-<body><div class="bar">Print preview — use <b>Print</b> and choose <b>"Save as PDF"</b> as the printer to get a PDF. <button onclick="print()">🖨 Print / Save as PDF</button></div>
+<body>${forPdf ? '' : '<div class="bar">Print preview — use <b>Print</b> and choose <b>"Save as PDF"</b> as the printer to get a PDF. <button onclick="print()">🖨 Print / Save as PDF</button></div>'}
 <svg width="0" height="0" style="position:absolute"><defs>${defs}</defs></svg>${body}
-<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`;
-    win.document.open(); win.document.write(html); win.document.close();
+${forPdf ? '' : '<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script>'}</body></html>`;
     if (['score', 'tab', 'scoretab'].includes(SDAW.app.view)) SDAW.notation.render();
+    return html;
+  }
+  EX.print = function (o) {
+    if (!melodicTracks().some(t => !o.tracks || o.tracks.includes(t.id))) return SDAW.toast('Choose at least one melodic track');
+    const win = window.open('', '_blank');
+    if (!win) return SDAW.toast('The browser blocked the print window — allow pop-ups for this page');
+    const html = printPage(o, false);
+    win.document.open(); win.document.write(html); win.document.close();
+  };
+  /**
+   * 0.1.62 · Save the score as a PDF FILE. In ScoreDAW for Windows a "Save as" window asks for the folder
+   * and the file name, and Windows makes the PDF from the same page as the print view (A4, 12 mm margins).
+   * o = { tracks, mode, open } — open: show the PDF when it is saved. In a browser: the print view.
+   * Returns { path, name, bytes } · { cancelled: true } · null (browser print view).
+   */
+  EX.exportPdf = async function (o) {
+    if (!SDAW.desktop?.on) { EX.print(o); return null; }
+    const html = printPage(o, true);
+    if (!html) throw Error('Choose at least one melodic track');
+    return SDAW.desktop.call('savePdf', { html, name: fileBase() + '.pdf', open: !!o.open, testPath: o.testPath || '' });
   };
 
   /* ================================================================= UI == */
-  EX.last = { tab: 'audio', format: 'wav', bits: 16, kbps: 256, sampleRate: 44100, normalize: true, drums: true, unfold: true, chords: true, tabStaff: true, mode: 'scoretab' };
+  EX.last = { tab: 'audio', format: 'wav', bits: 16, kbps: 256, sampleRate: 44100, normalize: true, drums: true, unfold: true, chords: true, tabStaff: true, mode: 'scoretab', openPdf: true };
   EX.open = function (tab) {
     const { el, $ } = SDAW;
     const o = Object.assign({}, EX.last); if (tab) o.tab = tab;
@@ -621,7 +707,8 @@
     o.tracks = o.tracks.filter(id => all.some(t => t.id === id)); if (!o.tracks.length) o.tracks = all.map(t => t.id);
     const body = el('div', { class: 'ex-body' });
     const close = () => back.remove();
-    const TABS = [['audio', '🎧 Audio (WAV / MP3)'], ['midi', '🎹 MIDI'], ['xml', '🎼 MusicXML (Guitar Pro / MuseScore)'], ['print', '🖨 Print / PDF']];
+    // 0.1.69 · Guitar Pro (.gp5) and Cubase / Ableton (project files) next to MIDI and MusicXML
+    const TABS = [['audio', '🎧 Audio (WAV / MP3)'], ['midi', '🎹 MIDI'], ['xml', '🎼 MusicXML'], ['gp', '🎸 Guitar Pro'], ['daw', '🎛 Cubase / Ableton'], ['print', '🖨 Print / PDF']];
     const tabsEl = el('div', { class: 'st-tabs' });
     function render() {
       tabsEl.innerHTML = '';
@@ -640,7 +727,9 @@
           row('Format', el('div', { class: 'sg-inline' }, [radio('format', 'wav', 'WAV (lossless)'), radio('format', 'mp3', 'MP3')])),
           o.format === 'wav' ? row('Bit depth', sel('bits', [[16, '16-bit (CD)'], [24, '24-bit (studio)']], true)) : row('Quality', sel('kbps', [[128, '128 kbps'], [192, '192 kbps'], [256, '256 kbps'], [320, '320 kbps (best)']], true)),
           row('Sample rate', sel('sampleRate', [[44100, '44.1 kHz'], [48000, '48 kHz']], true)),
-          row('Level', check('normalize', 'Normalize to −1 dB (loudest peak)')),
+          // 0.1.68 · Level: peak −1 dB (as before), a loudness target with a true-peak limiter, or the mix level
+          SDAW.loudness ? row('Level', el('select', { class: 'ex-level', 'aria-label': 'Level of the exported file', onchange: e => { Object.assign(o, SDAW.loudness.levelOptions(e.target.value)); } },
+            SDAW.loudness.LEVELS.map(lv => el('option', { value: lv.id, selected: SDAW.loudness.levelOf(o) === lv.id ? true : null }, lv.label)))) : row('Level', check('normalize', 'Normalize to −1 dB (loudest peak)')),
           row('Stems', check('stems', 'One WAV per track (stems) in a ZIP — for mixing in another program')),
           go('🎧 Export ' + (o.stems ? 'stems (ZIP)' : o.format === 'mp3' ? 'MP3' : 'WAV'), runAudio));
       } else if (o.tab === 'midi') {
@@ -648,7 +737,13 @@
           info('Standard MIDI File for Cubase, FL Studio, Ableton, Logic, Reaper… One track per instrument with its General MIDI sound, volume and pan; drums and percussion on channel 10; tempo, key and section markers. Sounds and effects are not part of MIDI; bends become pitch-bend.'),
           row('Drums', check('drums', 'Include drum and percussion tracks')),
           row('Repeats', check('unfold', 'Write the repeats and endings out (as they play)')),
-          go('🎹 Export MIDI', () => { const n = EX.exportMidi(o); save(); close(); SDAW.toast('MIDI exported (' + Math.round(n / 1024) + ' KB)'); }));
+          go('🎹 Export MIDI', () => {
+            const n = EX.exportMidi(o); save(); close();
+            // 0.1.66 · tell when tracks had to share a MIDI channel (more than 15 melodic tracks)
+            const shared = (EX.lastMidiInfo && EX.lastMidiInfo.shared) || [];
+            SDAW.toast('MIDI exported (' + Math.round(n / 1024) + ' KB)' + (shared.length ? ' · ⚠ a MIDI file has 15 melodic channels: ' + shared.map(g => g.tracks.length).reduce((a, b) => a + b, 0) +
+              ' tracks share ' + shared.length + ' channel(s). In your DAW, give each MIDI track its own instrument.' : ''));
+          }));
       } else if (o.tab === 'xml') {
         body.append(
           info('Opens in Guitar Pro, MuseScore, Sibelius and Finale with notation + TAB, voices, ties (also across barlines), triplets, dynamics, techniques (hammer-on, pull-off, slides in / out / between notes, bends, harmonics, vibrato, tap, palm mute, dead / ghost notes), chord symbols (also slash chords), sections, repeats, endings, swing, and drums on a percussion staff.'),
@@ -656,15 +751,65 @@
           row('Guitar / bass', check('tabStaff', 'Add a TAB staff under the notation')),
           row('Chords', check('chords', 'Chord symbols above the staff')),
           go('🎼 Export MusicXML', () => { if (!o.tracks.length) return SDAW.toast('Choose at least one track'); const n = EX.exportMusicXml({ tracks: o.tracks, tab: o.tabStaff, chords: o.chords, drums: true }); save(); close(); SDAW.toast('MusicXML exported (' + Math.round(n / 1024) + ' KB) — open it in Guitar Pro or MuseScore'); }));
-      } else {
+      } else if (o.tab === 'gp' && SDAW.gpExport) {
+        // 0.1.69 · a Guitar Pro 5 file: opens in Guitar Pro 5–8, TuxGuitar, MuseScore and Songsterr
         body.append(
-          info('Opens a print page with the score of each chosen track (every track starts on a new page). In the print dialog choose "Save as PDF" to get a PDF file.'),
+          info('A Guitar Pro file (.gp5) that opens in Guitar Pro 5, 6, 7 and 8, TuxGuitar, MuseScore and Songsterr: notation + TAB with the strings and frets of each note, techniques (hammer-on, pull-off, slides, bends, vibrato, harmonics, palm mute, let ring, dead and ghost notes, strums), chord names, sections, repeats, tempo and the sound of each track. Guitars that play lower than their open strings get a lower tuning (Drop D, D standard…). Lyrics, audio tracks and the sound of the rigs are not part of the file.'),
+          el('div', { class: 'ag-sub' }, 'Tracks'), trackPick(true),
+          go('🎸 Export Guitar Pro (.gp5)', () => {
+            if (!o.tracks.length) return SDAW.toast('Choose at least one track');
+            try {
+              const r = SDAW.gpExport.export({ tracks: o.tracks }); save(); close();
+              const notes = [];
+              if (r.retuned.length) notes.push('lower tuning: ' + r.retuned.join(', '));
+              if (r.dropped) notes.push(r.dropped + ' note(s) with no free string left out');
+              if (r.skipped.length) notes.push('audio tracks not included: ' + r.skipped.length);
+              SDAW.toast('Guitar Pro file exported · ' + r.tracks + ' track(s) · ' + Math.max(1, Math.round(r.bytes / 1024)) + ' KB' + (notes.length ? ' · ' + notes.join(' · ') : ''));
+            } catch (e) { SDAW.toast('Guitar Pro: ' + e.message); }
+          }));
+      } else if (o.tab === 'daw' && SDAW.dawProjects) {
+        // 0.1.69 · project files: Cubase (DAWproject) and Ableton Live (.als), notes of every track
+        const run = (fn, label) => async ev => {
+          const b = ev.currentTarget, text = b.textContent; b.disabled = true; b.textContent = 'Preparing…';
+          try {
+            const r = await fn(); save(); close();
+            SDAW.toast(label + ' exported · ' + r.tracks + ' track(s) · ' + r.notes + ' notes' + (r.skipped.length ? ' · not included (no notes): ' + r.skipped.join(', ') : ''));
+          } catch (e) { b.disabled = false; b.textContent = text; SDAW.toast(label + ': ' + e.message); }
+        };
+        body.append(
+          info('A project file that opens directly in the other program, with one MIDI track per ScoreDAW track (its notes, name, volume, pan and mute), the tempo, the time signature and the section names. Repeats are written out as they play. Choose the instruments in the other program; for the sound of ScoreDAW, also export WAV stems (Audio tab).'),
+          el('div', { class: 'ex-daw' }, [
+            el('div', { class: 'ex-daw-card' }, [el('strong', {}, 'Cubase'), el('span', {}, 'DAWproject file (.dawproject) · Cubase 14 or newer, also Studio One 6.5+ and Bitwig 5+ (File › Import › DAWproject).'),
+              el('button', { class: 'btn primary', onclick: run(SDAW.dawProjects.exportCubase, 'Cubase project') }, '🎛 Export for Cubase')]),
+            el('div', { class: 'ex-daw-card' }, [el('strong', {}, 'Ableton Live'), el('span', {}, 'Live Set (.als) · Ableton Live 12 or newer (Lite opens up to 16 tracks). Double-click the file or use File › Open Live Set.'),
+              el('button', { class: 'btn primary', onclick: run(SDAW.dawProjects.exportAbleton, 'Ableton Live Set') }, '🎛 Export for Ableton Live')])]),
+          info('⚠ New in 0.1.69: these files follow the official formats but have not been opened in Cubase or Ableton yet. If one does not open, export MIDI instead (MIDI tab) and tell us.'));
+      } else {
+        const desk = !!SDAW.desktop?.on;   // ScoreDAW for Windows: the PDF is saved directly to a file
+        body.append(...[
+          info(desk ? 'Saves the score of each chosen track as a PDF file (A4, every track starts on a new page). A window asks for the folder and the file name.'
+            : 'Opens a print page with the score of each chosen track (every track starts on a new page). In the print dialog choose "Save as PDF" to get a PDF file.'),
           el('div', { class: 'ag-sub' }, 'Tracks'), trackPick(),
           row('Guitar / bass', sel('mode', [['scoretab', 'Score + Tab'], ['score', 'Score only'], ['tab', 'Tab only']])),
-          go('🖨 Open print view', () => { if (!o.tracks.length) return SDAW.toast('Choose at least one track'); save(); EX.print({ tracks: o.tracks, mode: o.mode }); close(); }));
+          desk ? row('After saving', check('openPdf', 'Open the PDF (to view or print it)')) : null,
+          desk ? go('📄 Save as PDF…', savePdf)
+            : go('🖨 Open print view', () => { if (!o.tracks.length) return SDAW.toast('Choose at least one track'); save(); EX.print({ tracks: o.tracks, mode: o.mode }); close(); })].filter(Boolean));
       }
     }
     function save() { Object.assign(EX.last, o); }
+    // 0.1.62 · Save as PDF (Windows): the "Save as" window chooses the folder and the name
+    async function savePdf() {
+      if (!o.tracks.length) return SDAW.toast('Choose at least one track');
+      save();
+      const b = body.querySelector('.ex-go'), label = b.textContent;
+      b.disabled = true; b.textContent = 'Preparing the PDF…';
+      try {
+        const r = await EX.exportPdf({ tracks: o.tracks, mode: o.mode, open: o.openPdf });
+        if (!r || r.cancelled) { b.disabled = false; b.textContent = label; return; }
+        close();
+        SDAW.toast('PDF saved · ' + r.name + ' (' + Math.max(1, Math.round(r.bytes / 1024)) + ' KB)');
+      } catch (e) { b.disabled = false; b.textContent = label; SDAW.toast('PDF: ' + e.message); }
+    }
     async function runAudio() {
       save();
       const prog = el('div', { class: 'ex-progress' }, [el('div', { class: 'ex-msg' }, 'Preparing…'), el('div', { class: 'st-meter' }, [el('i')])]);
@@ -674,7 +819,7 @@
         const r = await EX.exportAudio(o, set);
         close();
         if (o.stems) { SDAW.toast(r.count + ' stems exported in a ZIP (' + (r.size / 1048576).toFixed(1) + ' MB)'); return; }
-        SDAW.toast((o.format === 'mp3' ? 'MP3' : 'WAV') + ' exported: ' + Math.floor(r.seconds / 60) + ':' + String(Math.round(r.seconds % 60)).padStart(2, '0') + ' · ' + (r.size / 1048576).toFixed(1) + ' MB');
+        SDAW.toast((o.format === 'mp3' ? 'MP3' : 'WAV') + ' exported: ' + Math.floor(r.seconds / 60) + ':' + String(Math.round(r.seconds % 60)).padStart(2, '0') + ' · ' + (r.size / 1048576).toFixed(1) + ' MB' + EX.loudnessText(r));
       } catch (e) { console.error(e); SDAW.toast('Export failed: ' + e.message); render(); }
     }
     const back = el('div', { class: 'modal-back', onmousedown: e => { if (e.target === back) close(); } }, [

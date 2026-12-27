@@ -159,7 +159,7 @@
       T('rhythm', 'Rhythm Guitar', 'strum', 'Electric Guitar - Clean', { alt: 'guitar', play: 'mix', plays: ['mix', 'shuffle', 'texas', 'delta', 'hendrix', 'berry', 'strum', 'arp'], fx: 'Blues Overdrive (BD-2)', vol: 0.55, pan: -0.35,
         // Delta thumb-bass + turnaround in the intro / outro, shuffle under the verses, Texas shuffle under the solos (legends.js)
         mix: { intro: 'delta', verse: 'shuffle', chorus: 'texas', solo: 'texas', bridge: 'shuffle', outro: 'delta' } }),
-      T('piano', 'Piano', 'harmony', 'Upright Piano', { alt: 'keys', play: 'chords', plays: ['chords', 'pad'], fx: 'Room', vol: 0.5, pan: 0.3,
+      T('piano', 'Piano', 'harmony', 'Grand Piano', { alt: 'keys', play: 'chords', plays: ['chords', 'pad'], fx: 'Room', vol: 0.5, pan: 0.3,
         p: { chords: { verse: '2:2 6:2 10:2 14:2', solo: '0:3 4:2 8:3 12:2', intro: '0:4 8:4' } } }),
       T('organ', 'Organ', 'harmony', 'Organ', { alt: 'keys', on: false, play: 'pad', plays: ['pad', 'chords'], fx: 'Room', vol: 0.4 }),
       T('harp', 'Harmonica', 'counter', 'Harmonica', { alt: 'lead', on: false, fx: 'Spring', vol: 0.55, in: IN('intro:0 verse:.5 solo:0 outro:0') }),
@@ -288,6 +288,130 @@
   };
 
   /* ============================================================== COUNTRY == */
+  // Romantic English-language soul ballads. Isolate the orchestration from Ballad.
+  const soul=STYLES['Romantic Soul Ballad']=JSON.parse(JSON.stringify(STYLES.Ballad));
+  const bed=id=>soul.tracks.find(t=>t.id===id);
+  const velvet={cells:'ballad',scoop:.28,melisma:.38,lift:4,choir:['harmony','oohs'],duet:true};
+  Object.assign(soul,{
+    family:'Soul / R&B',desc:'English love songs with intimate verses, layered harmonies and a gradual lift into the final chorus.',
+    vocal:velvet,tempo:[62,96,76],key:{major:'Bb',minor:'G'},
+    structures:{
+      Short:'Intro:4 Verse:8 Chorus:8 Bridge:4 Chorus:8 Outro:4',
+      Standard:'Intro:4 Verse:8 Pre:4 Chorus:8 Verse:8 Pre:4 Chorus:8 Bridge:8 Chorus:8 Outro:4',
+      Extended:'Intro:4 Verse:8 Pre:4 Chorus:8 Verse:8 Pre:4 Chorus:8 Solo:8 Bridge:8 Chorus:8 Chorus:8 Outro:4'
+    },
+    progs:[
+      P('First light','major','intro verse','Imaj7 iii7 IVmaj7 Iadd9 ii7 iii7 IVmaj7 V7sus4-V7'),
+      P('Close to you','major','verse','Iadd9 vi7 ii7 V7 iii7 vi7 IVmaj7 V7'),
+      P('Into the refrain','major','pre','ii7 iii7 IVmaj7 V7sus4-V7'),
+      P('Open arms','major','chorus','IVmaj7 V7 iii7 vi7 ii7 V7 Iadd9 I7'),
+      P('Promise','major','chorus solo','Iadd9 V vi7 iii7 IVmaj7 ii7 V7sus4-V7 I'),
+      P('Gospel lift','major','bridge','vi7 iii7 IVmaj7 I ii7 iii7 IVmaj7 V7sus4-V7'),
+      P('Afterglow','major','outro','IVmaj7 iv Iadd9 I'),
+      P('Midnight','minor','intro verse','i7 iv7 bVII7 bIIImaj7 bVImaj7 iv7 iiø7 V7'),
+      P('Wait for me','minor','pre bridge','iv7 bVImaj7 iiø7 V7'),
+      P('Return','minor','chorus solo','bVImaj7 bVII bIIImaj7 i7 iv7 iiø7 V7 i'),
+      P('Whisper','minor','outro','iv7 iiø7 V7 i')
+    ]
+  });
+  Object.assign(bed('lead'),{in:IN('intro:0 verse:0 pre:0 chorus:.5 bridge:.5 solo:1 outro:1'),vol:.52});
+  Object.assign(bed('strings'),{vol:.43,in:IN('intro:0 verse:0 pre:.5 chorus:1 bridge:1 solo:.5 outro:1')});
+  bed('piano').p.chords.chorus='0:6 6:2 8:6 14:2';
+  bed('piano').mix.pre='chords';
+  bed('bass').p.style={verse:'0:R:10 10:5:4 14:A:2',pre:'0:R:6 6:5:2 8:R:6 14:A:2',chorus:'0:R:6 6:8:2 8:5:4 12:R:2 14:A:2',bridge:'0:R:12 12:A:4'};
+  soul.types={
+    pianoLove:{n:'80s · Piano & strings',set:{tempo:[66,96,80],desc:'Grand piano opens alone. Strings bloom in the refrain and a borrowed minor chord colours the goodbye.'},
+      tracks:{drums:{in:IN('intro:0 verse:0 pre:.5 chorus:1 bridge:.5 outro:0')},piano:{vol:.72}}},
+    closeHarmony:{n:'90s · R&B vocal harmony',set:{tempo:[62,84,72],swing:.19,vocal:{...velvet,choir:['harmony'],voices:3,above:true},
+      desc:'Close backing voices enter halfway through the verse. Syncopated bass, soft snare and a spacious piano leave room for the lead.'},
+      tracks:{drums:{pat:{...bed('drums').pat,verse:{kick:'X.....o...x.....',perc:'....x.......x...',hhc:'x.o.x.o.x.o.x.o.'},chorus:{kick:'X.....x.X..x....',snare:'....X.......X...',hhc:'X.x.X.x.X.x.X.x.'}}},
+      piano:{mix:{...bed('piano').mix,verse:'chords',bridge:'pad'}},strings:{vol:.3}}},
+    slowDance:{n:'Slow dance · Acoustic soul',set:{tempo:[72,98,88],swing:.09,vocal:{...velvet,choir:['oohs'],duet:false},
+      desc:'Fingerpicked nylon guitar and warm piano trade places. Sustained backing vocals support the chorus.'},
+      tracks:{aguitar:{on:true,vol:.6,in:IN('intro:1 verse:1 pre:.5 chorus:.5 bridge:0 solo:1 outro:1')},
+      piano:{in:IN('intro:0 verse:.5 pre:1 chorus:1 bridge:1 solo:.5 outro:0'),mix:{...bed('piano').mix,verse:'pad'}}}}
+  };
+
+  // Ballad arrangements: an opening instrument, a contrasting bridge and a return.
+  const plain=STYLES.Ballad;
+  plain.types={};
+  const forms=[
+   'Intro:4 Verse:8 Pre:4 Chorus:8 Verse:8 Pre:4 Chorus:8 Solo:8 Chorus:8 Outro:4',
+   'Intro:4 Verse:8 Verse:8 Chorus:8 Verse:8 Chorus:8 Bridge:4 Chorus:8 Outro:4',
+   'Intro:4 Verse:8 Chorus:8 Verse:8 Pre:4 Chorus:8 Bridge:8 Chorus:8 Outro:8',
+   'Intro:4 Verse:8 Pre:4 Chorus:8 Verse:8 Chorus:8 Solo:8 Bridge:4 Chorus:8 Outro:4'];
+  const verseCells=[
+   [[2,2],[4,3],[7,1],[8,6]],[[0,3],[3,1],[4,4],[10,2],[12,4]],
+   [[0,6],[6,2],[9,3],[12,4]],[[3,1],[4,4],[8,2],[10,6]],
+   [[0,4],[6,2],[8,3],[11,1],[12,3]],[[2,4],[6,2],[8,6]]];
+  const hooks=[[[0,8],[8,2],[10,6]],[[2,2],[4,10]],[[0,3],[3,1],[4,4],[8,8]],
+    [[0,10],[10,2],[12,4]],[[0,4],[4,2],[6,8]],[[2,6],[8,8]]];
+  function scene(style,id,n,i,keys,lead,pad,guitar,tempo,desc){
+    const old=style.types[id]||{},s=style===soul;
+    const spec=k=>style.tracks.find(t=>t.id===k);
+    const voice={...(s?velvet:{choir:['harmony','oohs']}),...old.set?.vocal,
+      cells:{verse:[0,1,3].map(j=>verseCells[(i+j)%6]),chorus:[0,2,3].map(j=>hooks[(i+j)%6]),
+        pre:[verseCells[(i+2)%6],hooks[4]],bridge:[verseCells[(i+4)%6],hooks[(i+1)%6]]},
+      lift:[5,3,4,6][i%4],scoop:s?.25:.16,melisma:s?.32+.05*(i%3):.12+.05*(i%4)};
+    const form=forms[i%4];
+    const structures={Short:i%2?'Intro:4 Verse:8 Pre:4 Chorus:8 Outro:4':'Intro:4 Verse:8 Chorus:8 Bridge:4 Chorus:8 Outro:4',
+      Standard:form,Extended:form.replace(' Outro:', ' Solo:8 Chorus:8 Outro:')};
+    const arp=['0.1.2.3...2.1.2.','0...2.1.3.2...1.','0..12.3.2..10.2.','0.2...1.3...2.1.'][i%4];
+    const bass=['0:R:10 10:5:4 14:A:2','0:R:8 10:8:4','0:R:6 6:5:2 8:8:6 14:A:2','0:R:14'][i%4];
+    const overrides=old.tracks||{};
+    const tracks={
+      piano:{...overrides.piano,inst:keys,mix:{...spec('piano').mix,verse:i%3===1?'chords':'arp',pre:'chords',bridge:i%2?'pad':'arp'},
+        in:IN(guitar?'intro:0 verse:.5 pre:1 chorus:1 bridge:1 solo:.5 outro:1':'intro:1 verse:1 pre:1 chorus:1 bridge:1 solo:.5 outro:1'),
+        p:{arp:{verse:arp},chords:{verse:i%2?'0:6 6:6 12:4':'0:8 8:8',chorus:s?'0:6 6:2 8:6 14:2':'0:8 8:4 12:4'}}},
+      lead:{inst:lead,vol:.57,in:IN('intro:'+(i%3===2?1:0)+' verse:0 pre:0 chorus:.5 bridge:.5 solo:1 outro:1')},
+      aguitar:{on:!!guitar,inst:guitar||spec('aguitar').inst,vol:.54,in:IN('intro:1 verse:1 pre:.5 chorus:.5 bridge:0 solo:1 outro:1'),p:{arp:{verse:i%2?'0.2.1...3.1.2.1.':'0..21.3.2..13.2.'}}},
+      strings:{inst:'String Ensemble',on:!!pad,sectionPreset:pad==='Warm Pad'?'cinema':pad==='Soft Pad'?'chamber':'warm',vol:.39,in:IN('intro:0 verse:0 pre:.5 chorus:1 bridge:.5 solo:1 outro:.5')},
+      bass:{inst:i===5||i===1?'Upright Bass':'Electric Bass - Finger',in:IN('intro:0 verse:'+(i%2?'.5':'1')+' pre:1 chorus:1 bridge:.5 solo:1 outro:1'),
+        p:{style:{...spec('bass').p.style,verse:bass,chorus:i%2?'0:R:6 6:5:2 8:R:6 14:A:2':'0:R:8 8:8:4 12:5:2 14:A:2'}}},
+      drums:{in:IN('intro:0 verse:'+(i%2?'.5':'0')+' pre:.5 chorus:1 bridge:'+(i%3?'.5':'0')+' solo:1 outro:0'),
+        pat:{...spec('drums').pat, ...overrides.drums?.pat,chorus:{kick:['X.......X.x.....','X.....x.X.....x.','X..x....X...x...','X.......X.......'][i%4],snare:'....X.......X...',hhc:i%2?'X.o.x.o.X.o.x.o.':'x.x.x.x.x.x.x.x.'}}}
+    };
+    style.types[id]={n,set:{...old.set,structures,vocal:voice,tempo,desc,swing:i===5?.22:old.set?.swing||0},tracks};
+  }
+  scene(plain,'arena','Arena · piano & electric guitar',0,'Grand Piano','Electric Guitar - Clean','Warm Pad',null,[62,84,72],'Piano opens alone. A wide electric solo answers the second chorus.');
+  scene(plain,'letter','Intimate · nylon & upright bass',1,'Grand Piano','Classical Guitar - Nylon',null,'Classical Guitar - Nylon',[56,82,68],'Fingerpicked guitar carries the verse. The piano answers and the bridge pulls back.');
+  scene(plain,'cinema','Cinematic · flute & strings',2,'Grand Piano','Flute','String Ensemble',null,[68,98,84],'Flute introduces the melody. Strings wait until the refrain and return under the coda.');
+  scene(plain,'road','Power ballad · acoustic & electric',3,'Grand Piano','Electric Guitar - Clean','String Ensemble','Acoustic Guitar - Steel',[64,90,76],'Steel strings lead into a full chorus and an electric solo before the final lift.');
+  scene(plain,'torch','Torch song · piano & sax',5,'Electric Piano','Tenor Sax',null,null,[58,80,66],'Swing, sparse bass and a tenor sax leave room for a quiet vocal.');
+  scene(soul,'pianoLove',soul.types.pianoLove.n,0,'Grand Piano','Tenor Sax','String Ensemble',null,[66,96,80],soul.types.pianoLove.set.desc);
+  scene(soul,'closeHarmony',soul.types.closeHarmony.n,4,'Electric Piano','Electric Guitar - Clean','Soft Pad',null,[62,84,72],'Electric piano, soft strings and backing voices open into a syncopated chorus.');
+  scene(soul,'slowDance',soul.types.slowDance.n,1,'Grand Piano','Alto Sax',null,'Classical Guitar - Nylon',[72,98,88],'Nylon guitar and piano trade space over upright bass.');
+  scene(soul,'midnight','Midnight · Rhodes & tenor',5,'Electric Piano','Tenor Sax','Warm Pad',null,[58,86,70],'Loose pulse, electric piano, tenor sax and a warm cushion under the chorus.');
+  scene(soul,'stringsLove','Orchestral · acoustic & strings',3,'Grand Piano','Flute','String Ensemble','Acoustic Guitar - Steel',[64,94,78],'A picked opening gives way to a string refrain, flute interlude and stripped bridge.');
+  const palette=(st,m,groups)=>{
+    st.balladFamily=true;
+    for(const [use,items] of Object.entries(groups))items.split('|').forEach((c,i)=>st.progs.push(P(use+' · '+(i+1)+' · '+c,m,use,c)));
+  };
+  palette(plain,'major',{
+    intro:'Iadd9 V vi IV|IV I iii vi|vi IV I Vsus4-V|I Imaj7 IV iv|I IV ii V',
+    verse:'I V vi IV I iii ii V|I Imaj7 I7 IV iv I ii V|vi iii IV I ii vi IV Vsus4-V|I IV I V vi iii IV V',
+    chorus:'IV V I vi IV ii V I|I iii IV iv I vi ii V|vi IV I V IV I ii-V I|IV I V vi ii IV V I',
+    pre:'ii iii IV V|vi V IV Vsus4-V|IV vi ii V',
+    bridge:'bVI bVII I I|iv I ii V|vi iii IV iv|ii vi IV V',
+    solo:'IV I vi V|I V vi IV ii vi IV V|vi V IV I',
+    outro:'IV iv Iadd9 I|vi IV V I|ii V Iadd9 I|IV I iv I'});
+  palette(soul,'major',{
+    intro:'Imaj7 vi7 ii7 V7|IVmaj7 iii7 ii7 V7sus4-V7|vi7 IVmaj7 Iadd9 V7|Iadd9 I7 IVmaj7 iv',
+    verse:'Imaj7 vi7 ii7 V7 iii7 vi7 IVmaj7 V7|IVmaj7 iii7 ii7 Imaj7 vi7 ii7 IVmaj7 V7|vi7 iii7 IVmaj7 Imaj7 ii7 iii7 IVmaj7 V7|Imaj7 I7 IVmaj7 iv iii7 vi7 ii7 V7',
+    chorus:'IVmaj7 V7 Imaj7 vi7 ii7 V7 Iadd9 I7|vi7 IVmaj7 iii7 vi7 ii7 IVmaj7 V7 Imaj7|Iadd9 iii7 IVmaj7 V7 vi7 ii7 V7 Imaj7',
+    pre:'IVmaj7 iv iii7 vi7|vi7 iii7 ii7 V7|ii7 vi7 IVmaj7 V7',
+    bridge:'bVImaj7 bVII Imaj7 I7|iv Imaj7 ii7 V7|iii7 vi7 ii7 V7sus4-V7',
+    solo:'ii7 V7 iii7 vi7|Imaj7 IVmaj7 ii7 V7|IVmaj7 iv Iadd9 I7',
+    outro:'ii7 V7 Imaj7 Iadd9|IVmaj7 iii7 ii7-V7 Imaj7|vi7 IVmaj7 iv Iadd9'});
+  for(const st of [plain,soul])palette(st,'minor',{
+    intro:'i bVII bVI V7|iv i bVI V7|i iv bVII bIII',
+    verse:'i bVII bVI bIII iv i bVI V7|i iv bIII bVII bVI iv V7 i|i7 bVImaj7 iv7 V7|bVI bVII i i iv bIII bVI V7',
+    chorus:'bIII bVII i bVI iv i V7 i|iv bVII bIII bVI iv bVI V7 i|bVI bIII bVII i',
+    pre:'iv i bVI V7|bVI bVII iv V7|iv bVII bIII V7',
+    bridge:'bIII iv bVI V7|iv bVII bIII bVI|bVI bVII iv i',
+    solo:'i iv bVI V7|iv bVII bIII bVI|i bIII bVI V7',
+    outro:'iv i V7 i|bVI iv V7 i|bIII bVII iv i'});
+
   STYLES['Country'] = {
     family: 'Pop / Rock', desc: 'Train beat, alternating root–fifth bass, boom-chick acoustic, twangy Telecaster and fiddle.',
     tempo: [96, 140, 116], swing: 0.18, grid: 8, key: { major: 'G', minor: 'E' }, mode: 'major',
@@ -314,7 +438,7 @@
         verse: '0:R:4 8:5:4', chorus: '0:R:3 4:5:3 8:R:3 12:5:2 14:A:2', intro: '0:R:8 8:5:8' } } }),
       T('aguitar', 'Acoustic Guitar', 'strum', 'Acoustic Guitar - Steel', { alt: 'guitar', play: 'boomchick', plays: ['boomchick', 'strum', 'arp'], fx: 'Room', vol: 0.6, pan: -0.35,
         p: { boomchick: { verse: 'B...D.U.b...D.U.', chorus: 'B.U.D.U.b.U.D.U.' } } }),
-      T('piano', 'Honky-Tonk Piano', 'harmony', 'Upright Piano', { alt: 'keys', on: false, play: 'chords', plays: ['chords', 'arp'], fx: 'Room', vol: 0.45, pan: 0.3,
+      T('piano', 'Honky-Tonk Piano', 'harmony', 'Grand Piano', { alt: 'keys', on: false, play: 'chords', plays: ['chords', 'arp'], fx: 'Room', vol: 0.45, pan: 0.3,
         p: { chords: { verse: '2:2 6:2 10:2 14:2' } } }),
       T('fiddle', 'Fiddle', 'counter', 'Fiddle', { alt: 'lead', fx: 'Room', vol: 0.5, pan: 0.35, in: IN('intro:1 verse:.5 chorus:.5 solo:0 outro:1'), mel: { slides: true, vibrato: true } }),
       T('lead', 'Telecaster', 'melody', 'Electric Guitar - Clean', { alt: 'lead', fx: 'Country Twang', vol: 0.72, pan: 0.15, lead: true, in: IN('verse:.5'), mel: { bends: true, slides: true } })
@@ -357,6 +481,7 @@
 
   /* =============================================================== BOLERO == */
   STYLES['Bolero'] = {
+    bolero: true,
     family: 'Latin', desc: 'Romantic Latin ballad: requinto guitar ornaments, nylon guitars, bongó martillo, maracas and claves.',
     tempo: [66, 92, 78], swing: 0, grid: 8, key: { major: 'D', minor: 'D' }, mode: 'minor',
     structures: {

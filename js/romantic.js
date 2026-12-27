@@ -488,7 +488,7 @@
 
   /** the lead style: ornaments, runs, trills, double stops… (violin / cello get the full vocabulary) */
   function ornament(notes, ctx, H, rng) {
-    const { style, id, B, beat, lo, hi, pcs, scalePcs, mood, bar } = ctx;
+    const { style, id, beat, lo, hi, pcs, scalePcs, mood, bar } = ctx;
     if (style === 'simple' || !notes.length) return notes;
     const scale = []; for (let p = lo - 2; p <= hi + 2; p++) if (scalePcs.includes(pc(p))) scale.push(p);
     const stepFrom = (p, k) => { const i = scale.indexOf(H.nearest(p, scalePcs, lo - 2, hi + 2)); // Reflect the solo violin's run at the edge of its register. Clamping

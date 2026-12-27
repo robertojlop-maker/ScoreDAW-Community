@@ -20,7 +20,7 @@
  * ============================================================================= */
 (function (SDAW) {
   'use strict';
-  const { el, svg } = SDAW;
+  const { el } = SDAW;
   const PR = () => SDAW.pianoRig;
   const P = { trackId: null, tab: 'inst', win: null, demoId: {}, search: '', raf: 0, ped: false };
   SDAW.prigPanel = P;
@@ -201,22 +201,24 @@
     const cards = [];
     if (rec) cards.push(card('SOUND SOURCE', '#22e0ff', [
       segs('engine', PARAM.engine.options, { labels: { 'Real samples': '🎙 Real recordings', 'Layered (samples + model)': '🎙+🧵 Layered', 'Physical model': T.model === 'piano' ? '🧵 String model' : '🧲 Tine model' } }),
+      m==='grand' && s.engine!=='Physical model' && s.sampleLib==='Built-in'
+        ? el('div',{class:'rig-row'},[choice('grandBank',{label:'Yamaha C5'})]) : null,
       T.model === 'ep' ? segs('epModel', PARAM.epModel.options) : null,
       el('div', { class: 'rig-row' }, [choice('sampleLib', { label: 'Recordings' }),
         el('button', { class: 'btn small', 'data-help': 'Use a folder with an SFZ sample library (or audio files named by note) as "My library" of this instrument', onclick: loadUserLibrary }, '📂 Load library…')]),
-      el('div', { class: 'rig-hint' }, s.engine === 'Real samples' ? 'Real recordings of a real instrument: the most realistic. Settings marked "model" act on the model only.' : s.engine === 'Physical model' ? (T.model === 'piano' ? 'Computed strings: 1 per note in the low bass, 2 in the bass, 3 from the tenor up (tab 🧵 Strings).' : 'Computed tines / reeds with a magnetic pickup.') : 'Recordings + the model on top ("Model layer level").')
+      el('div', { class: 'rig-hint' }, m==='grand' && s.engine==='Real samples' && s.sampleLib==='Built-in' && s.grandBank.startsWith('Concert') ? 'Stereo Yamaha C5 · 16 hammer intensities. The recordings capture one, two or three strings per key, with their original tuning and decay.' : s.engine === 'Real samples' ? 'Real recordings of a real instrument: the most realistic. Settings marked "model" act on the model only.' : s.engine === 'Physical model' ? (T.model === 'piano' ? 'Computed strings: 1 per note in the low bass, 2 in the bass, 3 from the tenor up (tab 🧵 Strings).' : 'Computed tines / reeds with a magnetic pickup.') : 'Recordings + the model on top ("Model layer level").')
     ], 'wide'));
     cards.push(card('COLOUR & BRIGHTNESS', '#ffd23f', [knob('tilt', { cls: 'big', label: 'Warm ↔ Bright', color: '#ffd23f' }), knob('eqAir', { label: 'Air', color: '#ffd23f' }), knob('eqPres', { label: 'Presence', color: '#ffd23f' }),
-      K('sampleTone', { label: 'Recordings tone', color: '#ffd23f' }), K('hammerHard', { label: 'Hammer hardness', color: '#ffd23f' }), K('epTone', { label: 'Bass ↔ Treble', color: '#ffd23f' }),
+      K('sampleTone', { label: 'Recordings tone', color: '#ffd23f' }), m==='grand'&&s.engine!=='Physical model'&&s.sampleLib==='Built-in'&&s.grandBank.startsWith('Concert')?knob('hammerVoice',{label:'Soft ↔ Firm hammer',color:'#ffd23f'}):null, K('hammerHard', { label: 'Hammer hardness', color: '#ffd23f' }), K('epTone', { label: 'Bass ↔ Treble', color: '#ffd23f' }),
       K('cutoff', { label: 'Filter cutoff', color: '#ffd23f' }), K('organDrive', { label: 'Overdrive', color: '#ffd23f' })]));
     cards.push(card('TOUCH & DYNAMICS', '#ff4fd8', [knob('touch', { label: 'Touch (light ↔ heavy)', color: '#ff4fd8' }), K('dynRange', { label: 'Dynamic range', color: '#ff4fd8' }), K('velTone', { label: 'Velocity → bright', color: '#ff4fd8' }),
       K('sampleStart', { label: 'Softer attack', color: '#ff4fd8' }), K('hammerNoise', { label: 'Hammer knock', color: '#ff4fd8' }), K('velAmp', { label: 'Velocity → volume', color: '#ff4fd8' }), K('velFilter', { label: 'Velocity → filter', color: '#ff4fd8' }),
       K('keyClick', { label: 'Key click', color: '#ff4fd8' }), knob('humanVel', { label: 'Human dynamics', color: '#ff4fd8' }), knob('humanTime', { label: 'Human timing', color: '#ff4fd8' })]));
     if (PL.paramFor(PARAM.autoPedal, m)) cards.push(card('SUSTAIN PEDAL & DAMPERS', '#2bff88', [
-      el('div', { class: 'rig-row' }, [el('span', { class: 'rig-lab' }, '🦶 Auto pedal'), segs('autoPedal', PARAM.autoPedal.options)]),
+      el('div', { class: 'rig-row' }, [choice('autoPedal',{label:'Auto pedal'})]),
       K('damperTime', { label: 'Damper time', color: '#2bff88' }), K('symRes', { label: 'Sympathetic resonance', color: '#2bff88' }), K('resTime', { label: 'Resonance length', color: '#2bff88' }),
-      K('releaseNoise', { label: 'Key-release noise', color: '#2bff88' }), K('pedalNoise', { label: 'Pedal noise', color: '#2bff88' }), K('aR', { label: 'Release', color: '#2bff88' }),
-      el('div', { class: 'rig-hint' }, 'ScoreDAW has no pedal marks yet: the auto pedal lifts and presses the pedal at every bar / half bar / beat, like a pianist following the harmony. The keyboard below has a real pedal (hold Shift or the 🦶 button).')
+      m==='grand'&&s.engine!=='Physical model'&&s.sampleLib==='Built-in'&&s.grandBank.startsWith('Concert')?knob('stringReturn',{label:'String release',color:'#2bff88'}):null,K('releaseNoise', { label: 'Key-release noise', color: '#2bff88' }), K('pedalNoise', { label: 'Pedal noise', color: '#2bff88' }), K('aR', { label: 'Release', color: '#2bff88' }),
+      el('div', { class: 'rig-hint' }, 'Follow harmony clears the pedal on chord changes and rests. A recorded MIDI sustain curve takes priority. Hold Shift for the keyboard pedal.')
     ], 'wide'));
     else cards.push(card('ROTARY SPEAKER', '#2bff88', [segs('rotary', PARAM.rotary.options), el('div', { class: 'rig-hint' }, 'The sustain pedal (Shift on the keyboard below) switches the rotary speaker to fast while held — drawbars and the 3D cabinet: tab ⛪.')], 'wide'));
     cards.push(card('LEVEL', '#22e0ff', [K('sampleLevel', { label: 'Recordings level', color: '#22e0ff' }), K('layerMix', { label: 'Model layer', color: '#22e0ff' }), knob('reverbMix', { label: 'Reverb', color: '#22e0ff' }), knob('output', { label: 'Output', color: '#22e0ff' })]));

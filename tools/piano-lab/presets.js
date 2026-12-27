@@ -116,6 +116,9 @@
   // ---- source
   C('engine', 'source', 'Sound source', ['Real samples', 'Layered (samples + model)', 'Physical model'], GE, 'Real samples = recordings of a real instrument. Physical model = computed strings / tines. Layered = both.');
   C('epModel', 'source', 'Electric piano', Object.keys(PL.EP_MODELS), E, 'Which electric piano: Rhodes (metal tines, bell-like) or Wurlitzer (steel reeds, more bite).');
+  C('grandBank','source','Grand piano',['Concert · 16 layers','Classic · 4 layers'],G,'Concert uses the original stereo Yamaha strikes and their natural sustained vibration. Classic recalls the smaller bank.');
+  S('hammerVoice','source','Hammer voicing',-1,1,.01,'',G,'Choose a softer or firmer recorded hammer strike without changing the written velocity.');
+  S('stringReturn','source','String release',0,1,.01,'',G,'Residual string vibration when the dampers return, captured on the acoustic piano.');
   C('sampleLib', 'source', 'Recordings', ['Built-in', 'My library (folder)'], GE, 'Built-in recordings, or an SFZ library you loaded from a folder.');
   S('sampleLevel', 'source', 'Recordings level', -24, 12, 0.5, 'dB', GE, 'Level of the recordings.');
   S('layerMix', 'source', 'Model layer level', 0, 1, 0.01, '', GE, 'Layered mode: level of the model under the recordings.');
@@ -226,7 +229,7 @@
   S('width', 'fx', 'Stereo width', 0, 1.6, 0.01, '', ALL, '0 = mono, 1 = as recorded, more = wider.');
   S('output', 'fx', 'Output level', -24, 12, 0.5, 'dB', ALL, '');
   // ---- play
-  C('autoPedal', 'play', 'Auto sustain pedal (ScoreDAW)', ['Off', 'Each bar', 'Each half bar', 'Each beat', 'Always down'], ['grand', 'epiano', 'synth'],
+  C('autoPedal', 'play', 'Auto sustain pedal (ScoreDAW)', ['Off', 'Follow harmony', 'Each bar', 'Each half bar', 'Each beat', 'Always down'], ['grand', 'epiano', 'synth'],
     'ScoreDAW only: presses the sustain pedal for you, lifting and pressing it again at every bar / half bar / beat (the way a pianist changes the pedal with the harmony).');
   S('a4', 'play', 'A4 reference', 430, 450, 0.1, 'Hz', ALL, 'Tuning of the instrument.');
   S('touch', 'play', 'Touch (velocity curve)', 0.4, 2.5, 0.01, '', ALL, '< 1 = light keyboard (loud easily), > 1 = heavy keyboard.');
@@ -238,6 +241,7 @@
   /* =========================================================== FACTORY == */
   // BASE = neutral value of every setting; FACTORY[type] = the sound of each instrument.
   const BASE = {
+    grandBank:'Concert · 16 layers', hammerVoice:0, stringReturn:.48,
     engine: 'Real samples', epModel: 'Rhodes (tines)', sampleLib: 'Built-in', sampleLevel: 0, layerMix: 0.35, dynRange: 38, velTone: 0.5, sampleTone: 0, sampleStart: 0,
     damperTime: 1, releaseNoise: 0.45, pedalNoise: 0.35, symRes: 0.4, resTime: 3,
     hammerHard: 0.55, hammerNoise: 0.35, strikePos: 0.125, inharm: 1, stretch: 1, unisonDetune: 0.6, unisonSpread: 0.25, monoTop: 31, biTop: 45,
@@ -253,7 +257,7 @@
     autoPedal: 'Off', a4: 440, touch: 1, humanTime: 6, humanVel: 0.25
   };
   const FACTORY = {
-    grand: { reverbType: 'Hall', reverbMix: 0.16, reverbSize: 2.2 },
+    grand: { reverbType: 'Studio', reverbMix:.085, reverbSize:1.5, autoPedal:'Follow harmony', releaseNoise:.33, pedalNoise:.22, symRes:.28 },
     // no drive by default: the amp distortion made chords muddy (intermodulation)
     epiano: { epModel: 'Rhodes (tines)', dynRange: 30, velTone: 0.25, epAmp: 'Suitcase (stereo amp)', tremDepth: 0.25, tremRate: 5.2, tremStereo: 1, drive: 0, reverbType: 'Plate', reverbMix: 0.1, reverbSize: 1.3, chorusMix: 0 },
     synth: { engine: 'Physical model', unison: 3, cutoff: 1800, reso: 0.25, envAmt: 0.5, chorusMix: 0.3, reverbType: 'Hall', reverbMix: 0.2, reverbSize: 2.4, drive: 0, tremDepth: 0 },
@@ -283,6 +287,10 @@
   PL.SOUNDS = {
     grand: {
       'Concert grand (factory)': {},
+      'Singing grand · ballad': {hammerVoice:-.32,tilt:-.09,stringReturn:.58,damperTime:1.14,reverbMix:.13,reverbType:'Hall',reverbSize:2.25},
+      'Jazz trio · open lid': {hammerVoice:.14,autoPedal:'Off',releaseNoise:.42,tilt:.06,reverbMix:.05,damperTime:.95},
+      'Recital · room': {hammerVoice:-.04,autoPedal:'Follow harmony',symRes:.35,dynRange:44,damperTime:1.05,reverbMix:.14,reverbSize:2.1},
+      'Original grand · 0.1.47': {grandBank:'Classic · 4 layers',autoPedal:'Off',reverbType:'Hall',reverbMix:.16,reverbSize:2.2,symRes:.4,releaseNoise:.45,pedalNoise:.35},
       'Intimate (close, dry)': { reverbMix: 0.06, reverbType: 'Studio', width: 0.8, tilt: -0.1 },
       'Bright pop piano': { tilt: 0.35, comp: 0.45, eqPres: 2, reverbType: 'Plate', reverbMix: 0.12 },
       'Soft felt': { tilt: -0.5, sampleStart: 6, dynRange: 28, releaseNoise: 0.8, reverbMix: 0.2 },

@@ -26,3 +26,13 @@ body.ui-clean .family-panel .btn.family-vst, .family-panel .btn.family-vst {colo
 .family-panel .family-pick select{max-width:100%}
 .family-panel .btn:focus-visible {outline:2px solid #70ebff}
 .family-panel .btn {min-height:34px}
+
+.singer-guide{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--border);background:#8980ff10;border-radius:9px;margin:6px 0;flex-wrap:wrap;text-align:left}
+.singer-guide>div{flex:1 1 144px;min-width:0}
+.singer-guide strong,.singer-guide small{display:block;line-height:1.4}
+.singer-guide strong{font-size:13px;color:var(--text)}
+.singer-guide small{font-size:12px;color:var(--text-dim);margin-top:2px}
+.singer-guide button{flex:none}
+.family-panel details[open]:has(.singer-list)+.singer-guide{display:none}
+.singer-list .current{border-color:#55d7c6}
+.family-panel details:has(.singer-list) summary{cursor:pointer;color:#81ecd9;padding:5px}

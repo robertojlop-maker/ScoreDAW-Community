@@ -195,7 +195,9 @@
       const p = s.selPattern();
       notes = p && p.kind === 'notes' ? p.notes : [];
     } else {
-      const key = t.id + '|' + s.undoStack.length;
+      // 0.1.66 · store.revision changes with every edit (the undo list stops growing at 200 steps,
+      // so its length no longer showed new edits and the notes shown while playing could be old)
+      const key = t.id + '|' + s.revision;
       if (playCache.key !== key) { playCache.key = key; playCache.notes = s.trackNotes(t); }
       notes = playCache.notes;
     }
@@ -432,6 +434,7 @@
       const pitch = tuning[h.string] + h.fret;
       SDAW.app.focusZone = 'input';
       inp.playNote(pitch, { string: h.string, fret: h.fret }, { chord: e.shiftKey });
+      SDAW.hand?.audition(pitch, { string: h.string, fret: h.fret });
     });
     cv.setAttribute('data-help', 'Fretboard: click a fret to write that note on the selected track. Shift+click builds a chord. Gold R = root of the key.');
     renderPalette();

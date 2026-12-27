@@ -1,0 +1,9 @@
+.ensemble-controls {display:grid;gap:11px;padding:13px 14px;min-width:0;box-sizing:border-box;border:1px solid #a28af035;border-radius:10px;background:#8884f20c}
+.ensemble-sound {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ensemble-sound select {flex:1 1 135px;min-width:0}
+.ensemble-sound button {flex:0 0 auto}
+.ensemble-copy {color:var(--text-dim);font-size:12px;line-height:1.4}
+.ensemble-rows:not([hidden]) {display:grid;gap:10px}
+.ensemble-controls label {display:grid;grid-template-columns:98px minmax(50px,1fr) 52px;align-items:center;gap:7px;line-height:1.2;font-size:12px;color:var(--text)}
+.ensemble-controls input {width:100%;min-width:0;accent-color:#9675ff}
+.ensemble-controls output {color:#89e6d8;font-variant-numeric:tabular-nums;text-align:right}

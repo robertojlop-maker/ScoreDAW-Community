@@ -65,7 +65,7 @@
   const R = { libs: {}, libProg: {} };
   SDAW.guitarRig = R;
 
-  R.MODELS = ['nylon', 'steel', 'strat', 'lespaul', 'hollow'];
+  R.MODELS = ['nylon', 'steel', 'strat', 'lespaul', 'hollow', 'jsHH'];
   /** the Guitar Lab files are loaded and the browser can run AudioWorklets */
   R.ok = () => !!(GL && GL.Engine && GL.TYPES && window.AudioWorkletNode);
 
@@ -163,10 +163,58 @@
     ]
   };
   /** every preset of a model: [{ id, name, group, diff }] */
+  // One shared DI bank. All parameters are stored in the individual track's rigS.
+  R.jsLeadPresets = () => {
+    const shared = { engine:'Real samples', ampModel:'NAM · Marshall JCM800', cab:'IR · Celestion (real cab)',
+      gain:7.6, namInput:12, bass:4.1, mid:6.6, treble:5, presence:4.4,
+      lowCut:92, highCut:7600, eqMid:1.5, eqLowMid:-.8, harshCut:.25, harshFreq:3400,
+      sampleTone:-.08, comp:.32, legatoLevel:.79, humanTime:4, humanVel:.2,
+      releaseTime:118, vibDelay:.28, vibDepth:24, vibRate:5.3,
+      delayMix:.19, delayTime:375, delayFeedback:.24, reverbType:'Room', reverbSize:1.45, reverbMix:.13 };
+    return [
+      ['A · Singing lead',{}],
+      ['B · Warm legato',{namInput:14,highCut:6100,sampleTone:-.18,legatoLevel:.91,eqLowMid:.7,delayTime:415,delayMix:.23,vibDepth:28,vibDelay:.34}],
+      ['C · Fluid drive',{ampModel:'NAM · EVH 5153 (high gain)',namInput:1,highCut:7000,eqMid:2,comp:.21,delayMix:.17,delayTime:325,vibRate:5.6}],
+      ['D · Clear attack',{namInput:8,eqMid:.5,highCut:8900,sampleTone:0,samplePunch:.18,comp:.19,delayMix:.12,delayTime:275,delayFeedback:.18,reverbMix:.09,vibDepth:20}],
+      ['E · Wide sustain',{namInput:15,highCut:6900,eqMid:1,comp:.42,delayTime:455,delayMix:.24,delayFeedback:.33,reverbMix:.18,reverbSize:2.05,vibDelay:.39,vibDepth:30}]
+    ].map(([name,d],i)=>({id:'js-lead-'+name[0],group:'Satriani · Lead lab',name:'JS '+name,diff:{...shared,...d,output:[-13,-14,-16,-9,-15][i]}}));
+  };
+  R.js02 = () => {
+    const base={...R.jsLeadPresets()[0].diff, singingLead:.86, sampleStart:24, sampleFade:13,
+      palmMute:.88,sampleRelease:.08, releaseTime:148, sampleTone:-.24, humanTime:3, legatoLevel:.9,
+      eqLowMid:.6, eqMid:2.2, harshCut:.36, highCut:6400, lowCut:85, namInput:10,
+      delayMix:.14,delayTime:395,delayFeedback:.21,comp:.30,vibDepth:29,vibRate:5.1,vibDelay:.36,output:-11};
+    return [
+      ['A · Round pick',{}],
+      ['B · Velvet',{singingLead:1,sampleStart:38,sampleFade:19,sampleTone:-.33,highCut:5600,eqLowMid:1.4,namInput:12,output:-13,vibDepth:32}],
+      ['C · Singing highs',{singingLead:.95,sampleStart:31,sampleFade:16,eqMid:2.8,eqUpMid:1.3,highCut:7200,delayMix:.18,vibDepth:37,vibDelay:.42,output:-12}],
+      ['D · Soft dynamics',{singingLead:.74,sampleStart:18,sampleFade:12,namInput:6,output:-7,comp:.2,delayMix:.095,vibDepth:23}],
+      ['E · Long bloom',{singingLead:1,sampleStart:34,sampleFade:18,namInput:13,output:-14,comp:.37,reverbMix:.165,delayMix:.16,vibDelay:.52,vibDepth:40,vibRate:4.9}]
+    ].map(([name,d])=>({id:'js02-'+name[0],group:'Satriani · JS02',name:'JS02 '+name,diff:{...base,...d}}));
+  };
+  // Blues HH: preserve velocity contrast into the amplifier. No extra signal path.
+  R.bluesHH = () => {
+    const base={engine:'Real samples',sampleLib:'Built-in',ampModel:'NAM · Vox AC10',
+      cab:'IR · Celestion (real cab)',namInput:5,gain:5.5,output:-2,
+      master:8.4,bluesTouch:.82,sampleVelTone:.64,sampleVelCurve:.54,sampleTone:-.19,
+      sampleStart:9,sampleFade:6,sampleRelease:.17,releaseTime:96,
+      singingLead:.43,legatoLevel:.84,palmMute:.78,comp:.14,humanTime:3,humanVel:.12,
+      eqLowMid:1.3,eqMid:1.6,eqUpMid:-.4,lowCut:86,highCut:6200,harshCut:.26,harshFreq:3350,
+      vibDelay:.32,vibDepth:32,vibRate:5.4,delayMix:0,reverbType:'Real spring (IR)',reverbMix:.13};
+    return [
+      ['A · Amber',{}],
+      ['B · Midnight',{ampModel:'NAM · Dumble ODS',namInput:4,output:-5,sampleStart:15,sampleFade:10,
+        singingLead:.66,highCut:5450,eqLowMid:1.8,vibDelay:.41,vibDepth:38,vibRate:4.95,delayMix:.075,delayTime:295,delayFeedback:.13}],
+      ['C · Texas',{namInput:8,output:-4,eqLowMid:.3,eqUpMid:.8,sampleStart:5,sampleFade:4,
+        highCut:7150,singingLead:.29,vibDepth:27,releaseTime:76,reverbMix:.09}]
+    ].map(([n,d])=>({id:'blues-hh-'+n[0],name:'Blues HH '+n,group:'Blues · Touch',diff:{...base,...d}}));
+  };
   R.presets = function (model) {
     const T = GL.TYPES[model], list = [{ id: 'factory', name: 'Factory sound', group: 'Factory', diff: {} }];
     const ref = R.labReference(model);
     if (ref) list.push({ id: 'labref', name: '★ My Guitar Lab reference', group: 'Factory', diff: ref });
+    if(model==='hollow'&&SDAW.jazzStudio?.tones)list.push(...SDAW.jazzStudio.tones());
+    if (model === 'lespaul') list.push(...R.bluesHH(),...R.jsLeadPresets()); if(model==='jsHH') list.push(...R.js02());
     (STYLE[T.cat] || []).forEach(([name, diff], i) => list.push({ id: 'style' + i, name, group: 'Styles', diff }));
     const mine = (readLS(PRESET_KEY) || {})[model] || {};
     Object.keys(mine).sort().forEach(name => list.push({ id: 'my:' + name, name, group: 'My presets', diff: mine[name], mine: true }));
@@ -283,7 +331,7 @@
     ['model', 'String model (physical modelling)', { engine: 'Physical model' },
       'Synthesized strings, no recordings: every Strings / Pluck / Body setting acts, light on memory.']
   ];
-  const SHORT = { nylon: 'Nylon', steel: 'Steel Acoustic', strat: 'Stratocaster', lespaul: 'Les Paul', hollow: 'Hollow Body' };
+  const SHORT = { jsHH:'JS HH', nylon: 'Nylon', steel: 'Steel Acoustic', strat: 'Stratocaster', lespaul: 'Les Paul', hollow: 'Hollow Body' };
   /**
    * One group per guitar in the instrument Library: every recording of that guitar
    * (the best one marked ★ and used by default), the layered / string-model engines,
@@ -499,7 +547,7 @@
     // ---- pitch: harmonics
     let midi = pitch, harm = false, b0 = 0;
     if (tech.harm) { harm = true; const h = C.harmonics[fret]; midi = h !== undefined ? tun[st] + h : pitch + 12; }
-    else if (tech.pinch) { harm = true; midi = pitch + C.pinchHarmonic; }
+    else if (tech.pinch) { harm = !s.singingLead; midi = pitch + C.pinchHarmonic; }
     else if (tech.aharm) { harm = true; midi = pitch + 12; }          // artificial / tapped harmonic: 12 frets above the fretted note
     const on = {
       type: 'on', t, s: st, midi, vel, id: ++r.nid, pm: !!tech.pm, dead: !!tech.mute, stac: !!tech.stacc,
@@ -508,6 +556,14 @@
     const before = due.slice(), after = [];
     const slideT = clamp(tech.slideTime || T.slideTime || 0.12, 0.03, 0.4);
     if (legato && ringing) on.legato = true;
+    if (s.singingLead && tech.pm && pitch < 61) on.vel *= .78;
+    if (s.singingLead && !tech.pm && !tech.mute && !tech.stacc && !harm) {
+      on.heldSeconds = dur;
+      if (tech.pinch) on.squeal = true;
+      if (dur > 1.05 && !tech.vib && !tech.wvib && !tech.bend && !sl) {
+        on.vib=true; on.vibMul=.52*s.singingLead;
+      }
+    }
     // ---- slides
     if (sl === true || sl === 'legato') {
       const from = Number.isFinite(tech.slideInterval) ? pitch - tech.slideInterval : opts.prevPitch;
@@ -589,6 +645,11 @@
     return R.wantedLib(model, settings);
   };
   R.preload = function (track) { const id = R.libraryKey(track); return id ? loadLib(id) : null; };
+  // Decode instrument recordings only. Never schedule or render a note here.
+  R.warmJS = function () {
+    if (SDAW.desktop?.on && !SDAW.audio.playing && !SDAW.audio.offline && GL.assetsAvailable())
+      loadLib('emily-di').catch(() => {}); // Play can retry a failed preload.
+  };
   R.whenReady = function (track) {
     if (!R.active(track)) return null;
     SDAW.audio.updateTrack(track);

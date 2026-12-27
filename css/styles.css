@@ -788,3 +788,65 @@ body.resizing.row { cursor: row-resize; }
 /* ▶ waiting for the real instruments / Voz Viva (app.syncTransport): the song starts by itself */
 #btnPlay.preparing { animation: sdawPrepPulse 0.9s ease-in-out infinite alternate; box-shadow: 0 0 10px rgba(0, 229, 255, 0.55); }
 @keyframes sdawPrepPulse { from { opacity: 1; } to { opacity: 0.45; } }
+
+/* =====================================================================================
+   0.1.61 · Create Song dialog in steps
+   A list of steps on the left (with a summary of each), one step at a time on the right,
+   the idea bar on top and Back / Next under the step. Old column rules above stay unused.
+   ===================================================================================== */
+.sg-modal { width: 1180px; max-width: 96%; height: min(860px, 94%); max-height: 94%; }
+.sg-modal .sg-sub { margin-bottom: 2px; }
+.sg-modal .sg-body { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; overflow: hidden; flex: 1; min-height: 0; margin-top: 10px; }
+/* step list */
+.sg-steps { display: flex; flex-direction: column; gap: 6px; overflow: auto; min-height: 0; padding: 2px 14px 2px 0; border-right: 1px solid var(--line); }
+.sg-stepbtn { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; text-align: left; padding: 10px; border-radius: 12px;
+  border: 1px solid transparent; background: transparent; color: var(--text-dim); cursor: pointer; font: inherit; white-space: normal; height: auto; }
+.sg-stepbtn:hover { background: var(--bg-2); color: #fff; }
+.sg-stepbtn.active { color: #fff; border-color: var(--accent); background: linear-gradient(135deg, rgba(155,92,255,.30), rgba(34,224,255,.10)); box-shadow: 0 0 14px rgba(155,92,255,.35); }
+.sg-stepnum { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--bg-3); border: 1px solid var(--line-strong); color: var(--text); }
+.sg-stepbtn.active .sg-stepnum { background: var(--accent); border-color: transparent; color: #fff; }
+.sg-stepbtn.done .sg-stepnum { border-color: var(--accent-2); color: var(--accent-2); }
+.sg-steptxt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sg-steptxt b { font-size: 14px; color: inherit; }
+.sg-steptxt small { font-size: 11.5px; line-height: 1.35; color: var(--text-faint); overflow-wrap: anywhere; }
+.sg-stepbtn.active .sg-steptxt small { color: var(--text-dim); }
+.sg-steps-note { margin-top: auto; padding: 12px 6px 2px; font-size: 11.5px; line-height: 1.45; color: var(--text-faint); }
+/* step content */
+.sg-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.sg-ideabar { padding: 6px 12px; margin-bottom: 10px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); }
+.sg-ideabar .st-row { margin: 0; }
+.sg-ideabar .sg-inline { flex-wrap: wrap; }
+.sg-step-head { padding: 0 2px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.sg-step-of { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-2); }
+.sg-step-head h3 { margin: 2px 0; font-size: 19px; }
+.sg-step-head p { margin: 0; font-size: 12.5px; color: var(--text-dim); }
+.sg-pane { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 14px 2px; }
+.sg-step-body { max-width: 900px; }
+.sg-step-body[hidden] { display: none !important; }
+.sg-step-body > .ag-sub:first-child { margin-top: 8px; }
+.sg-step-body .ag-row { grid-template-columns: 140px minmax(0, 1fr) 0; }
+.sg-step-body .ag-row > select { width: 100%; max-width: 520px; min-width: 0; }
+.sg-step-body .sg-ref, .sg-step-body .sg-pick { max-width: 640px; }
+.sg-step-intro { margin: 8px 0 2px; }
+.sg-stepnav { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sg-stepnav .spacer { flex: 1; }
+.sg-last { font-size: 12.5px; color: var(--text-dim); }
+.sg-last[hidden], .sg-next[hidden] { display: none !important; }
+/* Instrumental / With singer / Duet as large buttons (the original select stays hidden and does the work) */
+.sg-vchoice > .st-row { display: none; }
+.sg-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 2px 0 6px; max-width: 640px; }
+.sg-seg-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; text-align: left; border-radius: 12px; border: 1px solid var(--line-strong);
+  background: var(--bg-2); color: var(--text-dim); cursor: pointer; font: inherit; white-space: normal; height: auto; }
+.sg-seg-btn b { font-size: 14px; color: var(--text); }
+.sg-seg-btn small { font-size: 11.5px; line-height: 1.35; color: var(--text-faint); }
+.sg-seg-btn:hover { border-color: var(--accent-2); }
+.sg-seg-btn.active { border-color: var(--accent-3); background: linear-gradient(135deg, rgba(255,79,216,.28), rgba(155,92,255,.22)); box-shadow: 0 0 12px rgba(255,79,216,.35); }
+.sg-seg-btn.active b, .sg-seg-btn.active small { color: #fff; }
+.sg-seg-btn:focus-visible, .sg-stepbtn:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 2px; }
+.sg-vnote { margin-top: 4px; max-width: 640px; }
+@media (max-width: 900px) {
+  .sg-modal .sg-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .sg-steps { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; }
+  .sg-stepbtn { min-width: 170px; }
+  .sg-steps-note { display: none; }
+}

@@ -59,6 +59,9 @@
     return loads.get(id);
   }
 
+  // Read-only Opus packs shared with the ensemble player.
+  B.recordings = load;
+
   // Find the voiced body of the recording, then match phase at its loop boundaries.
   function sustainLoop(buffer, root, offset) {
     const data = buffer.getChannelData(0), rate = buffer.sampleRate;
@@ -237,12 +240,25 @@
     return entry.samples ? null : entry.ready;
   };
 
+  // Separate phrase histories for live playback, previews and offline export.
+  const fluteLines = new WeakMap();
   B.play = function (context, track, pitch, time, duration, opts, input, keep) {
     const id = instrument(track), entry = bank(context, id);
     if (!entry.samples) { entry.ready.catch(() => {}); return false; }
     const tech = opts.tech || {}, velocity = opts.vel ?? 96;
     const slur = tech.bowSlur;
-    const legatoIn = slur === 'continue' || slur === 'stop';
+    const flute = id === 'flute';
+    let joined = false;
+    if (flute) {
+      let lines = fluteLines.get(context);
+      if (!lines) fluteLines.set(context, lines = new WeakMap());
+      const prev = lines.get(track);
+      joined = prev && !slur && !tech.accent && !tech.stacc && !prev.short &&
+        time > prev.start + .04 && Math.abs(time - prev.end) <= .05 &&
+        pitch !== prev.pitch && Math.abs(pitch - prev.pitch) <= 5;
+      lines.set(track, {start:time, end:time+duration, pitch, short:tech.stacc || duration < .16});
+    }
+    const legatoIn = joined || slur === 'continue' || slur === 'stop';
     const legatoOut = slur === 'continue' || slur === 'start';
     const art = tech.pizz ? 'pizz' : tech.stacc || (!tech.arco && !opts.heldBow && duration < .16) ? 'short' : 'arco';
     let layer = Number(velocity >= 87);
@@ -276,7 +292,30 @@
     src.buffer = sample.buffer;
     const rate = Math.pow(2, (pitch - sample.root) / 12);
     src.playbackRate.value = rate;
-    const release = legatoOut ? .026 : art === 'arco' ? .16 : .11;
+    const release = legatoOut ? .026 : flute ? (art === 'short' ? .075 : duration > .7 ? .23 : .12) : art === 'arco' ? .16 : .11;
+    if (flute) {
+      src.finishFlute = now => {
+        if (time > now) { src.stop(now); return; }
+        if (time + duration <= now + .025) return; // already has its release
+        gain.gain.cancelAndHoldAtTime(now);
+        gain.gain.setTargetAtTime(0, now, .043);
+        src.stop(now + .26);
+      };
+      if (art === 'arco') {
+        // Subtle pressure changes, retaining the recorded player's own vibrato.
+        src.detune.setValueAtTime(legatoIn ? 0 : -5, time);
+        src.detune.linearRampToValueAtTime(0, time + Math.min(.08, duration * .3));
+        if (duration > .45) {
+          for (let dt = .24; dt < duration * .85; dt += .016) {
+            const depth = tech.vib || tech.wvib ? 9 : 2.4;
+            const cents = depth * Math.min(1,(dt-.24)/.48) * Math.sin(6.283185*(4.9*dt+.055*Math.sin(6*dt)));
+            src.detune.linearRampToValueAtTime(cents, time + dt);
+          }
+          src.detune.linearRampToValueAtTime(0, time + duration * .9);
+          src.detune.linearRampToValueAtTime(legatoOut ? 0 : -4, time + duration);
+        }
+      }
+    }
     const skipAttack = legatoIn ? Math.min(.072, sample.buffer.duration / 8) : 0;
     const offset = opts.heldBow && sample.loop ? sample.loop[0] : (sample.speak ?? sample.offset) + skipAttack;
     if (sample.loop && (opts.heldBow || offset + (duration + release) * rate > sample.loop[1])) {
@@ -288,18 +327,29 @@
     const level = LEVEL[id] ?? .85 * 10 ** (CONFIG.violinBoostDb / 20);
     // the velocity alone decides the loudness: every sample is first brought to the bank's level (norm)
     const peak = (.16 + .84 * (velocity / 127) ** 1.45) * level * (sample.norm || 1);
-    const attack = Math.min(duration * .25, legatoIn ? .016 : art === 'arco' ? .022 : .003);
+    const attack = Math.min(duration * .25, flute && art === 'arco' ?
+      (legatoIn ? .019 : tech.accent ? .009 : .054 - .035 * velocity / 127) : legatoIn ? .016 : art === 'arco' ? .022 : .003);
     gain.gain.setValueAtTime(.0001, time);
     let endValue = peak;
     if (sample.level && sample.env && duration > attack + .005) {
       // arco: follow the recording so its level stays steady (the bow's slow start raised, its swells lowered)
       const curve = levelCurve(sample, offset, rate, attack, duration, src.loop ? sample.loop : null);
+      if (flute) {
+        const shape = Math.min(1, duration / .95);
+        for (const pt of curve) {
+          const u = pt[0] / duration;
+          const arch = Math.sin(Math.PI*u);
+          const pressure = 1 + shape*(.16*arch - .17*u*u) + (tech.accent ? .18*Math.exp(-pt[0]/.08) : 0);
+          pt[1] = pressure * Math.pow(pt[1], .76 + .24*Math.max(0,1-pt[0]/.18));
+        }
+      }
       gain.gain.linearRampToValueAtTime(Math.max(.0001, peak * curve[0][1]), time + attack);
       for (let i = 1; i < curve.length; i++) gain.gain.linearRampToValueAtTime(Math.max(.0001, peak * curve[i][1]), time + curve[i][0]);
       endValue = Math.max(.0001, peak * curve[curve.length - 1][1]);
     } else gain.gain.linearRampToValueAtTime(peak, time + attack);
     gain.gain.setValueAtTime(endValue, time + duration);
     if (legatoOut) gain.gain.linearRampToValueAtTime(.0001, time + duration + release);
+    else if (flute) gain.gain.setTargetAtTime(0,time+duration,release/5);
     else gain.gain.exponentialRampToValueAtTime(.0001, time + duration + release);
     if (tone) src.connect(tone).connect(gain).connect(input); else src.connect(gain).connect(input);
     src.onended = () => { src.disconnect(); gain.disconnect(); if (tone) tone.disconnect(); };

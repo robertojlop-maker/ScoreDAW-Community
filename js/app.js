@@ -61,6 +61,7 @@
 
   /* ======================================================== VIEWS ===== */
   app.showView = function (v) {
+    v=SDAW.workspaces.resolve(v);
     app.view = v;
     if (app.wakeFrame) app.wakeFrame();
     $$('#editorTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.view === v));
@@ -139,10 +140,13 @@
   app.renderEditor = function () {
     if (SDAW.cancelRender) SDAW.cancelRender('editor');   // drawn now: a redraw already waiting for the next frame is not needed
     const v = app.view;
+    const resolved=SDAW.workspaces.resolve(v);
+    if(resolved!==v)return app.showView(resolved);
     const tools = $('#editorTools');
     tools.innerHTML = '';
-    if (v !== 'mixer' && v !== 'instrument') $('#editorMini').replaceChildren(miniTransport()); else $('#editorMini').replaceChildren();
-    if (v === 'pattern') { SDAW.pattern.render(); SDAW.pattern.tools(tools); }
+    if (v !== 'wave' && v !== 'mixer' && v !== 'instrument') $('#editorMini').replaceChildren(miniTransport()); else $('#editorMini').replaceChildren();
+    if (v==='wave') SDAW.workspaces.wave(tools);
+    else if (v === 'pattern') { SDAW.pattern.render(); SDAW.pattern.tools(tools); }
     else if (v === 'pianoroll') { SDAW.pianoroll.render(); SDAW.pianoroll.tools(tools); }
     else if (v === 'mixer') { SDAW.mixer.render(); SDAW.mixer.tools(tools); }
     else if (v === 'instrument') { SDAW.instrumentView.render(); SDAW.instrumentView.tools(tools); }
@@ -206,6 +210,8 @@
   app.toggleRecord = async function () {
     if (SDAW.trackFreeze?.busy || SDAW.guidedExport?.busy) return SDAW.toast('Wait for rendering or export to finish.');
     if (SDAW.liveRecording?.busy()) { await SDAW.liveRecording.stop(); return; }
+    const selected=SDAW.store.selTrack();
+    if(!app.recording&&selected?.type==='audio'&&!selected.frozen)return SDAW.liveRecording.open(selected);
     app.recording = !app.recording;
     const armed = SDAW.recorder.armedTrack();
     if (app.recording && armed) {
@@ -236,6 +242,7 @@
     $('#btnPlay').textContent = SDAW.audio.playing ? '❚❚' : prep ? '⏳' : '▶';
     $('#btnPlay').title = prep ? 'Loading the instruments… the song starts by itself' : '';
     $('#btnPause').disabled = !(SDAW.audio.playing || SDAW.audio.preparing);
+    document.body.classList.toggle('notes-recording',!!app.recording);
     $('#btnRec').classList.toggle('on', app.recording);
     $('#btnRec').classList.toggle('audio', !!SDAW.recorder.take);
     $('#btnLoop').classList.toggle('on', SDAW.audio.loop.on);
@@ -255,6 +262,9 @@
 
   function updateLcd(tick) {
     const song = SDAW.store.song;
+    // 0.1.67 · PAT mode: the clock shows the bar of the SONG where the looped pattern is (Roberto,
+    // 2026-12-25), like the score's playback line, not the bar inside the pattern (it used to say Bar 1)
+    if (SDAW.audio.patternMode) tick += app.patPreview ? (app.previewOffset || 0) : (SDAW.notation.patternPlace ? SDAW.notation.patternPlace() : 0);
     const sec = tick * 60 / song.tempo / CONFIG.grid.ticksPerBeat;
     const t = Math.floor(tick);
     // write only what changed (a text write makes the browser lay out the page again)
@@ -346,16 +356,20 @@
       if (!window.confirm(pack.missing.length + ' sample(s) of this project are not on this computer and cannot be put in the file:\n' + names + '\n\nSave the project without them?')) { SDAW.toast('Not saved'); return false; }
     }
     const text = JSON.stringify(Object.assign({}, song, { embeddedSamples: pack.list }));
-    const name = (song.title || 'song').replace(/[^\w\- ]/g, '') + '.sdaw.json';
+    const savedJson = JSON.stringify(song);           // 0.1.66 · what "saved" means for the unsaved-changes mark
+    const name = SDAW.fileSafe(song.title, 'song') + '.sdaw.json';   // 0.1.66 · accents and ñ are kept
     const note = pack.missing.length ? ' · ⚠ without ' + pack.missing.length + ' missing sample(s)' : (pack.list.length ? ' · ' + pack.list.length + ' sample(s) inside' : '');
     if (window.showSaveFilePicker) {
       try {
-        let h = !saveAs && app.fileHandle && app.fileHandleSong === song ? app.fileHandle : null;
+        // 0.1.66 · the file belongs to the opened project (store.projectSerial). Before, it was tied to the
+        // song object, which Undo / Redo replace, so Ctrl+S asked for a file again after any undo.
+        let h = !saveAs && app.fileHandle && app.fileHandleProject === SDAW.store.projectSerial ? app.fileHandle : null;
         if (!h) h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'ScoreDAW project', accept: { 'application/json': ['.json'] } }] });
         SDAW.toast('Saving…');
         const w = await h.createWritable();           // writes a temporary copy: the old file stays until close()
         try { await w.write(text); await w.close(); } catch (err) { try { await w.abort(); } catch (e2) { /* already closed */ } throw err; }
-        app.fileHandle = h; app.fileHandleSong = song;
+        app.fileHandle = h; app.fileHandleProject = SDAW.store.projectSerial;
+        app.markSaved(savedJson);
         SDAW.toast('💾 Project saved: ' + h.name + note);
         return true;
       } catch (err) {
@@ -371,14 +385,22 @@
     const result = SDAW.desktop && SDAW.desktop.on && SDAW.desktop.waitDownload ? SDAW.desktop.waitDownload(name) : null;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    if (!result) { SDAW.toast('⇩ Project downloaded: ' + name + note + ' (see the browser downloads)'); return true; }
+    if (!result) { app.markSaved(savedJson); SDAW.toast('⇩ Project downloaded: ' + name + note + ' (see the browser downloads)'); return true; }
     const r = await result;                         // Windows: the "Save as" dialog answers
-    if (r.state === 'completed') { SDAW.toast('💾 Project saved: ' + (r.path || name) + note); return true; }
+    if (r.state === 'completed') { app.markSaved(savedJson); SDAW.toast('💾 Project saved: ' + (r.path || name) + note); return true; }
     if (r.state === 'cancelled') { SDAW.toast('Save cancelled — nothing was written'); return false; }
-    if (r.state === 'unknown') { SDAW.toast('⇩ Project sent to the "Save as" dialog: ' + name + note); return true; }   // ScoreDAW.exe older than this version
+    if (r.state === 'unknown') { app.markSaved(savedJson); SDAW.toast('⇩ Project sent to the "Save as" dialog: ' + name + note); return true; }   // ScoreDAW.exe older than this version
     SDAW.toast('⚠ Could not save: ' + (r.reason || 'write error') + ' — the previous file is unchanged'); return false;
   };
-  app.openFile = function () { $('#fileOpen').click(); };
+  /**
+   * File → Open. 0.1.66 · asks first when the current project has unsaved changes (Save / Don't save /
+   * Cancel). The file dialog needs a recent click: after a slow "Save as" a small window asks for it.
+   */
+  app.openFile = async function () {
+    if (!(await app.guardUnsaved('open another project'))) return;
+    if (!navigator.userActivation || navigator.userActivation.isActive) $('#fileOpen').click();
+    else SDAW.confirm('Open a project', 'Your project was saved. Choose the project to open.', 'Open…', () => $('#fileOpen').click());
+  };
   /**
    * The ONE loader of project files (File → Open, and a .sdaw.json opened with ScoreDAW.exe):
    * checks the structure and the version, restores the embedded samples, and only then replaces
@@ -391,9 +413,11 @@
     if (bad) throw new Error(bad);
     const emb = song.embeddedSamples || []; delete song.embeddedSamples;
     SDAW.migrateSong(SDAW.deepCopy(song));          // a test conversion: errors here leave the current project open
+    if (app.busyRecording()) throw new Error('finish recording, importing or saving your take first');
     if (emb.length) await SDAW.samples.importEmbedded(emb);
-    app.fileHandle = null;
-    app.loadSong(song);
+    // 0.1.66 · loadSong can refuse (recording): then nothing changes and no "Opened" message is shown
+    // (before, the toast said "Opened" and Ctrl+S lost its file although the old project stayed open)
+    if (app.loadSong(song) === false) throw new Error('finish recording, importing or saving your take first');
     SDAW.toast('Opened: ' + (name || song.title || 'project') + (emb.length ? ' · ' + emb.length + ' sample(s) restored' : ''));
     return song;
   };
@@ -402,8 +426,10 @@
     e.target.value = '';
     f.text().then(text => app.openProjectText(text, f.name)).catch(err => SDAW.toast('⚠ Could not open ' + f.name + ': ' + err.message + ' — the current project is still open'));
   }
+  /** A recording (or a take waiting to be saved) is in progress: no other song can be opened now */
+  app.busyRecording = () => !!(SDAW.liveRecording?.busy() || SDAW.recorder.take || SDAW.recStudio?.rec || app.recording || SDAW.recorder.failedTake);
   app.loadSong = function (song, keepUndo) {
-    if (SDAW.liveRecording?.busy() || SDAW.recorder.take || SDAW.recStudio?.rec || app.recording || SDAW.recorder.failedTake) {
+    if (app.busyRecording()) {
       SDAW.toast('Finish recording, importing or saving your take before opening another song.');
       return false;
     }
@@ -414,6 +440,31 @@
     SDAW.audio.stopTick = 0;
     SDAW.audio.loop = { on: false, start: 0, end: null };
     SDAW.store.load(song, keepUndo);
+    // 0.1.66 · a song that was just opened or created has no unsaved changes. A song that replaces the
+    // current one inside the same project (keepUndo: Auto Generate Full Song, one undo step) keeps the mark.
+    if (!keepUndo) app.markSaved(JSON.stringify(SDAW.store.song));
+    else app.updateDirty();
+    // Warm the JS lead and its accompaniment without scheduling any notes.
+    const rig = SDAW.guitarRig, audio = SDAW.audio;
+    if (rig?.ok() && !audio.offline && song.tracks.some(t => {
+      if (t.mute || !t.clips?.length || !rig.active(t) || !['lespaul','jsHH'].includes(rig.model(t))) return false;
+      const s=rig.settings(t);
+      return s.singingLead > 0 || rig.jsLeadPresets().some(p=>Object.keys(p.diff).every(k=>s[k]===p.diff[k]));
+    })) {
+      // Fetch the DI bank in parallel with graph creation, starting with the first bar.
+      if (song.gen?.jsTheme && window.GL?.assetsAvailable?.()) {
+        for (const t of song.tracks) if (!t.mute && t.clips?.length && rig.active(t))
+          rig.preload(t)?.catch(() => {});
+      }
+      setTimeout(() => {
+      if (SDAW.store.song !== song || audio.offline || audio.playing || audio.preparing) return;
+      try {
+        audio.init();
+        const active=song.tracks.filter(t=>!t.mute && t.clips?.length);
+        Promise.allSettled(active.map(t=>rig.active(t)?rig.whenReady(t):SDAW.bass?.whenReady(t)));
+      } catch (error) { console.warn('Lead preload deferred to Play',error); }
+      },0);
+    }
     syncParams();
     app.syncTransport();
   };
@@ -489,6 +540,7 @@
     let json;
     try { json = JSON.stringify(SDAW.store.song); } catch (e) { return Promise.resolve(false); }
     const KEY = CONFIG.app.storageKey;
+    app.updateDirty(json);
     const done = (ok, err) => {
       app.autosaveState = { ok, at: Date.now(), err: err ? String(err.message || err) : '' };
       SDAW.bus.emit('autosave', app.autosaveState);
@@ -510,28 +562,102 @@
     }
   };
   const autosave = SDAW.debounce(autosaveBody, 800);
+
+  /* ------------------------------------------------ 0.1.66 · UNSAVED CHANGES --- *
+   * app.savedJson is the song as it was last opened, created or saved to a file (null = changes that
+   * were never saved, for example an autosaved song restored after a restart). The window title shows
+   * "• " before the song title while there are unsaved changes, and New project / Open / Exit ask
+   * "Save changes?" only then. The mark survives a restart through localStorage (<autosave key>.dirty). */
+  app.savedJson = null;
+  app.discardedJson = null;                    // the user answered "Don't save" for exactly this state
+  const DIRTY_KEY = () => CONFIG.app.storageKey + '.dirty';
+  app.isDirty = function (json) {
+    json = json || JSON.stringify(SDAW.store.song);
+    return json !== app.savedJson;
+  };
+  app.updateDirty = function (json) {
+    const dirty = app.isDirty(json);
+    app.dirty = dirty;
+    const title = (SDAW.store.song && SDAW.store.song.title) || 'Song';
+    document.title = (dirty ? '• ' : '') + title;
+    try { localStorage.setItem(DIRTY_KEY(), dirty ? '1' : '0'); } catch (e) { /* the mark is only a convenience */ }
+    return dirty;
+  };
+  app.markSaved = function (json) {
+    app.savedJson = json || JSON.stringify(SDAW.store.song);
+    app.discardedJson = null;
+    app.updateDirty(app.savedJson);
+  };
+  /** Save / Don't save / Cancel. Resolves 'save' | 'discard' | 'cancel' */
+  app.askSaveChanges = function (what) {
+    return new Promise(resolve => {
+      const title = (SDAW.store.song && SDAW.store.song.title) || 'this song';
+      let done = false;
+      const finish = answer => { if (done) return; done = true; back.remove(); document.removeEventListener('keydown', onKey, true); resolve(answer); };
+      const onKey = e => {
+        if (!back.isConnected) { finish('cancel'); return; }          // the window was closed by other code
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish('cancel'); }
+      };
+      const back = el('div', { class: 'modal-back', onmousedown: e => { if (e.target === back) finish('cancel'); } }, [
+        el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Save changes', style: { width: '520px' } }, [
+          el('h3', { style: { marginTop: 0 } }, 'Save changes?'),
+          el('p', { style: { whiteSpace: 'pre-line', color: 'var(--text-dim)', lineHeight: 1.5 } },
+            '"' + title + '" has changes that are not saved in a project file.\nSave them before you ' + what + '?'),
+          el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '14px' } }, [
+            el('button', { class: 'btn', onclick: () => finish('cancel') }, 'Cancel'),
+            el('button', { class: 'btn danger-btn', onclick: () => finish('discard') }, "Don't save"),
+            el('button', { class: 'btn primary', onclick: () => finish('save') }, '💾 Save')
+          ])
+        ])
+      ]);
+      document.addEventListener('keydown', onKey, true);
+      $('#modalRoot').appendChild(back);
+    });
+  };
+  /** true = go on (nothing to save, saved, or "Don't save"); false = stay */
+  app.guardUnsaved = async function (what) {
+    const json = JSON.stringify(SDAW.store.song);
+    if (!app.isDirty(json) || json === app.discardedJson) return true;
+    const answer = await app.askSaveChanges(what);
+    if (answer === 'cancel') return false;
+    if (answer === 'discard') { app.discardedJson = json; return true; }
+    return !!(await app.saveFile());
+  };
+  /** File → New project (Ctrl+N, the New button): the welcome screen, after the unsaved-changes question */
+  app.newProject = async function () {
+    if (await app.guardUnsaved('start a new project')) app.showWelcome();
+  };
+  /** File → Exit: asks only when there are unsaved changes */
+  app.exitApp = async function () {
+    if (!(await app.guardUnsaved('exit ScoreDAW'))) return;
+    SDAW.desktop.call('close');
+  };
   app.autosaveNow = autosaveBody;            // immediate (Windows version, before closing)
 
   /* ======================================================== MENUS ===== */
   const MENUS = {
-    File: [['New project…', 'Ctrl+N', () => app.showWelcome()], ['Open…', 'Ctrl+O', () => app.openFile()], ['Save', 'Ctrl+S', () => app.saveFile()], ['Save as…', 'Ctrl+Shift+S', () => app.saveFile(true)], null, ['⇪ Export…', 'Ctrl+E', () => SDAW.exporter.open()], ['Exchange with other DAWs…', '', () => SDAW.exchange.open()], ['Export audio (WAV / MP3)…', '', () => SDAW.exporter.open('audio')], ['Export MIDI…', '', () => SDAW.exporter.open('midi')], ['Export MusicXML (Guitar Pro / MuseScore)…', '', () => SDAW.exporter.open('xml')], ['Print / Save as PDF…', 'Ctrl+P', () => SDAW.exporter.open('print')], null,
+    File: [['New project…', 'Ctrl+N', () => app.newProject()], ['Open…', 'Ctrl+O', () => app.openFile()], ['Save', 'Ctrl+S', () => app.saveFile()], ['Save as…', 'Ctrl+Shift+S', () => app.saveFile(true)], null, ['⇪ Export…', 'Ctrl+E', () => SDAW.exporter.open()], ['Exchange with other DAWs…', '', () => SDAW.exchange.open()], ['Export audio (WAV / MP3)…', '', () => SDAW.exporter.open('audio')], ['Export MIDI…', '', () => SDAW.exporter.open('midi')], ['Export MusicXML (Guitar Pro / MuseScore)…', '', () => SDAW.exporter.open('xml')], ['Print / Save as PDF…', 'Ctrl+P', () => SDAW.exporter.open('print')], null,
+      ['Lyrics catalog · EN / ES…', '', () => SDAW.lyricCatalog.open()],
       ['Rock Singer · D26 · Every Day With You…', '', () => SDAW.d26.example()],
       ['Pop Singer · P03 B · A cappella…', '', () => SDAW.d26.example('p03b')],
       ['Import audio…', '', () => SDAW.liveRecording.pickFile('audio', SDAW.store.sel.cursor)],
       ['Import MIDI…', '', () => SDAW.liveRecording.pickFile('midi', SDAW.store.sel.cursor)], null,
       ['Settings…', 'Ctrl+,', () => SDAW.settings.open()], ['Audio devices…', '', () => SDAW.settings.open('audio')], ['MIDI devices…', '', () => SDAW.settings.open('midi')], ['Library folders…', '', () => SDAW.settings.open('folders')], null, ['Song title…', '', () => app.renameSong()],
-      ...(window.chrome?.webview ? [null, ['Exit', 'Alt+F4', () => {
-        if (window.confirm('Exit ScoreDAW? Cancel to save your project first with Ctrl+S.')) SDAW.desktop.call('close');
-      }]] : [])],
+      ...(window.chrome?.webview ? [null, ['Exit', 'Alt+F4', () => app.exitApp()]] : [])],
     Edit: [['Undo', 'Ctrl+Z', () => SDAW.store.undo()], ['Redo', 'Ctrl+Y', () => SDAW.store.redo()], null, ['Delete selected notes', 'Del', () => SDAW.store.deleteSelectedNotes()], ['Select all notes of track', 'Ctrl+A', () => selectAll()]],
-    Track: [['Add track…', '', (e) => $('#btnAddTrack').click()], ['Duplicate selected track', '', () => dupTrack()], ['Delete selected track', '', () => delTrack()], null,
+    Track: [['Vocal delivery… (keep notes and lyrics)', '', () => SDAW.delivery.menu(SDAW.store.track(SDAW.store.sel.trackId))], ['Add audio track', '', () => SDAW.liveRecording.addTrack()], ['Add track…', '', (e) => $('#btnAddTrack').click()], ['Duplicate selected track', '', () => dupTrack()], ['Delete selected track', '', () => delTrack()], null,
       ['New notes pattern', '', () => SDAW.store.newPattern('notes', 'Pattern ' + (SDAW.store.song.patterns.length + 1), SDAW.barTicks())], ['New drum pattern', '', () => SDAW.store.newPattern('drums', 'Beat ' + (SDAW.store.song.patterns.length + 1), SDAW.barTicks())],
-      ['Song length…', '', () => SDAW.ask('Song length in bars', String(SDAW.store.song.bars), v => SDAW.store.mutate('Song length', s => { s.bars = Math.max(1, parseInt(v, 10) || s.bars); }))],
+      ['Song length…', '', () => SDAW.ask('Song length in bars', String(SDAW.store.song.bars), v => {
+        const want = Math.max(1, parseInt(v, 10) || SDAW.store.song.bars);
+        SDAW.store.mutate('Song length', s => { s.bars = want; });
+        // 0.1.66 · blocks keep the song long enough to hold them: say so instead of ignoring the value
+        if (SDAW.store.song.bars > want) SDAW.toast('The song has blocks up to bar ' + SDAW.store.song.bars + ': delete or shorten them first to make it ' + want + ' bars long.');
+      })],
       ['Connect sound folder…', '', () => SDAW.samples.connectFolder()]],
-    Score: [['Score + Tab', 'F6', () => app.showView('scoretab')], ['Score only', 'F4', () => app.showView('score')], ['Tab only', 'F5', () => app.showView('tab')], null, ['Insert chord (Chord Builder)', '', () => SDAW.input.setMode('chords')]],
+    Score: [['Score + Tab', 'F6', () => SDAW.workspaces.open('scoretab')], ['Score only', 'F4', () => SDAW.workspaces.open('score')], ['Tab only', 'F5', () => SDAW.workspaces.open('tab')], null, ['Insert chord (Chord Builder)', '', () => SDAW.input.setMode('chords')]],
     Settings: [['Vocal rendering…', '', () => SDAW.settings.open('voice')], ['All settings…', 'Ctrl+,', () => SDAW.settings.open('audio')]],
     Tools: [['✨ Auto Generate Track (melody / harmony / bass / drums)…', 'Ctrl+G', () => SDAW.autogen.open()], ['🎼 Auto Generate Full Song (genre, key, band)…', 'Ctrl+Shift+G', () => SDAW.songgen.open()], null, ['Song Builder (start with a style)…', '', () => app.showWelcome()], ['Load style groove…', '', () => app.showView('pattern')], null, ['Metronome', 'M', () => toggleMetronome()], ['Simple mode', '', () => app.setMode('simple')], ['Pro mode', '', () => app.setMode('pro')]],
-    View: [['Pattern', 'F2', () => app.showView('pattern')], ['Piano Roll', 'F3', () => app.showView('pianoroll')], ['Mixer', 'F7', () => app.showView('mixer')], ['Generator (instrument panel)', 'F8', () => app.showView('instrument')], null, ['Library panel', 'Alt+1', () => SDAW.layout.toggle('libOpen')], ['Song / Arrange panel', 'Alt+2', () => SDAW.layout.toggle('arrOpen')], ['Input panel', 'Alt+3', () => SDAW.layout.toggle('inOpen')], ['Editor panel', 'Alt+4', () => SDAW.layout.toggle('edOpen')], ['Inspector panel', 'Alt+5', () => SDAW.layout.toggle('inspOpen')], ['Reset panel layout', 'Alt+0', () => SDAW.layout.reset()], null, ['Interface: Auto size', 'Ctrl+0', () => app.changeScale(0)], ['Interface: larger', 'Ctrl +', () => app.changeScale(1)], ['Interface: smaller', 'Ctrl −', () => app.changeScale(-1)]],
+    View: [['Classic layout','',()=>SDAW.workspaces.switchTo('classic')],['DAW layout','',()=>SDAW.workspaces.switchTo('daw')],['Score layout','',()=>SDAW.workspaces.switchTo('score')],null,['Pattern', 'F2', () => SDAW.workspaces.open('pattern')], ['Piano Roll', 'F3', () => SDAW.workspaces.open('pianoroll')], ['Mixer', 'F7', () => SDAW.workspaces.open('mixer')], ['Generator (instrument panel)', 'F8', () => SDAW.workspaces.open('instrument')], null, ['Library panel', 'Alt+1', () => SDAW.layout.toggle('libOpen')], ['Song / Arrange panel', 'Alt+2', () => SDAW.layout.toggle('arrOpen')], ['Input panel', 'Alt+3', () => SDAW.layout.toggle('inOpen')], ['Editor panel', 'Alt+4', () => SDAW.layout.toggle('edOpen')], ['Inspector panel', 'Alt+5', () => SDAW.layout.toggle('inspOpen')], ['Mano izquierda · Guitar hand', 'F9', () => SDAW.hand.toggle()], ['Reset panel layout', 'Alt+0', () => SDAW.layout.reset()], null, ['Interface: Auto size', 'Ctrl+0', () => app.changeScale(0)], ['Interface: larger', 'Ctrl +', () => app.changeScale(1)], ['Interface: smaller', 'Ctrl −', () => app.changeScale(-1)]],
     Help: [
       ['User Manual (English)', '', () => app.openManual('en')],
       ['Manual de usuario (Español)', '', () => app.openManual('es')],
@@ -563,7 +689,8 @@
   function closeMenus() { $$('.menu-item.open').forEach(m => m.classList.remove('open')); const d = $('#menuDrop'); if (d) d.remove(); }
 
   function selectAll() { const p = SDAW.pianoroll.current(); if (p) SDAW.store.selectNotes(p.notes.map(n => n.id)); }
-  function dupTrack() { const t = SDAW.store.selTrack(); if (!t) return; SDAW.store.mutate('Duplicate track', song => { const c = SDAW.deepCopy(t); c.id = SDAW.uid('trk'); c.name += ' (copy)'; c.clips.forEach(cl => { cl.id = SDAW.uid('clp'); }); song.tracks.splice(song.tracks.indexOf(t) + 1, 0, c); }); }
+  // 0.1.66 · the copy gets its own patterns and keeps its lyrics (model.js duplicateTrackRaw)
+  function dupTrack() { const t = SDAW.store.selTrack(); if (!t) return; SDAW.store.mutate('Duplicate track', song => { SDAW.store.duplicateTrackRaw(song, t); }); }
   function delTrack() { const t = SDAW.store.selTrack(); if (!t) return; SDAW.store.mutate('Delete track', song => { song.tracks = song.tracks.filter(x => x !== t); }); SDAW.audio.removeTrack(t.id); SDAW.store.validateSelection(); SDAW.bus.emit('selection', { type: 'track' }); }
   function toggleMetronome() { CONFIG.audio.metronome = !CONFIG.audio.metronome; app.syncTransport(); SDAW.toast('Metronome ' + (CONFIG.audio.metronome ? 'ON' : 'OFF')); }
 
@@ -759,7 +886,7 @@
     }
     // global with Ctrl
     if (ctrl) {
-      const map = { ',': () => SDAW.settings.open(), g: () => (e.shiftKey ? SDAW.songgen.open() : SDAW.autogen.open()), e: () => SDAW.exporter.open(), p: () => SDAW.exporter.open('print'), z: () => SDAW.store.undo(), y: () => SDAW.store.redo(), s: () => app.saveFile(e.shiftKey), o: () => app.openFile(), n: () => app.showWelcome(), a: selectAll, '=': () => app.changeScale(1), '+': () => app.changeScale(1), '-': () => app.changeScale(-1), '0': () => app.changeScale(0) };
+      const map = { ',': () => SDAW.settings.open(), g: () => (e.shiftKey ? SDAW.songgen.open() : SDAW.autogen.open()), e: () => SDAW.exporter.open(), p: () => SDAW.exporter.open('print'), z: () => SDAW.store.undo(), y: () => SDAW.store.redo(), s: () => app.saveFile(e.shiftKey), o: () => app.openFile(), n: () => app.newProject(), a: selectAll, '=': () => app.changeScale(1), '+': () => app.changeScale(1), '-': () => app.changeScale(-1), '0': () => app.changeScale(0) };
       if (app.focusZone === 'arrange' && ['d', 'c', 'v'].includes(k.toLowerCase()) && SDAW.arrange.handleKey(e)) { e.preventDefault(); return; }
       const f = map[k.toLowerCase()];
       if (f && !(app.focusZone === 'notation' && (k === 'ArrowLeft' || k === 'ArrowRight'))) { e.preventDefault(); f(); return; }
@@ -767,7 +894,7 @@
     if (SDAW.layout.handleKey(e)) { e.preventDefault(); return; }
     if (k === ' ' && e.shiftKey) { e.preventDefault(); app.playViewPattern(); return; }
     if (k === ' ') { e.preventDefault(); app.togglePlay(); return; }
-    const fkeys = { F1: () => app.showHelp(), F2: () => app.showView('pattern'), F3: () => app.showView('pianoroll'), F4: () => app.showView('score'), F5: () => app.showView('tab'), F6: () => app.showView('scoretab'), F7: () => app.showView('mixer'), F8: () => app.showView('instrument') };
+    const fkeys = { F1: () => app.showHelp(), F2: () => SDAW.workspaces.open('pattern'), F3: () => SDAW.workspaces.open('pianoroll'), F4: () => SDAW.workspaces.open('score'), F5: () => SDAW.workspaces.open('tab'), F6: () => SDAW.workspaces.open('scoretab'), F7: () => SDAW.workspaces.open('mixer'), F8: () => SDAW.workspaces.open('instrument'), F9: () => SDAW.hand.toggle() };
     if (fkeys[k]) { e.preventDefault(); fkeys[k](); return; }
     if (k === 'Escape') { if (SDAW.arrange.clearRange) SDAW.arrange.clearRange(); SDAW.store.selectNotes([]); return; }
     if (k === 'Home') { app.rewindSong(); return; }
@@ -807,7 +934,7 @@
     graceMs: 700,          // keep full speed this long after the last movement / input
     restPollMs: 250        // resting: check the playhead this often (a seek without events still shows)
   };
-  let lastHeavyPlaybackFrame = 0, lastFrameTick = -1, lastFrameView = '';
+  let lastHeavyPlaybackFrame = 0, lastFrameTick = -1, lastFrameView = '', lastFramePlace = '';
   let frameReq = 0, restTimer = 0, lastMotion = 0;
   /** run the animation loop at full speed again (cheap to call often) */
   app.wakeFrame = function () {
@@ -826,14 +953,18 @@
   function frame() {
     frameReq = 0;
     const A = SDAW.audio;
-    const tick = A.getTick();
+    // 0.1.65 · the playheads and the clock show what is heard (scheduled position minus the output delay)
+    const tick = A.playing && A.heardTick ? A.heardTick() : A.getTick();
     if (A.preparing || wasPreparing) updateLcd(tick);
     wasPreparing = !!A.preparing;
-    const moved = A.playing || tick !== lastFrameTick || app.view !== lastFrameView;
+    // 0.1.67 · in PAT mode the clock shows the song bar of the looped pattern: a new PAT state or a new
+    // pattern place (another block selected) redraws it even when the transport is stopped
+    const place = A.patternMode ? 'p' + (app.patPreview ? app.previewOffset : (SDAW.notation.patternPlace ? SDAW.notation.patternPlace() : 0)) : 's';
+    const moved = A.playing || tick !== lastFrameTick || app.view !== lastFrameView || place !== lastFramePlace;
     // stopped and nothing moved: no clock / playhead writes (the loop used to rewrite them 60 times a
     // second even with the song stopped, keeping the browser busy laying out the page)
     if (moved) {
-      lastFrameTick = tick; lastFrameView = app.view;
+      lastFrameTick = tick; lastFrameView = app.view; lastFramePlace = place;
       updateLcd(tick);
       SDAW.arrange.updatePlayhead(tick);
       if (app.view === 'pattern') SDAW.pattern.updatePlayhead(tick);
@@ -847,6 +978,7 @@
       if (SDAW.input.mode === 'fretboard') SDAW.input.drawFretboard();
     }
     SDAW.input.updatePianoPlayback();             // light the piano keys of the notes that sound
+    SDAW.hand?.frame();
     nextFrame(moved || A.preparing || app.view === 'mixer');   // the mixer meters always move (they fall back to zero)
   }
 
@@ -866,8 +998,11 @@
     if (needsDemo) song = SDAW.buildSong('Pop');
     SDAW.audio.loop = { on: false, start: 0, end: null };
     SDAW.store.load(song);
+    // 0.1.66 · an autosaved song that had unsaved changes keeps the mark after a restart
+    const restoredDirty = !needsDemo && localStorage.getItem(CONFIG.app.storageKey + '.dirty') === '1';
+    if (restoredDirty) { app.savedJson = null; app.updateDirty(); } else app.markSaved();
     // a large project was autosaved in IndexedDB: open it as soon as it is read
-    if (bigAutosave) SDAW.samples.loadAutosave().then(json => { if (json) { const sg = JSON.parse(json); if (sg && sg.tracks) { app.loadSong(sg); app.selectDefaultTrack(); } } }).catch(() => {});
+    if (bigAutosave) SDAW.samples.loadAutosave().then(json => { if (json) { const sg = JSON.parse(json); if (sg && sg.tracks) { app.loadSong(sg); app.selectDefaultTrack(); if (restoredDirty) { app.savedJson = null; app.updateDirty(); } } } }).catch(() => {});
 
     buildMenus();
     bindParams(); syncParams();
@@ -880,7 +1015,7 @@
     SDAW.layout.init();
 
     // buttons
-    $('#btnNew').onclick = () => app.showWelcome();
+    $('#btnNew').onclick = () => app.newProject();
     $('#btnOpen').onclick = () => app.openFile();
     $('#btnSave').onclick = () => app.saveFile();
     $('#btnUndo').onclick = () => SDAW.store.undo();
@@ -901,7 +1036,7 @@
     $('#btnScaleDown').onclick = () => app.changeScale(-1);
     $('#btnHelp').onclick = $('#btnHelp2').onclick = () => app.showHelp();
     $('#btnSettings').onclick = () => SDAW.settings.open();
-    $$('#editorTabs .tab').forEach(b => b.addEventListener('click', () => app.showView(b.dataset.view)));
+    $$('#editorTabs .tab').forEach(b => b.addEventListener('click', () => SDAW.workspaces.open(b.dataset.view)));
 
     // focus zones
     $('#editorBody').addEventListener('mousedown', () => { if (['score', 'tab', 'scoretab'].includes(app.view)) app.focusZone = 'notation'; else app.focusZone = 'other'; }, true);

@@ -4,9 +4,10 @@
   const lab=D.vocalLab={};
   lab.plan=(t,phrases)=>{
     if(!phrases?.length)throw Error('Write a melody before exporting to the vocal lab.');
+    if(D.latin?.track(t))return D.latin.plan(t,phrases);
     const lines=phrases.map(ph=>({start:ph.startSec,end:ph.endSec,seed:ph.project.seed,...(ph.project.popTone?{popTone:ph.project.popTone}:{}),notes:ph.project.notes.map(n=>({...n}))}));
     if(!lines.some(l=>l.notes.some(n=>n.lyric||n.lyricWord)))throw Error('Enable lyrics on your lead vocal first.');
-    if(phrases.some(ph=>ph.project.language!=='en'))throw Error('The local singers currently support English lyrics.');
+    if(phrases.some(ph=>ph.project.language!=='en'))throw Error('Choose English or Español latino for these lyrics.');
     return {format:'ScoreDAW-D24-1',labVersion:26,timeUnit:'seconds',sampleRate:44100,
       title:D.store.song.title,tempo:D.store.song.tempo,track:t.name,voice:D.vozViva.params(t),lines};
   };

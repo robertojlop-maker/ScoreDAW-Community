@@ -129,15 +129,28 @@
 
   // Score the full duration, including changes beneath a held vowel.
   // Keep short passing notes and the original contour between chord anchors.
-  function contour(song,track,clip,line,origin,lo,hi,beat){
+  function contour(song,track,clip,line,origin,lo,hi,beat,memory){
     const units=new Map(track.lyrics.alignment.map(a=>[a.at,a]));
     const scale=SDAW.scalePCs(song.key,song.scale==='minor'?'Natural Minor':'Major');
     const seed=((song.gen?.seed||0)+Math.floor(origin/SDAW.barTicks(song)/4))>>>0;
     const kind=SDAW.autogen.sectionType(song.sections?.find(s=>s.start*SDAW.barTicks(song)===clip.start)?.name||'Verse');
     let pos=0,phrase=0,moves=0;
     const scoreLine=end=>{
-      const dir=kind==='pre'?1:([1,-1,0,1,-1,1,0,-1])[(seed+phrase+(kind==='chorus'?2:0))%8];
-      const last=line[end],climb=last.tech?.vocalClimax||kind==='pre';
+      // Vary the approach and the landing. Keep the first hook recognizable.
+      const section=song.sections?.find(s=>s.start*SDAW.barTicks(song)===clip.start);
+      const hook=kind==='chorus'&&phrase===0;
+      const key=units.get(clip.id+'|'+line[end].id+'|0')?.word||'';
+      const color=Array.from(key).reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,
+        ((hook?song.gen.seed:seed)+phrase*997)>>>0);
+      const blues=song.gen?.opts?.genre==='Blues';
+      const previous=memory.at(-1), echo=hook&&memory.find(e=>e.hook&&e.key===key);
+      const home=kind==='outro'||section===song.sections?.at(-1)&&end===line.length-1;
+      const slope=(blues?[3,-2,1,-3,4,-4,0,2]:[2,-3,4,-1,0,3,-4,1,-2,5])[
+        color%(blues?8:10)];
+      const answer=previous&&Math.sign(previous.jump)===Math.sign(slope)&&!hook&&!home;
+      const approach=echo?echo.jump:kind==='pre'?2+color%3:answer?-slope:slope;
+      const dir=Math.sign(approach);
+      const last=line[end],climb=last.tech?.vocalClimax;
       const first=pos;
       for(;pos<=end;pos++){
         const n=line[pos],at=origin+n.start,prev=pos>first?line[pos-1].pitch:null;
@@ -150,7 +163,7 @@
         for(const c of song.chords||[])if(c.tick>at+.001&&c.tick<at+n.dur-.001)
           chords.push({time:c.tick,pcs:chordAt(song,c.tick)||harmony});
         const motion=climb?1:dir;
-        const goal=ending&&prev!=null&&motion?prev+motion*2.6:
+        const goal=ending&&prev!=null?prev+(climb?3:approach):
           n.pitch+(climb?0:(pos===end-1?-motion:pos===first?0:Math.sin((pos-first)*1.4+phrase)*1.4));
         let best=Infinity,q=n.pitch;
         for(let pitch=lo;pitch<=hi;pitch++){
@@ -162,7 +175,18 @@
             const dist=Math.abs(prev-pitch);
             cost+=Math.max(0,dist-5)*2.1;
             if(dist===0)cost+=pos>first+1&&line[pos-2].pitch===prev?7:1.3;
-            if(ending&&motion&&Math.sign(pitch-prev)!==motion)cost+=3.6;
+            if(ending){
+              if(motion&&Math.sign(pitch-prev)!==motion)cost+=2;
+              if(!onChord)cost+=12;
+              if(echo)cost+=Math.abs(echo.pitch-pitch)*.9;
+              else if(previous){
+                if(previous.pitch===pitch)cost+=home?1:5;
+                if(previous.jump===pitch-prev)cost+=3;
+                if(memory.at(-2)?.pitch===pitch&&previous.pitch===pitch)cost+=5;
+              }
+              if(home&&harmony[0]===key)cost-=3;
+              if(dist>7)cost+=8;
+            }
           }
           if(long||ending)for(let j=0;j<chords.length;j++){
             const {time,pcs}=chords[j],weight=((chords[j+1]?.time??at+n.dur)-time)/n.dur;
@@ -173,6 +197,7 @@
         if(n.pitch!==q){n.pitch=q;moves++}
         if(n._vocalArcApplied)n._vocalArcApplied.pitch=q;
       }
+      if(end>first)memory.push({key,hook,pitch:last.pitch,jump:last.pitch-line[end-1].pitch});
       phrase++;
     };
     line.forEach((n,i)=>{if(units.get(clip.id+'|'+n.id+'|0')?.lineEnd||i===line.length-1)scoreLine(i)});
@@ -190,7 +215,8 @@
     const scale = SDAW.scalePCs(song.key, song.scale === 'minor' ? 'Natural Minor' : 'Major');
     const pats = new Map(song.patterns.map(p => [p.id,p])), seen = new Set();
     let moved = 0;
-    for (const clip of track.clips) {
+    const memory=[];
+    for (const clip of [...track.clips].sort((a,b)=>a.start-b.start)) {
       const p = pats.get(clip.patternId);
       if (!p?.notes?.length || seen.has(p.id)) continue;
       if (sections && !sections.some(s => clip.start >= s.start*bar && clip.start+clip.len <= (s.start+s.length)*bar+.001)) continue;
@@ -199,7 +225,7 @@
       const line = p.notes.slice().sort((a,b) => a.start-b.start);
       moved += shape(line, [], beat, lo, hi, at => ({chord:chordAt(song, origin+at),scale}), Math.floor(origin/bar), true);
       if(track.lyrics?.alignment?.length && song.gen?.by==='songgen' && !SDAW.STYLES[song.style]?.classical)
-        moved+=contour(song,track,clip,line,origin,lo,hi,beat);
+        moved+=contour(song,track,clip,line,origin,lo,hi,beat,memory);
     }
     return moved;
   };

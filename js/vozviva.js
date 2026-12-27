@@ -12,7 +12,18 @@
     library:{group:'Singing voice',icon:'🎤'},trackColor:'#ff8a3d',trackIcon:'🎤',
     voices:[
       {id:'m26',name:'Rock Singer · D26',role:'English',mode:'male',range:[45,76]},
-      {id:'p03b',name:'Pop Singer · P03 B',role:'English',mode:'male',range:[48,74]}
+      {id:'p03b',name:'Pop Singer · P03 B',role:'English',mode:'male',range:[48,74]},
+      {id:'soul01',name:'Soul Singer · B01',role:'English',mode:'male',range:[45,72]},
+      {id:'arena04f',name:'Arena Singer · A04 F',role:'English',mode:'male',range:[48,76]},
+      {id:'diva01j',name:'Diva Singer · V01 J',role:'English',mode:'female',range:[55,81]},
+      {id:'power01c',name:'Power Singer · W01',role:'English',mode:'female',range:[57,78]},
+      {id:'blues02c',name:'Blues Singer · B02 C',role:'English',mode:'male',range:[46,69]},
+      {id:'tropical04',name:'Tenor tropical · 04',role:'Español latino',mode:'male',range:[50,71]},
+      {id:'tropical06',name:'Tenor tropical · 06 seca',role:'Español latino',mode:'male',range:[50,71]},
+      {id:'profunda02',name:'Voz profunda · 02',role:'Español latino',mode:'male',range:[46,69]},
+      {id:'pablo08',name:'Tenor cálido · ES08 B',role:'Español latino',mode:'male',range:[48,70]},
+      {id:'jose08',name:'Voz profunda · ES08 A',role:'Español latino',mode:'male',range:[46,69]},
+      {id:'latino06',name:'Latin Singer · ES06',role:'Español latino',mode:'male',range:[46,69]}
     ],
     vowels:[['a','Aah'],['e','Eh'],['i','Ee'],['o','Oh'],['u','Ooh'],['mix','Mixed (aah · oh · eh)']],
     mixVowels:['a','o','e'],noteTech:{vib:'vibrato',trill:'trill'},
@@ -24,16 +35,50 @@
   const VOICE = Object.fromEntries(CONFIG_VV.voices.map(v => [v.id, v]));
   VV.items=CONFIG_VV.voices.map(v=>({
     name:v.name,trackName:'Lead Vocal',engine:'vozviva',type:'vocal',
-    source:v.name+' · English',params:{vv:{voice:v.id,technique:'belt',vowel:'a',room:false}},
-    helpFull:v.name+' sings your melody with English lyrics or vowels. Save the project to keep the uncompressed take.'
+    source:v.name+' · '+v.role,params:{vv:{voice:v.id,technique:'belt',vowel:'a',room:false}},
+    helpFull:v.name+' sings your melody with '+v.role+' lyrics or vowels. Save the project to keep the uncompressed take.'
   }));
   VV.singer=id=>Object.hasOwn(VOICE,id)?VOICE[id]:CONFIG_VV.voices[0];
   VV.item=id=>VV.items.find(it=>it.params.vv.voice===id)||VV.items[0];
-  VV.singerSelect=(id,change,label)=>SDAW.el('select',{'aria-label':label,'data-order':'keep',
-    onchange:e=>change(e.target.value)},CONFIG_VV.voices.map(v=>SDAW.el('option',
-      {value:v.id,selected:id===v.id?true:null},v.name)));
+  // Keep saved instrument names and voice IDs stable across versions.
+  const colors={
+    m26:['Rock','Grainy, driving chest voice with a rough edge'],
+    p03b:['Pop','Light, clean tone with clear rhythmic phrasing'],
+    soul01:['Soul','Warm low notes, smooth runs and a soft upper register'],
+    arena04f:['Arena','Bright, ringing tenor with sustained high notes'],
+    diva01j:['Diva','Airy entrances and agile, flowing runs'],
+    power01c:['Power','Open vowels and powerful, full high notes'],
+    blues02c:['Blues','Deep, raspy tone with strong upper notes'],
+    tropical04:['Tenor tropical','Español latino · Tenor expresivo, de timbre claro y vibrato discreto. Voz inicial del bolero.'],
+    tropical06:['Tenor tropical','Español latino · Voz más seca. Marca las consonantes y separa más las palabras.'],
+    profunda02:['Voz profunda','Español latino · Barítono cálido. Deja respirar las vocales y articula los finales con suavidad.'],
+    pablo08:['Tenor cálido','Español latino · B. Tenor cálido, íntimo y ligero, con vibrato fino.'],
+    jose08:['Voz profunda','Español latino · A. Voz cálida y profunda, con vibrato amplio y finales expresivos.'],
+    latino06:['Latino','Español latino · Clara. Warm male voice with articulated vowels and natural consonants']
+  };
+  VV.label=id=>{
+    const v=VV.singer(id);
+    return colors[v.id][0]+' · '+(v.mode==='female'?'Female':'Male')+' · '+v.name.split(' · ').pop();
+  };
+  VV.guide=(id,use)=>{
+    const el=SDAW.el,v=VV.singer(id);
+    const play=()=>{
+      SDAW.d26.stopPreview();
+      VV.previewItem(VV.item(v.id));
+    };
+    return el('div',{class:'singer-guide','data-voice':v.id},[
+      el('div',{},[el('strong',{},VV.label(v.id)),el('small',{},colors[v.id][1])]),
+      el('button',{type:'button',class:'chip-btn','aria-label':'Hear '+VV.label(v.id),title:'Listen without changing the track',onclick:play},'▶ Demo'),
+      ...(use?[el('button',{type:'button',class:'chip-btn',onclick:use},'Use')]:[])
+    ]);
+  };
+
+  VV.singerSelect=(id,change,label,automatic,language='en')=>SDAW.el('select',{'aria-label':label,'data-order':'keep',
+    onchange:e=>change(e.target.value)},(automatic?[{id:'auto',name:automatic},...CONFIG_VV.voices]:CONFIG_VV.voices).filter(v=>v.id==='auto'||!SDAW.latin||SDAW.latin.can(v.id,language)).map(v=>SDAW.el('option',
+      {value:v.id,selected:id===v.id?true:null},v.id==='auto'?v.name:VV.label(v.id))));
   VV.setSinger=(t,id)=>{
     if(!t||!Object.hasOwn(VOICE,id)||t.params?.vv?.voice===id)return;
+    if(SDAW.latin&&!SDAW.latin.can(id,SDAW.latin.track(t)?'es-419':'en'))return SDAW.toast('Change the lyric language first.');
     if(SDAW.audio?.playing||SDAW.audio?.preparing||SDAW.audio?.offline||SDAW.store.rendering||SDAW.liveRecording?.session||SDAW.d26.busy()){
       SDAW.toast('Stop playback or finish the vocal take before switching singers.');
       SDAW.inspector?.render();return;
@@ -43,10 +88,55 @@
     s.mutate('Change singer',()=>{
       t.params.vv={...VV.params(t),voice:id};
       t.instrument=item.name;t.source=item.source;
-      if(t.styleTrack==='vox'&&s.song.gen?.opts)s.song.gen.opts.realisticSinger=id;
+      if(s.song.gen?.duet&&['vox','vox2'].includes(t.styleTrack)){
+        s.song.gen.duet[t.styleTrack==='vox'?'lead':'partner']=id;
+        if(t.styleTrack==='vox2'&&s.song.gen.opts)s.song.gen.opts.duetSinger=id;
+      }
+      if(t.styleTrack==='vox'){
+        if(s.song.gen?.opts){
+          s.song.gen.opts.realisticSinger=id;
+          s.song.gen.opts.voice=VOICE[id].mode;
+          delete s.song.gen.opts.autoSinger;
+        }
+        if(s.song.vocals)s.song.vocals.gender=VOICE[id].mode;
+      }
       SDAW.rockVoices?.pin(s.song,t);
     });
   };
+  // Each audition uses three registers of ONE singer. Decide by phrase, never by note.
+  // A comfortable top for new melodies. The editor and saved performances
+  // retain the full range. Occasional high climaxes are still available.
+  VV.writingRange=(singer,options={})=>{
+    if(!singer)return [48,78];
+    const [lo,hi]=singer.range;
+    const seed=Number(options.seed)||1, arc=options.vocalArc||'natural';
+    if(arc==='off')return [lo,hi];
+    const lift=arc==='dramatic'?2:Math.abs(seed)%3;
+    const top=['tropical04','tropical06'].includes(singer.id)?69+lift:singer.id==='pablo08'?68+lift:['jose08','profunda02'].includes(singer.id)?67+lift:singer.id==='power01c'?76+lift:singer.id==='blues02c'?67+lift:singer.id==='diva01j'?75+lift:singer.id==='arena04f'?71+lift:
+      singer.id==='soul01'?(/blues/i.test(options.genre||'')?68:67)+lift:hi;
+    return [lo,Math.min(hi,top)];
+  };
+  VV.studioSinger=id=>id==='arena04f'||id==='diva01j'||id==='power01c'||id==='blues02c';
+  function studioTone(id,notes,p){
+    if(id==='power01c')return p.powerTone==='original'?'c':'cplus';
+    if(id==='blues02c')return 'c';
+    const diva=id==='diva01j',peak=Math.max(...notes.map(n=>n.midi));
+    if(peak<(diva?73:69))return diva?'gentle':'mix';
+    // A long closing melisma and high climaxes use the projected upper register.
+    let tail=0;
+    for(let i=notes.length-1;i>0&&!notes[i].lyric&&notes[i].lyricWord===notes[i-1].lyricWord;i--)tail++;
+    const high=peak>=(diva?77:72)||tail>=3||notes.some(n=>n.climax&&n.midi===peak);
+    return diva?(high?'open':'soft'):(high?'belt':'open');
+  }
+  VV.soulColours=[['auto','Auto · follow genre'],['strongA','Blues · B02 A · full highs'],...['A','B','C','D','E'].map(k=>[k,'Ballad · B01 '+k])];
+  VV.soulMode=p=>VV.soulColours.some(([id])=>id===p.soulTone)?p.soulTone:'auto';
+  function soulTone(p,notes){
+    const mode=VV.soulMode(p),song=SDAW.store.song;
+    if(mode!=='auto'&&mode!=='strongA')return mode;
+    const blues=mode==='strongA'||/blues/i.test(song.gen?.opts?.genre||song.style||'');
+    if(blues)return notes.some(n=>n.midi>=62)?'strongA':'E';
+    return ['A','B','C','D','E'][(song.gen?.opts?.seed>>>0)%5];
+  }
   VV.popColours=[['auto','Automatic · follow the song'],['pulso','Rhythmic verse'],['dulce','Soft and sweet'],
     ['puente','Bridge · build up'],['contraste','Strong and direct'],['cima','Climax · full voice']];
   VV.popMode=p=>VV.popColours.some(([id])=>id===p.popTone)?p.popTone:'auto';
@@ -106,7 +196,8 @@
     }
     if(t.engine==='vozviva'&&Object.hasOwn(VOICE,vv?.voice)){
       // Rename legacy instruments without rewriting personal track names or cached takes.
-      if(/^Voz Viva · Rock D26/.test(t.instrument||'')||t.instrument==='Rock D26'){
+      if(/^Voz Viva · Rock D26/.test(t.instrument||'')||t.instrument==='Rock D26'||
+          (['pablo08','jose08'].includes(vv.voice)&&/ · ES08 [AB]$/.test(t.instrument||'')&&t.instrument!==VV.item(vv.voice).name)){
         const item=VV.item(vv.voice);t.instrument=item.name;t.source=item.source;
       }
       return false;
@@ -173,12 +264,14 @@
       part: P.concertChoir ? ['s','a','t','b'][n.lane-1] || 's' : 'lead',
       lyric: track.lyrics?.enabled !== false ? String(n.lyric || '') : '',
       lyricWord: n.lyricWord || '', lyricKey: n.lyricKey || '', lyricIndex: n.lyricIndex || 0,
+      ...(SDAW.latin?.track(track)?{lyricExtend:!!n.lyricExtend,breakBefore:!!n.breakBefore}:{}),
       ...(Number.isFinite(n.energy)?{vocalEnergy:n.energy,vocalClimax:n.climax}: {})
     }));
     if(!track.lyrics?.enabled){
       const names={a:'ah',e:'eh',i:'ee',o:'oh',u:'ooh'};
       engineNotes.forEach((n,i)=>{
         const word=names[n.vowel]||'ah',held=i>0&&engineNotes[i-1].lyricWord===word&&n.beat-engineNotes[i-1].beat-engineNotes[i-1].length<.09;
+        if(SDAW.latin?.track(track))n.lyricExtend=held;
         n.lyric=held?'':word;n.lyricWord=word;n.lyricKey=word;n.lyricIndex=0;
       });
     }
@@ -193,17 +286,20 @@
     const controls = Object.assign({}, CONFIG_VV.voiceControls);
     const neuralLyrics = track.lyrics?.language === 'en' && voice.mode !== 'choir' && engineNotes.some(n => n.lyric.trim());
     // The previous preset ID is part of the seed used by the D26 lab. It is data, never a render path.
-    const identity = [track.lyrics?.language || 'es', P.voice==='p03b'?'p03b-v1':'m25', voice.mode, P.technique, P.room, engineNotes, controls, vibratos];
+    const identity = [track.lyrics?.language || 'es', VV.studioSinger(P.voice)?P.voice+'-v1':P.voice==='soul01'?'soul01-v1':P.voice==='p03b'?'p03b-v1':'m25', voice.mode, P.technique, P.room, engineNotes, controls, vibratos];
+    if(P.voice==='power01c')identity.push(studioTone(P.voice,notes,P));
     if (neuralLyrics) identity.unshift('approved-neural-1', P.expression);
     const body = JSON.stringify(identity);
     const project = {
-      schema: 'voz-viva', version: 1, name: 'ScoreDAW phrase', language: !track.lyrics?.enabled?'en':track.lyrics?.language || 'es',
+      schema: 'voz-viva', version: 1, name: 'ScoreDAW phrase', language: SDAW.latin?.track(track)?'es-419':!track.lyrics?.enabled?'en':track.lyrics?.language || 'es',
       mode: P.concertChoir ? 'choir' : voice.mode, voice: voice.id, vowel: 'auto', technique: P.technique, harmony: 'written',
       tempo: CONFIG_VV.engineTempo, lyricExpression: P.expression,
       seed: 1 + (hash53(body, 7) % 4294967294),            // the same phrase always sounds the same (and is cached)
       controls,
       notes: engineNotes
     };
+    if(VV.studioSinger(P.voice))project.popTone=studioTone(P.voice,notes,P);
+    if(P.voice==='soul01')project.popTone=soulTone(P,notes);
     if(P.voice==='p03b')project.popTone=popTone(P,notes);
     const last = notes.reduce((m, n) => Math.max(m, n.start + n.dur), startSec);
     return { key: 'vv' + hash53(body).toString(36), project, vibratos: neuralLyrics ? [] : vibratos, dry: !P.room, trackId: track.id, startSec, endSec: last, firstTick };
@@ -245,7 +341,7 @@
         Object.keys(CONFIG_VV.noteTech).forEach(k => { if (tech[k]) nt = CONFIG_VV.noteTech[k]; });
         const underlay = lyricsByNote.get((tick + frac).toFixed(5) + '|' + n.id) || n;
         notes.push({ tick, lane: n.voice, start: (tick + frac + swing(tick, frac)) * td, dur, midi: clamp(Math.round(n.pitch), 34, 88), vel: vel || 100, tech: nt, energy: Number.isFinite(tech.vocalEnergy)?tech.vocalEnergy:undefined, climax: !!tech.vocalClimax,
-          lyric: underlay.lyric || '', lyricWord: underlay.lyricWord || '', lyricKey: underlay.lyricKey || '', lyricIndex: underlay.lyricIndex || 0, lineEnd:!!underlay.lyricLineEnd });
+          lyric: underlay.lyric || '', lyricWord: underlay.lyricWord || '', lyricKey: underlay.lyricKey || '', lyricIndex: underlay.lyricIndex || 0, lyricExtend:!!underlay.lyricExtend,breakBefore:!!underlay.lyricBreakBefore,lineEnd:!!underlay.lyricLineEnd });
       });
     });
     return notes.sort((x, y) => x.start - y.start || y.midi - x.midi);
@@ -284,9 +380,9 @@
     // 1. rests and repeat jumps
     const groups = [];
     let cur = null, curEnd = -Infinity;
-    const pop=track.params?.vv?.voice==='p03b';
+    const pop=SDAW.latin?.track(track)||['p03b','soul01','arena04f','diva01j','power01c','blues02c'].includes(track.params?.vv?.voice);
     notes.forEach(n => {
-      const split=pop&&cur&&n.lyricIndex===0&&n.start>=curEnd-.005&&
+      const split=pop&&cur&&(!SDAW.latin?.track(track)||!n.lyricExtend)&&n.lyricIndex===0&&n.start>=curEnd-.005&&
         (cur.at(-1).lineEnd||boundaries.some(b=>b>cur.at(-1).start+.001&&b<=n.start+.001));
       if (!cur || split || n.start - curEnd >= CONFIG_VV.phraseGapSec || crosses(cur[cur.length - 1].tick, n.tick)) { cur = []; groups.push(cur); curEnd = -Infinity; }
       cur.push(n); curEnd = Math.max(curEnd, n.start + n.dur);
@@ -305,7 +401,7 @@
   function plansFor(index, td) {
     const tracks = vozTracks();
     // The playback index is rebuilt after score edits. Compare small fields only between audio ticks.
-    const sig = td + '|' + tracks.map(t=>[t.id,t.params?.vv?.voice,t.params?.vv?.popTone,t.params?.vv?.vowel,t.lyrics?.enabled,t.lyrics?.language,t.d26?.sampleId].join(',')).join('|');
+    const sig = td + '|' + tracks.map(t=>[t.id,t.params?.vv?.voice,t.params?.vv?.popTone,t.params?.vv?.soulTone,t.params?.vv?.powerTone,t.params?.vv?.vowel,t.lyrics?.enabled,t.lyrics?.language,t.d26?.sampleId].join(',')).join('|');
     if (memo.index === index && memo.sig === sig) return memo.plans;
     const plans = {};
     tracks.forEach(t => { plans[t.id] = buildPlan(t, index || {}, td); });
@@ -385,7 +481,9 @@
       el('select',{'aria-label':'Singer vowel',onchange:ev=>SDAW.store.mutate('Singer vowel',()=>{t.params.vv.vowel=ev.target.value})},
         CONFIG_VV.vowels.map(([value,name])=>el('option',{value,selected:P.vowel===value?true:null},name)))]);
     return [
-      el('div',{class:'insp-row'},[el('span',{},'Singer'),VV.singerSelect(P.voice,id=>VV.setSinger(t,id),'Track singer')]),
+      el('div',{class:'insp-row'},[el('span',{},'Singer'),VV.singerSelect(P.voice,id=>VV.setSinger(t,id),'Track singer',null,SDAW.latin?.track(t)?'es-419':'en')]),
+      VV.guide(P.voice),
+      ...SDAW.backingVocals.info(t),
       SDAW.d26.panel(t),
       ...(!t.lyrics?.enabled?[vowel]:[]),
       ...(SDAW.lyrics?SDAW.lyrics.inspectorRows(t):[]),

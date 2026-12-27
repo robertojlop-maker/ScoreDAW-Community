@@ -224,6 +224,14 @@
 
   /* =============================================================== ROLES == */
   const ROLES = M.ROLES = {};
+  for(const [fam,def] of Object.entries(C.families)){
+    if(fam==='drums')def.roles.splice(1,0,'heartbeat');
+    else if(!['voice','orchperc','timpani'].includes(fam))def.roles.splice(2,0,'cantabile','echo');
+  }
+  ROLES.cantabile=ROLES.echo=c=>{
+    const middle=Math.round((c.lo+c.hi)/2);
+    return SDAW.phrasing.line(c.env.song,c.sec.start*c.B,c.sec.length,c.env.seed,Math.max(c.lo,middle-10),Math.min(c.hi,middle+10),c.vel,c.role);
+  };
 
   /* ---- main melody ---- */
   ROLES.lead = function (c) {
@@ -1027,7 +1035,6 @@
    * Applied to the notes of a cell after they are composed. Each one decides WHERE it fits
    * (long notes, phrase ends, strong beats, fast steps…).                                    */
   const TECH = M.TECH = {};
-  const isLong = (c, n) => n.dur >= c.beat - EPS;
   function phraseEnds(c, notes) {
     const set = new Set();
     notes.forEach((n, i) => { const nx = notes[i + 1]; if (!nx || nx.start - (n.start + n.dur) >= c.beat - EPS || n.arrival) set.add(n); });
@@ -1421,6 +1428,17 @@
     if (cell.role !== 'auto' && cell.role !== 'style' && !(C.families[fam] || C.families.piano).roles.includes(cell.role)) return false;
     if (cell.role === 'rest') { if (fam === 'drums') M.writeDrums(env, track, sec, []); else M.writeSection(env, track, sec, []); return true; }
     if (fam === 'drums' || (track.type === 'drums')) {
+      if(cell.role==='heartbeat'){
+        const rows=Array.from({length:sec.length},(_,b)=>{
+          const r=basicBeat(env.B,env.beat),v=(C.dynVel[cell.dyn]||76)/95;
+          for(const lane of Object.values(r))lane.fill(0);
+          r.kick[0]=.64*v;r.snare[Math.floor(env.B/2)]=.43*v;
+          for(let i=0;i<env.B;i+=Math.max(1,Math.floor(env.B/4)))r.hhc[i]=(.24+.08*b/sec.length)*v;
+          if(b===sec.length-1){r.tom1[env.B-3]=.36*v;r.tom2[env.B-1]=.48*v}
+          return r;
+        });
+        M.writeDrums(env,track,sec,rows,'Soft pulse');return true;
+      }
       if (cell.role !== 'groove' && cell.role !== 'auto') return false;
       const c = makeCtx(env, track, sec, Object.assign({}, cell, { role: 'groove' }));
       M.writeDrums(env, track, sec, ROLES.groove(c).rows);

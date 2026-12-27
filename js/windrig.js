@@ -266,9 +266,18 @@
     const overlap = time > r.lastStart + 0.02 && time < r.lastEnd - 0.01;
     const touch = !overlap && Math.abs(time - r.lastEnd) <= 0.012;
     const marked = !!(tech.h || tech.p || tech.slide === true || tech.slide === 'legato' || tech.slide === 'shift');
-    const slur = overlap || marked || (touch && s.songSlur === 'Every connected note');
+    const phrase = r.model === 'tenorsax' && s.songSlur === 'Phrase by breath';
+    const connect = phrase && !tech.accent && !tech.stacc && !r.separate &&
+      time >= r.lastEnd && time - r.lastEnd <= .055 && pitch !== r.lastPitch &&
+      Math.abs(pitch - r.lastPitch) <= 5 && time - r.lastStart < .84;
+    r.separate = !!tech.stacc;
+    const slur = connect || overlap || marked || (touch && s.songSlur === 'Every connected note');
     const id = 'w' + (++r.nid);
     const ev = { type: 'on', t, midi: pitch, vel, id, dur: Math.max(0.03, dur) };
+    if (phrase) {
+      ev.breathArc = vel < .55 ? .62 : vel > .75 ? .39 : .51;
+      if (tech.accent) ev.breathArc = .32;
+    }
     if (slur) ev.slur = true; else ev.tongue = true;
     if (tech.stacc) ev.stacc = true;
     if (tech.accent) ev.accent = true;
@@ -311,6 +320,19 @@
     r.eng.send(noteEvents(r, pitch, time, dur, opts));
     r.lastNote = Math.max(r.lastNote, time + dur);
     return true;
+  };
+  // At the musical end, let the recorded reed and its room decay. Manual stop still cancels immediately.
+  R.finishSong = function () {
+    live.forEach(r => {
+      r.queue = []; r.pend = []; freshLine(r);
+      if (!r.eng || r.demo) return;
+      const now = r.ctx.currentTime;
+      for (const v of r.eng.voices.slice()) {
+        if (v.t > now) r.eng.kill(v, now);
+        else if (v.held) r.eng.release(v, now);
+      }
+      r.eng.byId.clear(); r.eng.lead.fill(null); r.eng.lastMidi = null;
+    });
   };
   R.stopAll = function () {
     live.forEach(r => { r.pend = []; r.queue = []; freshLine(r); if (r.eng) { r.eng.stop(); r.power?.reset(); if(!r.demo)r.power?.sleep(); } });

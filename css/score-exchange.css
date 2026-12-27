@@ -1,0 +1,9 @@
+/* ScoreDAW · 0.1.69 · Export → Cubase / Ableton cards, and the window after opening a Guitar Pro / MusicXML score */
+.ex-daw { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 6px; }
+.ex-daw-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid #4a4777; border-radius: 12px; background: rgba(255, 255, 255, .035); }
+.ex-daw-card strong { font-size: 15px; }
+.ex-daw-card span { flex: 1; font-size: 12.5px; line-height: 1.45; opacity: .86; }
+.ex-daw-card .btn { align-self: flex-start; }
+.si-report ul { margin: 8px 0 12px 18px; padding: 0; line-height: 1.5; }
+.si-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+@media (max-width: 620px) { .ex-daw { grid-template-columns: 1fr; } }

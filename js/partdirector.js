@@ -98,7 +98,7 @@
     const d = D.ensure(o.director);
     d.added.forEach(it => tracks.push(trackEntry(it.id, it.name, it.inst, null, { added: true, addRole: it.role })));
     let list = secs;
-    if (!st.classical && o.vocals === 'singer' && SDAW.vocals && SDAW.vocals.supports(o.genre)) list = sg.vocalForm(secs);
+    if (!st.classical && o.vocals === 'singer' && SDAW.vocals && SDAW.vocals.supports(o.genre)) list = SDAW.balladSolo.form(o,secs,true);
     const keys = M.sectionKeyList(list);
     const sections = list.map((x, i) => ({ key: keys[i], name: x.name, type: x.type, length: x.length, start: x.start }));
     return { tracks, sections, style: st, opts: o, key: o.key, mode: o.mode, classical: !!st.classical };
@@ -148,10 +148,6 @@
     if (c.role === 'groove' && c.groove !== 'auto') text = (C.grooves.find(x => x[0] === c.groove) || [0, text])[1].split(/[ (]/)[0];
     return { text, color: r.color };
   }
-  function addableFor(inst) {
-    for (const [, items] of C.addable) for (const it of items) if (it[0] === inst) return it;
-    return null;
-  }
 
   /* ======================================================= CELL EDITOR == *
    * The editor of ONE cell — shared by the Part Director (song × sections) and the Track
@@ -179,6 +175,18 @@
     rows.appendChild(row('Function', sel(roles.map(r => [r, x.labels && x.labels[r] ? x.labels[r] : r === 'style' ? styleLabel : C.roles[r].n]), cell.role, v => set('role', v), { 'data-order': 'keep', class: 'pd-role' }),
       'What this instrument does here. "Style" keeps the band\'s / guitarist\'s / genre\'s own vocabulary and lets you choose what it plays.'));
     const role = cell.role;
+    if(x.vocalTrack && role!=='rest'){
+      rows.append(row('Delivery',sel([['','Keep current delivery'],...SDAW.delivery.choices],cell.delivery||'',v=>set('delivery',v),{'aria-label':'Vocal delivery','data-order':'keep'})));
+      if(['turns','vowels','response'].includes(role)){
+        rows.append(row('Phrasing',sel([['auto','Vary the phrases'],['short','A short reply'],['long','One long phrase'],['pair','Two with a breath'],['trio','Three spaced phrases']],cell.turn||'auto',v=>set('turn',v),{'aria-label':'Phrasing','data-order':'keep'})),
+          row('Vowel',sel([['auto','Vary vowels'],['ah','Ah'],['oh','Oh'],['ooh','Ooh']],cell.vowel||'auto',v=>set('vowel',v),{'aria-label':'Vowel','data-order':'keep'})),
+          row('Register',sel([['auto','Comfortable'],['low','Lower'],['top','Higher']],cell.register||'auto',v=>set('register',v))),
+          row('Dynamics',sel(C.dynamics,cell.dyn,v=>set('dyn',v))));
+        box.append(rows,el('p',{class:'st-note'},'Replaces the selected bars with wordless singing. Short ranges fit fewer replies. For the same words and notes, choose Track → Vocal delivery.'));
+        if(x.actions)box.append(el('div',{class:'pd-actions'},x.actions));
+        return box;
+      }
+    }
     // STYLE (the band's / guitarist's engine)
     if (role === 'style' && x.styleMode !== 'genre') {
       const ch = M.styleChoices(model.style, t.spec, t.heroName) || { modes: [['auto', 'Auto']] };
@@ -626,6 +634,7 @@
     let target = range ? 'range' : 'song';
     if (!range) range = { start: 0, end: Math.min(4, lastBar()) };
     const singerPolicy = new Map();
+    const queue=new Map();
     const fromQuick = ctx.sections ? new Set(ctx.sections) : null;      // the sections ticked in the Quick dialog
     let seed = Math.floor(Math.random() * 99999) + 1;
     const songIdea = (song.gen && song.gen.seed) || (song.gen && song.gen.opts && song.gen.opts.seed) || TD.seed || null;
@@ -723,9 +732,22 @@
         ])]));
       }
       root.appendChild(top);
+      const batch=el('div',{class:'pd-actions',style:{flexWrap:'wrap',margin:'5px 0'}},[
+        el('button',{class:'btn small',onclick:()=>{
+          if(!pieces.some(p=>p.on))return SDAW.toast('Choose at least one section.');
+          const t=s.track(trackId);
+          if(t.frozen||t.type==='audio')return SDAW.toast('Select an unfrozen instrument or singer.');
+          queue.set(trackId,{list:SDAW.deepCopy(pieces.filter(p=>p.on)),seed,policy:singerPolicy.get(trackId),fit:ui.fit,genreMode:styleMode()==='genre',tk:tEntry.key});
+          render();root.querySelector('.td-top select')?.focus();
+        }},'＋ Include track'),
+        el('small',{},queue.size?'Choose the next track above. Your current track is included.':'For several tracks, include this one first.'),
+        ...[...queue.keys()].map(id=>el('button',{class:'btn small',onclick:()=>{queue.delete(id);render()}},s.track(id).name+' ×'))
+      ]);
+      if(SDAW.d26.is(s.track(trackId)))batch.append(el('button',{class:'btn small',onclick:()=>SDAW.delivery.menu(s.track(trackId))},'Vocal delivery only…'));
+      root.append(batch);
       const picker=target==='song' && SDAW.rockVoices?.trackPicker(s.track(trackId),null,singerPolicy.get(trackId),v=>singerPolicy.set(trackId,v));
       if (picker) root.appendChild(el('div',{class:'pd-row'},[el('label',{},'Singer'),picker]));
-      if (s.track(trackId)?.engine === 'vozviva') root.appendChild(el('p', {class:'st-note'}, 'English lyrics follow this vocal generation in the selected bars. Current words are kept; a new vocal track receives one of 100 original lyrics. Change the words afterwards with ♪ Lyrics in the score or Edit lyrics in the Inspector.'));
+      if(s.track(trackId)?.engine==='vozviva')root.appendChild(el('p',{class:'st-note'},(SDAW.latin.track(s.track(trackId))?'Español latino':'English')+' · Current lyrics follow the selected bars. Choose a language in Quick or edit the text with ♪ Lyrics.'));
       if (target === 'song') root.appendChild(el('p', { class: 'st-note td-tip' }, 'Tip: in Song / Arrange, Shift + drag over the bars of a track (Shift + click extends) and press Ctrl+G — or right-click → ✨ Generate — to write only those bars.'));
       // PIECES
       const strip = el('div', { class: 'td-strip' });
@@ -755,7 +777,9 @@
         const save = () => { remember(pc); render(); };
         const roles = rolesFor(tEntry, model).filter(r => r !== 'style');
         roles.splice(1, 0, 'style');
-        lower.appendChild(cellEditor({
+        const vocalTrack=SDAW.d26.is(s.track(trackId));
+        if(vocalTrack)roles.splice(2,0,'turns','vowels','response');
+        lower.appendChild(cellEditor({vocalTrack,
           t: tEntry, s: { name: pc.sec.name + (pc.full ? '' : ' · bars ' + (pc.start + 1) + '–' + (pc.start + pc.length)), type: pc.sec.type, length: pc.length },
           cell: pc.cell, save, model, roles, styleMode: styleMode(),
           genre: { defaultGenre: SDAW.STYLES && SDAW.STYLES[song.style] ? song.style : 'Generic', trackId },
@@ -809,16 +833,22 @@
     function updateFoot() {
       const n = pieces.filter(p => p.on).length, bars = pieces.filter(p => p.on).reduce((a, p) => a + p.length, 0);
       goBtn.textContent = '✨ Generate ' + n + ' part' + (n === 1 ? '' : 's') + ' (' + bars + ' bar' + (bars === 1 ? '' : 's') + ')';
-      goBtn.disabled = !n;
+      const ids=new Set(queue.keys());if(n)ids.add(trackId);
+      goBtn.disabled=!ids.size;
+      if(queue.size){
+        goBtn.textContent='Generate '+ids.size+' track'+(ids.size>1?'s':'');
+        footNote.textContent='Write selected parts on '+[...ids].map(id=>s.track(id).name).join(', ')+' · One undo step';
+        return;
+      }
       footNote.textContent = 'Only ' + (tEntry ? tEntry.name : 'this track') + ' changes, and only in the parts ticked — Ctrl+Z undoes it.';
     }
     function generate() {
       const list = pieces.filter(p => p.on);
-      if (!list.length) return SDAW.toast('Tick at least one part');
+      if (!list.length&&!queue.size) return SDAW.toast('Tick at least one part');
       const meter = AG.meterSupport(song);
       if (!meter.ok && list.some(p => p.cell.role === 'style' && styleMode() === 'genre')) return SDAW.toast(meter.text);
       AG.lastMode = 'detailed'; TD.seed = seed;
-      const t = s.track(trackId), tk = tEntry.key;
+      const tk = tEntry.key;
       const det = secInfo.detected && ui.writeSections ? secInfo.detected : null;
       const prepare = sg => {
         if (det && !(sg.sections || []).length) sg.sections = det.map(x => ({ id: SDAW.uid('s'), name: x.name, start: x.start, length: x.length, color: (AG.CONFIG.sectionColors || {})[x.type] }));
@@ -827,13 +857,13 @@
           an.chords.forEach(c => { if (last !== c.name) sg.chords.push({ tick: c.tick, name: c.name }); last = c.name; });   // one symbol per chord change
         }
       };
-      const saveCells = () => {
+      const saveCells = (list,tk,genreMode) => {
         if (!ui.saveDirector) return;
         const g = song.gen = song.gen || { by: 'director' };
         const d = D.ensure(g.opts ? (g.opts.director = g.opts.director || {}) : (g.director = g.director || {}));
-        list.filter(p => p.full && !p.gap).forEach(p => {
+        list.filter(p => p.full && !p.gap&&!['turns','vowels','response'].includes(p.cell.role)).forEach(p => {
           d.parts[tk] = d.parts[tk] || {};
-          const genreCell = p.cell.role === 'style' && styleMode() === 'genre';
+          const genreCell = p.cell.role === 'style' && genreMode;
           // the style's own part with nothing changed = Auto in the Part Director (no tag in its grid)
           const plainStyle = p.cell.role === 'style' && (!p.cell.stylePlay || p.cell.stylePlay === 'auto') && (!p.cell.styleAs || p.cell.styleAs === 'auto') &&
             p.cell.speed == null && p.cell.complexity == null && !M.cellActive(Object.assign({}, p.cell, { role: 'auto' }));
@@ -842,22 +872,35 @@
           if (!Object.keys(d.parts[tk]).length) delete d.parts[tk];
         });
       };
+      const tasks=new Map(queue);
+      if(list.length)tasks.set(trackId,{list,seed,policy:singerPolicy.get(trackId),fit:ui.fit,genreMode:styleMode()==='genre',tk});
+      if([...tasks.keys()].some(id=>s.track(id).frozen||s.track(id).type==='audio'))return SDAW.toast('Choose unfrozen instruments or singers.');
+      if(s.rendering||SDAW.trackFreeze?.busy||SDAW.guidedExport?.busy||SDAW.liveRecording?.busy())return SDAW.toast('Finish recording or exporting first.');
+      const original=s.song,copy=SDAW.deepCopy(original);
+      try{
+        s.song=copy;
+        prepare(copy);
+        for(const [id,q] of tasks){
+          const parts=q.list.map(p=>({secKey:p.sec.key,sec:p.sec,start:p.start,length:p.length,full:p.full}));
+          M.generateTrack(id,parts,q.list.map(p=>p.cell),{batch:true,seed:q.seed,singerPolicy:q.policy,fit:q.fit,genreMode:q.genreMode});
+        }
+      }catch(e){SDAW.toast(e.message||String(e));return}
+      finally{s.song=original}
       close();
-      let n = 0;
-      try {
-        n = M.generateTrack(t.id, list.map(p => ({ secKey: p.sec.key, sec: p.sec, start: p.start, length: p.length, full: p.full })), list.map(p => p.cell),
-          { seed, singerPolicy:singerPolicy.get(trackId), fit: ui.fit, prepare, save: saveCells, genreMode: styleMode() === 'genre' });
-      } catch (e) { console.error(e); SDAW.toast('⚠ ' + (e.message || e)); return; }
-      if (SDAW.arrange && SDAW.arrange.drawLanes) SDAW.arrange.drawLanes();
-      SDAW.toast(n ? '✨ ' + t.name + ': ' + n + ' part' + (n > 1 ? 's' : '') + ' written · idea ' + seed + ' — Ctrl+Z undoes' : 'Nothing was written');
+      s.mutate('Generate selected tracks',()=>{
+        Object.assign(original,copy);
+        for(const q of tasks.values())saveCells(q.list,q.tk,q.genreMode);
+      });
+      SDAW.arrange?.drawLanes();
+      SDAW.toast('Generated '+tasks.size+' track(s) · Ctrl+Z to undo');
     }
 
     rebuild();
     const back = el('div', { class: 'modal-back pd-back', onmousedown: e => { if (e.target === back) close(); } }, [
       el('div', { class: 'modal pd-modal td-modal' }, [
         el('button', { class: 'close', onclick: close }, '×'),
-        el('h2', {}, '✨ Auto Generate Track'),
-        el('div', { class: 'st-note', style: { marginTop: 0 } }, 'Decide in detail what this track plays in every part: its function, rhythm values, techniques, speed, complexity and expression — the style of the band / guitarist / genre is kept wherever you choose "Style".'),
+        el('h2', {}, '✨ Generate tracks'),
+        el('div', { class: 'st-note', style: { marginTop: 0 } }, 'Choose a track, select bars or sections and set their roles. To combine tracks, include each one before choosing the next.'),
         root,
         el('div', { class: 'ag-foot' }, [footNote, el('span', { class: 'spacer' }), el('button', { class: 'btn', onclick: close }, 'Cancel'), goBtn])
       ])

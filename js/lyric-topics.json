@@ -1,0 +1,5247 @@
+{
+ "version": 1,
+ "categories": [
+  {
+   "id": "romance",
+   "es": "Amor y romanticismo",
+   "en": "Romance",
+   "subtopics": [
+    {
+     "id": "refuge",
+     "es": "Amor que da refugio",
+     "en": "Love as shelter"
+    },
+    {
+     "id": "lasting",
+     "es": "Amor duradero",
+     "en": "Lasting love"
+    },
+    {
+     "id": "declaration",
+     "es": "Declaración de amor",
+     "en": "Declaration of love"
+    },
+    {
+     "id": "reconciliation",
+     "es": "Reconciliación",
+     "en": "Reconciliation"
+    },
+    {
+     "id": "distance",
+     "es": "Distancia",
+     "en": "Distance"
+    },
+    {
+     "id": "together",
+     "es": "Compañía",
+     "en": "Togetherness"
+    }
+   ]
+  },
+  {
+   "id": "heartbreak",
+   "es": "Desamor y relaciones",
+   "en": "Heartbreak and relationships",
+   "subtopics": [
+    {
+     "id": "lettingGo",
+     "es": "Aprender a soltar",
+     "en": "Letting go"
+    },
+    {
+     "id": "betrayal",
+     "es": "Traición",
+     "en": "Betrayal"
+    },
+    {
+     "id": "farewell",
+     "es": "Despedida",
+     "en": "Farewell"
+    }
+   ]
+  },
+  {
+   "id": "memories",
+   "es": "Recuerdos y nostalgia",
+   "en": "Memories and nostalgia",
+   "subtopics": [
+    {
+     "id": "pastLove",
+     "es": "Un amor del pasado",
+     "en": "A past love"
+    },
+    {
+     "id": "photos",
+     "es": "Fotos de otros tiempos",
+     "en": "Old photographs"
+    },
+    {
+     "id": "childhood",
+     "es": "Infancia",
+     "en": "Childhood"
+    },
+    {
+     "id": "places",
+     "es": "Lugares",
+     "en": "Places"
+    },
+    {
+     "id": "summer",
+     "es": "Verano",
+     "en": "Summer"
+    },
+    {
+     "id": "memories",
+     "es": "Recuerdos",
+     "en": "Remembrance"
+    }
+   ]
+  },
+  {
+   "id": "family",
+   "es": "Familia",
+   "en": "Family",
+   "subtopics": [
+    {
+     "id": "homecoming",
+     "es": "Regreso al hogar",
+     "en": "Coming home"
+    },
+    {
+     "id": "parents",
+     "es": "Madres y padres",
+     "en": "Parents"
+    },
+    {
+     "id": "children",
+     "es": "Hijos",
+     "en": "Children"
+    },
+    {
+     "id": "home",
+     "es": "Hogar",
+     "en": "Home"
+    }
+   ]
+  },
+  {
+   "id": "loss",
+   "es": "Pérdida y ausencia",
+   "en": "Loss and absence",
+   "subtopics": [
+    {
+     "id": "tribute",
+     "es": "Homenaje",
+     "en": "Tribute"
+    },
+    {
+     "id": "mourning",
+     "es": "Duelo",
+     "en": "Grief"
+    }
+   ]
+  },
+  {
+   "id": "loneliness",
+   "es": "Soledad y sentimientos profundos",
+   "en": "Loneliness and inner life",
+   "subtopics": [
+    {
+     "id": "insomnia",
+     "es": "Noches en vela",
+     "en": "Sleepless nights"
+    },
+    {
+     "id": "isolation",
+     "es": "Sentirse incomprendido",
+     "en": "Feeling misunderstood"
+    }
+   ]
+  },
+  {
+   "id": "hope",
+   "es": "Superación y esperanza",
+   "en": "Hope and resilience",
+   "subtopics": [
+    {
+     "id": "restart",
+     "es": "Volver a empezar",
+     "en": "Starting over"
+    },
+    {
+     "id": "courage",
+     "es": "Vencer el miedo",
+     "en": "Overcoming fear"
+    },
+    {
+     "id": "calm",
+     "es": "Serenidad",
+     "en": "Serenity"
+    },
+    {
+     "id": "renewal",
+     "es": "Renovación",
+     "en": "Renewal"
+    }
+   ]
+  },
+  {
+   "id": "friendship",
+   "es": "Amistad",
+   "en": "Friendship",
+   "subtopics": [
+    {
+     "id": "reunion",
+     "es": "Reencuentro",
+     "en": "Reunion"
+    },
+    {
+     "id": "loyalty",
+     "es": "Lealtad",
+     "en": "Loyalty"
+    }
+   ]
+  },
+  {
+   "id": "heritage",
+   "es": "Patria, cultura e identidad",
+   "en": "Homeland and heritage",
+   "subtopics": [
+    {
+     "id": "roots",
+     "es": "Raíces",
+     "en": "Roots"
+    },
+    {
+     "id": "migration",
+     "es": "Emigración",
+     "en": "Emigration"
+    }
+   ]
+  },
+  {
+   "id": "humanity",
+   "es": "Humanidad y conciencia social",
+   "en": "Humanity and social issues",
+   "subtopics": [
+    {
+     "id": "planet",
+     "es": "Cuidar el planeta",
+     "en": "Protecting the planet"
+    },
+    {
+     "id": "peace",
+     "es": "Paz mundial",
+     "en": "World peace"
+    }
+   ]
+  },
+  {
+   "id": "faith",
+   "es": "Espiritualidad y fe",
+   "en": "Spirituality and faith",
+   "subtopics": [
+    {
+     "id": "prayer",
+     "es": "Oración",
+     "en": "Prayer"
+    },
+    {
+     "id": "thanks",
+     "es": "Gratitud",
+     "en": "Gratitude"
+    }
+   ]
+  },
+  {
+   "id": "stories",
+   "es": "Historias y relatos",
+   "en": "Storytelling",
+   "subtopics": [
+    {
+     "id": "chance",
+     "es": "Encuentros inesperados",
+     "en": "Chance meetings"
+    },
+    {
+     "id": "choices",
+     "es": "Decisiones",
+     "en": "Choices"
+    }
+   ]
+  },
+  {
+   "id": "poetry",
+   "es": "Poesía y reflexión",
+   "en": "Poetry and reflection",
+   "subtopics": [
+    {
+     "id": "time",
+     "es": "Paso del tiempo",
+     "en": "Passage of time"
+    },
+    {
+     "id": "letter",
+     "es": "Carta cantada",
+     "en": "A letter in song"
+    },
+    {
+     "id": "nature",
+     "es": "Naturaleza",
+     "en": "Nature"
+    },
+    {
+     "id": "travel",
+     "es": "Viajes",
+     "en": "Travel"
+    },
+    {
+     "id": "music",
+     "es": "Música",
+     "en": "Music"
+    },
+    {
+     "id": "city",
+     "es": "Ciudad",
+     "en": "City"
+    },
+    {
+     "id": "seasons",
+     "es": "Estaciones",
+     "en": "Seasons"
+    }
+   ]
+  },
+  {
+   "id": "nightlife",
+   "es": "Bohemia y vida nocturna",
+   "en": "Nightlife",
+   "subtopics": [
+    {
+     "id": "lastDance",
+     "es": "Último baile",
+     "en": "Last dance"
+    },
+    {
+     "id": "serenade",
+     "es": "Serenata",
+     "en": "Serenade"
+    }
+   ]
+  },
+  {
+   "id": "celebration",
+   "es": "Alegría y celebración",
+   "en": "Joy and celebration",
+   "subtopics": [
+    {
+     "id": "party",
+     "es": "Fiesta",
+     "en": "Party"
+    },
+    {
+     "id": "wedding",
+     "es": "Boda",
+     "en": "Wedding"
+    },
+    {
+     "id": "dance",
+     "es": "Baile",
+     "en": "Dance"
+    }
+   ]
+  },
+  {
+   "id": "rebellion",
+   "es": "Rebeldía y actitud",
+   "en": "Rebellion and attitude",
+   "subtopics": [
+    {
+     "id": "independence",
+     "es": "Independencia",
+     "en": "Independence"
+    },
+    {
+     "id": "defiance",
+     "es": "Desafío",
+     "en": "Defiance"
+    }
+   ]
+  },
+  {
+   "id": "fantasy",
+   "es": "Fantasía y misterio",
+   "en": "Fantasy and mystery",
+   "subtopics": [
+    {
+     "id": "dreams",
+     "es": "Sueños",
+     "en": "Dreams"
+    },
+    {
+     "id": "legends",
+     "es": "Leyendas",
+     "en": "Legends"
+    }
+   ]
+  },
+  {
+   "id": "christmas",
+   "es": "Navidad",
+   "en": "Christmas",
+   "subtopics": [
+    {
+     "id": "reunion",
+     "es": "Reunión familiar",
+     "en": "Family gathering"
+    },
+    {
+     "id": "absence",
+     "es": "Ausencia en la mesa",
+     "en": "An empty place at the table"
+    },
+    {
+     "id": "childhood",
+     "es": "Navidad de la infancia",
+     "en": "Childhood Christmas"
+    },
+    {
+     "id": "faith",
+     "es": "Fe y nacimiento",
+     "en": "Faith and the Nativity"
+    },
+    {
+     "id": "party",
+     "es": "Fiesta navideña",
+     "en": "Christmas party"
+    },
+    {
+     "id": "boricua",
+     "es": "Parrandas y tradiciones puertorriqueñas",
+     "en": "Puerto Rican traditions and parrandas"
+    }
+   ]
+  }
+ ],
+ "recipients": [
+  {
+   "id": "partner",
+   "es": "Pareja",
+   "en": "Partner"
+  },
+  {
+   "id": "former",
+   "es": "Antiguo amor",
+   "en": "Former love"
+  },
+  {
+   "id": "friend",
+   "es": "Amistad",
+   "en": "Friend"
+  },
+  {
+   "id": "family",
+   "es": "Familia",
+   "en": "Family"
+  },
+  {
+   "id": "self",
+   "es": "Uno mismo",
+   "en": "Self"
+  },
+  {
+   "id": "listener",
+   "es": "Quien escucha",
+   "en": "Listener"
+  },
+  {
+   "id": "absent",
+   "es": "Ser querido ausente",
+   "en": "Absent loved one"
+  }
+ ],
+ "emotions": [
+  {
+   "id": "tenderness",
+   "es": "Ternura",
+   "en": "Tenderness"
+  },
+  {
+   "id": "hope",
+   "es": "Esperanza",
+   "en": "Hope"
+  },
+  {
+   "id": "nostalgia",
+   "es": "Nostalgia",
+   "en": "Nostalgia"
+  },
+  {
+   "id": "gratitude",
+   "es": "Gratitud",
+   "en": "Gratitude"
+  },
+  {
+   "id": "relief",
+   "es": "Alivio",
+   "en": "Relief"
+  },
+  {
+   "id": "acceptance",
+   "es": "Aceptación",
+   "en": "Acceptance"
+  },
+  {
+   "id": "courage",
+   "es": "Valentía",
+   "en": "Courage"
+  },
+  {
+   "id": "longing",
+   "es": "Añoranza",
+   "en": "Longing"
+  },
+  {
+   "id": "joy",
+   "es": "Alegría",
+   "en": "Joy"
+  }
+ ],
+ "assignments": {
+  "en-001": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "relief",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-003": {
+   "category": "nightlife",
+   "subtopic": "lastDance",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "romance"
+   ]
+  },
+  "en-011": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-051": {
+   "category": "family",
+   "subtopic": "homecoming",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": [
+    "memories"
+   ]
+  },
+  "en-061": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-071": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": [
+    "loneliness"
+   ]
+  },
+  "en-101": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": [
+    "memories"
+   ]
+  },
+  "en-141": {
+   "category": "memories",
+   "subtopic": "photos",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": [
+    "loss"
+   ]
+  },
+  "en-302": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "bol-es-001": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": [
+    "memories"
+   ]
+  },
+  "bol-es-002": {
+   "category": "romance",
+   "subtopic": "together",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "bol-es-003": {
+   "category": "romance",
+   "subtopic": "distance",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": []
+  },
+  "bol-es-004": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "bol-es-005": {
+   "category": "romance",
+   "subtopic": "together",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "bol-es-006": {
+   "category": "loneliness",
+   "subtopic": "isolation",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": []
+  },
+  "bol-es-007": {
+   "category": "heritage",
+   "subtopic": "roots",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "bol-es-008": {
+   "category": "nightlife",
+   "subtopic": "lastDance",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "bol-es-009": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": []
+  },
+  "bol-es-010": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": []
+  },
+  "bol-es-011": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "bol-es-012": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": []
+  },
+  "bol-es-013": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "bol-es-014": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "bol-es-015": {
+   "category": "family",
+   "subtopic": "parents",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "bol-es-016": {
+   "category": "romance",
+   "subtopic": "together",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "bol-es-017": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "bol-es-018": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": []
+  },
+  "bol-es-019": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": []
+  },
+  "bol-es-020": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": []
+  },
+  "bol-es-021": {
+   "category": "romance",
+   "subtopic": "together",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "bol-es-022": {
+   "category": "nightlife",
+   "subtopic": "lastDance",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "bol-es-023": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": []
+  },
+  "bol-es-024": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "bol-es-025": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "es-026": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "es-027": {
+   "category": "family",
+   "subtopic": "parents",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "es-028": {
+   "category": "family",
+   "subtopic": "children",
+   "recipient": "family",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "es-029": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "es-030": {
+   "category": "heritage",
+   "subtopic": "migration",
+   "recipient": "family",
+   "emotion": "longing",
+   "related": []
+  },
+  "es-031": {
+   "category": "humanity",
+   "subtopic": "planet",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "es-032": {
+   "category": "christmas",
+   "subtopic": "boricua",
+   "recipient": "family",
+   "emotion": "joy",
+   "related": [
+    "family"
+   ]
+  },
+  "es-033": {
+   "category": "christmas",
+   "subtopic": "absence",
+   "recipient": "absent",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "es-034": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "es-035": {
+   "category": "poetry",
+   "subtopic": "letter",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-601": {
+   "category": "christmas",
+   "subtopic": "reunion",
+   "recipient": "family",
+   "emotion": "joy",
+   "related": [
+    "family"
+   ]
+  },
+  "en-602": {
+   "category": "christmas",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "tenderness",
+   "related": [
+    "family"
+   ]
+  },
+  "es-036": {
+   "category": "faith",
+   "subtopic": "thanks",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "es-037": {
+   "category": "fantasy",
+   "subtopic": "dreams",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": []
+  },
+  "es-038": {
+   "category": "stories",
+   "subtopic": "chance",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "es-039": {
+   "category": "loss",
+   "subtopic": "tribute",
+   "recipient": "absent",
+   "emotion": "longing",
+   "related": []
+  },
+  "es-040": {
+   "category": "loneliness",
+   "subtopic": "insomnia",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-603": {
+   "category": "faith",
+   "subtopic": "prayer",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-002": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-004": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-005": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-006": {
+   "category": "romance",
+   "subtopic": "together",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-007": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-008": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-009": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-010": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-012": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-013": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-014": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-015": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-016": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-017": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-018": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-019": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-020": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-021": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-022": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-023": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-024": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-025": {
+   "category": "stories",
+   "subtopic": "choices",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-026": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-027": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-028": {
+   "category": "stories",
+   "subtopic": "choices",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-029": {
+   "category": "stories",
+   "subtopic": "choices",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-030": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-031": {
+   "category": "poetry",
+   "subtopic": "city",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-032": {
+   "category": "poetry",
+   "subtopic": "city",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-033": {
+   "category": "nightlife",
+   "subtopic": "serenade",
+   "recipient": "listener",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-034": {
+   "category": "poetry",
+   "subtopic": "music",
+   "recipient": "listener",
+   "emotion": "joy",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-035": {
+   "category": "nightlife",
+   "subtopic": "serenade",
+   "recipient": "listener",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-036": {
+   "category": "nightlife",
+   "subtopic": "lastDance",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-037": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-038": {
+   "category": "nightlife",
+   "subtopic": "serenade",
+   "recipient": "listener",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-039": {
+   "category": "nightlife",
+   "subtopic": "serenade",
+   "recipient": "listener",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-040": {
+   "category": "loneliness",
+   "subtopic": "insomnia",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-041": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-042": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-043": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-044": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-045": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-046": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-047": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-048": {
+   "category": "poetry",
+   "subtopic": "seasons",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-049": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-050": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-052": {
+   "category": "family",
+   "subtopic": "home",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-053": {
+   "category": "family",
+   "subtopic": "homecoming",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-054": {
+   "category": "family",
+   "subtopic": "home",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-055": {
+   "category": "family",
+   "subtopic": "home",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-056": {
+   "category": "family",
+   "subtopic": "home",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-057": {
+   "category": "heritage",
+   "subtopic": "roots",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": [
+    "family"
+   ]
+  },
+  "en-058": {
+   "category": "family",
+   "subtopic": "homecoming",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-059": {
+   "category": "family",
+   "subtopic": "home",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-060": {
+   "category": "family",
+   "subtopic": "home",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-062": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-063": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-064": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-065": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-066": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-067": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-068": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": [
+    "rebellion"
+   ]
+  },
+  "en-069": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-070": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-072": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-073": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-074": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-075": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "heartbreak"
+   ]
+  },
+  "en-076": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-077": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-078": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-079": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-080": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-081": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-082": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-083": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-084": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-085": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-086": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-087": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-088": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-089": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-090": {
+   "category": "nightlife",
+   "subtopic": "lastDance",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "celebration"
+   ]
+  },
+  "en-091": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-092": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-093": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-094": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-095": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-096": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-097": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-098": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-099": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-100": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-102": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-103": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-104": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-105": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-106": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-107": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-108": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-109": {
+   "category": "loss",
+   "subtopic": "tribute",
+   "recipient": "absent",
+   "emotion": "longing",
+   "related": [
+    "friendship"
+   ]
+  },
+  "en-110": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-111": {
+   "category": "poetry",
+   "subtopic": "city",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-112": {
+   "category": "poetry",
+   "subtopic": "city",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-113": {
+   "category": "humanity",
+   "subtopic": "planet",
+   "recipient": "listener",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-114": {
+   "category": "poetry",
+   "subtopic": "city",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-115": {
+   "category": "stories",
+   "subtopic": "chance",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-116": {
+   "category": "poetry",
+   "subtopic": "city",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-117": {
+   "category": "poetry",
+   "subtopic": "city",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-118": {
+   "category": "poetry",
+   "subtopic": "city",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-119": {
+   "category": "stories",
+   "subtopic": "chance",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-120": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-121": {
+   "category": "romance",
+   "subtopic": "distance",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-122": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-123": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-124": {
+   "category": "poetry",
+   "subtopic": "letter",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-125": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-126": {
+   "category": "romance",
+   "subtopic": "distance",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-127": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-128": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-129": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-130": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-131": {
+   "category": "poetry",
+   "subtopic": "seasons",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-132": {
+   "category": "poetry",
+   "subtopic": "seasons",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-133": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-134": {
+   "category": "poetry",
+   "subtopic": "seasons",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-135": {
+   "category": "poetry",
+   "subtopic": "seasons",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-136": {
+   "category": "poetry",
+   "subtopic": "seasons",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-137": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-138": {
+   "category": "poetry",
+   "subtopic": "seasons",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-139": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-140": {
+   "category": "poetry",
+   "subtopic": "seasons",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-142": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-143": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-144": {
+   "category": "memories",
+   "subtopic": "places",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-145": {
+   "category": "loss",
+   "subtopic": "tribute",
+   "recipient": "absent",
+   "emotion": "longing",
+   "related": [
+    "memories"
+   ]
+  },
+  "en-146": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-147": {
+   "category": "memories",
+   "subtopic": "summer",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-148": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-149": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-150": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-151": {
+   "category": "poetry",
+   "subtopic": "music",
+   "recipient": "listener",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-152": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-153": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-154": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-155": {
+   "category": "poetry",
+   "subtopic": "music",
+   "recipient": "listener",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-156": {
+   "category": "nightlife",
+   "subtopic": "serenade",
+   "recipient": "listener",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-157": {
+   "category": "poetry",
+   "subtopic": "music",
+   "recipient": "listener",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-158": {
+   "category": "poetry",
+   "subtopic": "music",
+   "recipient": "listener",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-159": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-160": {
+   "category": "poetry",
+   "subtopic": "music",
+   "recipient": "listener",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-161": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-162": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-163": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-164": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-165": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-166": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-167": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-168": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-169": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-170": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-171": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-172": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-173": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-174": {
+   "category": "loneliness",
+   "subtopic": "isolation",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-175": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-176": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-177": {
+   "category": "loneliness",
+   "subtopic": "isolation",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-178": {
+   "category": "poetry",
+   "subtopic": "city",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-179": {
+   "category": "humanity",
+   "subtopic": "planet",
+   "recipient": "listener",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-180": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-181": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-182": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-183": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-184": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-185": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-186": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-187": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-188": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-189": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-190": {
+   "category": "rebellion",
+   "subtopic": "defiance",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-191": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-192": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-193": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": [
+    "celebration"
+   ]
+  },
+  "en-194": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-195": {
+   "category": "celebration",
+   "subtopic": "wedding",
+   "recipient": "partner",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-196": {
+   "category": "celebration",
+   "subtopic": "wedding",
+   "recipient": "partner",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-197": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-198": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-199": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-200": {
+   "category": "nightlife",
+   "subtopic": "lastDance",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "celebration"
+   ]
+  },
+  "en-201": {
+   "category": "romance",
+   "subtopic": "together",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-202": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-203": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-204": {
+   "category": "poetry",
+   "subtopic": "letter",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "romance"
+   ]
+  },
+  "en-205": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-206": {
+   "category": "romance",
+   "subtopic": "together",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-207": {
+   "category": "romance",
+   "subtopic": "together",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-208": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": []
+  },
+  "en-209": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-210": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": [
+    "romance"
+   ]
+  },
+  "en-211": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-212": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-213": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-214": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-215": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-216": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-217": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-218": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-219": {
+   "category": "hope",
+   "subtopic": "renewal",
+   "recipient": "listener",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-220": {
+   "category": "hope",
+   "subtopic": "restart",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-221": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-222": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-223": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-224": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-225": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-226": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-227": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-228": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-229": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-230": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-231": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-232": {
+   "category": "nightlife",
+   "subtopic": "serenade",
+   "recipient": "listener",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-233": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-234": {
+   "category": "loneliness",
+   "subtopic": "insomnia",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-235": {
+   "category": "poetry",
+   "subtopic": "travel",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-236": {
+   "category": "nightlife",
+   "subtopic": "serenade",
+   "recipient": "listener",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-237": {
+   "category": "fantasy",
+   "subtopic": "dreams",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-238": {
+   "category": "fantasy",
+   "subtopic": "dreams",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-239": {
+   "category": "loneliness",
+   "subtopic": "insomnia",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-240": {
+   "category": "poetry",
+   "subtopic": "city",
+   "recipient": "listener",
+   "emotion": "nostalgia",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-241": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-242": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-243": {
+   "category": "poetry",
+   "subtopic": "time",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-244": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-245": {
+   "category": "humanity",
+   "subtopic": "planet",
+   "recipient": "listener",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-246": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-247": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-248": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-249": {
+   "category": "humanity",
+   "subtopic": "planet",
+   "recipient": "listener",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-250": {
+   "category": "poetry",
+   "subtopic": "nature",
+   "recipient": "listener",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-251": {
+   "category": "family",
+   "subtopic": "home",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-252": {
+   "category": "family",
+   "subtopic": "home",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-253": {
+   "category": "family",
+   "subtopic": "home",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-254": {
+   "category": "heritage",
+   "subtopic": "roots",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": [
+    "family"
+   ]
+  },
+  "en-255": {
+   "category": "family",
+   "subtopic": "homecoming",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-256": {
+   "category": "family",
+   "subtopic": "homecoming",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-257": {
+   "category": "family",
+   "subtopic": "home",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-258": {
+   "category": "heritage",
+   "subtopic": "migration",
+   "recipient": "family",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-259": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": [
+    "family"
+   ]
+  },
+  "en-260": {
+   "category": "family",
+   "subtopic": "homecoming",
+   "recipient": "family",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-261": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-262": {
+   "category": "rebellion",
+   "subtopic": "defiance",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-263": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-264": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-265": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-266": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-267": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-268": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-269": {
+   "category": "rebellion",
+   "subtopic": "defiance",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-270": {
+   "category": "rebellion",
+   "subtopic": "defiance",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-271": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-272": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-273": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-274": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "heartbreak"
+   ]
+  },
+  "en-275": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-276": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-277": {
+   "category": "nightlife",
+   "subtopic": "lastDance",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "heartbreak"
+   ]
+  },
+  "en-278": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-279": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-280": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-281": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-282": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-283": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-284": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-285": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-286": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-287": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-288": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-289": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-290": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-291": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-292": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-293": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-294": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-295": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-296": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-297": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-298": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-299": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-300": {
+   "category": "hope",
+   "subtopic": "calm",
+   "recipient": "self",
+   "emotion": "relief",
+   "related": []
+  },
+  "en-301": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-303": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-304": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-305": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-306": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-307": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-308": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-309": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-310": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-311": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-312": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-313": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-314": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-315": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-316": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-317": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-318": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-319": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-320": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": []
+  },
+  "en-321": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-322": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-323": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-324": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-325": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-326": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-327": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-328": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-329": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-330": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-331": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-332": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-333": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-334": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-335": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-336": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-337": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-338": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-339": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-340": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-341": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": [
+    "family"
+   ]
+  },
+  "en-342": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "family"
+   ]
+  },
+  "en-343": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "family"
+   ]
+  },
+  "en-344": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "family"
+   ]
+  },
+  "en-345": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "family"
+   ]
+  },
+  "en-346": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "family"
+   ]
+  },
+  "en-347": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "family"
+   ]
+  },
+  "en-348": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "family"
+   ]
+  },
+  "en-349": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "family"
+   ]
+  },
+  "en-350": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "family"
+   ]
+  },
+  "en-351": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-352": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-353": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-354": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-355": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-356": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-357": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-358": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-359": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-360": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-361": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-362": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-363": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-364": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-365": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-366": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-367": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-368": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-369": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-370": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-371": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-372": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-373": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-374": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-375": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-376": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-377": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-378": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-379": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-380": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-381": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-382": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": [
+    "memories"
+   ]
+  },
+  "en-383": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-384": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-385": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-386": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-387": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-388": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-389": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": [
+    "memories"
+   ]
+  },
+  "en-390": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": [
+    "memories"
+   ]
+  },
+  "en-391": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-392": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-393": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-394": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-395": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-396": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-397": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-398": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-399": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-400": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-401": {
+   "category": "loneliness",
+   "subtopic": "isolation",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-402": {
+   "category": "loneliness",
+   "subtopic": "isolation",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-403": {
+   "category": "loneliness",
+   "subtopic": "isolation",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-404": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-405": {
+   "category": "loneliness",
+   "subtopic": "isolation",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-406": {
+   "category": "loneliness",
+   "subtopic": "isolation",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-407": {
+   "category": "loneliness",
+   "subtopic": "isolation",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-408": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-409": {
+   "category": "loneliness",
+   "subtopic": "isolation",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-410": {
+   "category": "loneliness",
+   "subtopic": "isolation",
+   "recipient": "self",
+   "emotion": "longing",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-411": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-412": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-413": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-414": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-415": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-416": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-417": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-418": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-419": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-420": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-421": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-422": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-423": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-424": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-425": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-426": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-427": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-428": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-429": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-430": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-431": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-432": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-433": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-434": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": [
+    "rebellion"
+   ]
+  },
+  "en-435": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-436": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": [
+    "rebellion"
+   ]
+  },
+  "en-437": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": [
+    "rebellion"
+   ]
+  },
+  "en-438": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": [
+    "rebellion"
+   ]
+  },
+  "en-439": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-440": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-441": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-442": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-443": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-444": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-445": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-446": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-447": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-448": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-449": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-450": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-451": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-452": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-453": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-454": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-455": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-456": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-457": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-458": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-459": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-460": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-461": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-462": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-463": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-464": {
+   "category": "stories",
+   "subtopic": "choices",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-465": {
+   "category": "stories",
+   "subtopic": "choices",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-466": {
+   "category": "stories",
+   "subtopic": "choices",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-467": {
+   "category": "stories",
+   "subtopic": "choices",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-468": {
+   "category": "stories",
+   "subtopic": "choices",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-469": {
+   "category": "stories",
+   "subtopic": "choices",
+   "recipient": "self",
+   "emotion": "hope",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-470": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": [
+    "hope"
+   ]
+  },
+  "en-471": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-472": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-473": {
+   "category": "rebellion",
+   "subtopic": "independence",
+   "recipient": "self",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-474": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-475": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-476": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-477": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-478": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-479": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-480": {
+   "category": "hope",
+   "subtopic": "courage",
+   "recipient": "listener",
+   "emotion": "courage",
+   "related": []
+  },
+  "en-481": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-482": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-483": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-484": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-485": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-486": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-487": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-488": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-489": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-490": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-491": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-492": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-493": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-494": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-495": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-496": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-497": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-498": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-499": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": [
+    "celebration"
+   ]
+  },
+  "en-500": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-501": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-502": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-503": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-504": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-505": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-506": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-507": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-508": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-509": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-510": {
+   "category": "celebration",
+   "subtopic": "party",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-511": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-512": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-513": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-514": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-515": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-516": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-517": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-518": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-519": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-520": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": [
+    "nightlife"
+   ]
+  },
+  "en-521": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-522": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": []
+  },
+  "en-523": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-524": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-525": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-526": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-527": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-528": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-529": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-530": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-531": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-532": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-533": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-534": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-535": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-536": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-537": {
+   "category": "heartbreak",
+   "subtopic": "lettingGo",
+   "recipient": "former",
+   "emotion": "acceptance",
+   "related": [
+    "celebration"
+   ]
+  },
+  "en-538": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-539": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-540": {
+   "category": "celebration",
+   "subtopic": "dance",
+   "recipient": "friend",
+   "emotion": "joy",
+   "related": []
+  },
+  "en-541": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-542": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-543": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-544": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-545": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-546": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-547": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-548": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-549": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-550": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-551": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-552": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-553": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-554": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-555": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-556": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-557": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-558": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-559": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-560": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-561": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": [
+    "family"
+   ]
+  },
+  "en-562": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-563": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": [
+    "family"
+   ]
+  },
+  "en-564": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": [
+    "family"
+   ]
+  },
+  "en-565": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "family"
+   ]
+  },
+  "en-566": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": [
+    "family"
+   ]
+  },
+  "en-567": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": [
+    "family"
+   ]
+  },
+  "en-568": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": [
+    "family"
+   ]
+  },
+  "en-569": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": [
+    "family"
+   ]
+  },
+  "en-570": {
+   "category": "memories",
+   "subtopic": "childhood",
+   "recipient": "family",
+   "emotion": "nostalgia",
+   "related": [
+    "family"
+   ]
+  },
+  "en-571": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-572": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-573": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-574": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-575": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-576": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-577": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": [
+    "friendship"
+   ]
+  },
+  "en-578": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-579": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-580": {
+   "category": "friendship",
+   "subtopic": "reunion",
+   "recipient": "friend",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-581": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-582": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-583": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-584": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-585": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-586": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-587": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-588": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-589": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-590": {
+   "category": "memories",
+   "subtopic": "memories",
+   "recipient": "absent",
+   "emotion": "nostalgia",
+   "related": []
+  },
+  "en-591": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-592": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-593": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-594": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-595": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-596": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-597": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-598": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "former",
+   "emotion": "longing",
+   "related": []
+  },
+  "en-599": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  },
+  "en-600": {
+   "category": "friendship",
+   "subtopic": "loyalty",
+   "recipient": "friend",
+   "emotion": "gratitude",
+   "related": []
+  }
+ }
+}

@@ -1,0 +1,71 @@
+/* ScoreDAW · Lyric Sheet window (0.1.65) — lyric-sheet.js
+ * Dark glass panel with neon accents, in step with styles.css (--accent, --accent-2, --line…).
+ * All sizes in one place so the window can be scaled with the rest of the UI. */
+:root {
+  --ls-width: 980px;          /* window width (max 96 % of the screen) */
+  --ls-height: 900px;         /* window height (max 94 % of the screen); the parts list scrolls inside */
+  --ls-card-bg: rgba(20, 22, 52, .72);
+  --ls-card-line: rgba(150, 130, 255, .22);
+  --ls-text-bg: #10101e;
+  --ls-warn: #ffbc8c;
+  --ls-ok: #7cf0c4;
+}
+.ls-modal { width: var(--ls-width); max-width: 96%; height: min(var(--ls-height), 94%); max-height: 94%; box-sizing: border-box; display: flex; flex-direction: column; padding: 20px 24px; gap: 10px; }
+.ls-modal h2 { margin: 0; }
+.ls-intro { margin: 0; color: var(--text-dim); font-size: 13px; line-height: 1.45; }
+.ls-top { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.ls-field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-dim); }
+.ls-field-title { flex: 1 1 220px; }
+.ls-language { flex: 0 1 168px; }
+.ls-top .ls-field { min-width: 0; }
+.ls-field-source { flex: 2 1 320px; }
+.ls-field input, .ls-field select { width: 100%; box-sizing: border-box; font-size: 14px; }
+/* 0.1.68 · My Library to / from a file */
+.ls-libtools { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-dim); margin-left: auto; }
+.ls-libtools-row { display: flex; gap: 6px; }
+.ls-libbtn { white-space: nowrap; }
+.ls-parts { flex: 1 1 auto; min-height: 120px; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+.ls-part { background: var(--ls-card-bg); border: 1px solid var(--ls-card-line); border-left: 4px solid var(--ls-color, var(--accent)); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.ls-part[data-type="intro"]  { --ls-color: #9b5cff; }
+.ls-part[data-type="verse"]  { --ls-color: #3fa9ff; }
+.ls-part[data-type="pre"]    { --ls-color: #29e0c8; }
+.ls-part[data-type="chorus"] { --ls-color: #2ee66f; }
+.ls-part[data-type="bridge"] { --ls-color: #ffb13d; }
+.ls-part[data-type="solo"]   { --ls-color: #ff4fd8; }
+.ls-part[data-type="outro"]  { --ls-color: #8e8fb8; }
+.ls-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ls-head select { font-size: 13px; }
+.ls-num { min-width: 22px; height: 22px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: var(--ls-color, var(--accent)); color: #08091a; }
+.ls-name { min-width: 92px; color: #fff; }
+.ls-sung-by { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); }
+.ls-muted { color: var(--text-dim); font-size: 12px; }
+.ls-icon { width: 28px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.ls-icon[disabled] { opacity: .35; cursor: default; }
+.ls-del:hover { border-color: #ff6b8a; color: #ff9db1; }
+.ls-text { display: block; box-sizing: border-box; width: 100%; resize: vertical; padding: 8px 10px; border: 1px solid #665780; border-radius: 8px; background: var(--ls-text-bg); color: #f5f2ff; font: 14px/1.55 "Segoe UI", sans-serif; }
+.ls-text:focus { outline: none; border-color: var(--accent-2); box-shadow: var(--glow-cyan); }
+.ls-text[disabled] { opacity: .5; }
+.ls-perline { font-size: 12.5px; color: var(--text-dim); }
+.ls-lines { display: flex; flex-direction: column; gap: 3px; }
+.ls-lines:empty { display: none; }
+.ls-line { display: grid; grid-template-columns: 22px minmax(0, 1fr) 230px; align-items: center; gap: 8px; font-size: 13px; }
+.ls-line-n { color: var(--text-dim); text-align: right; font-family: var(--font-mono); font-size: 11px; }
+.ls-line-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-line select { width: 100%; font-size: 12.5px; }
+.ls-info { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-dim); }
+.ls-warn { color: var(--ls-warn) !important; }
+.ls-add { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); }
+.ls-status { min-height: 18px; font-size: 13px; color: var(--ls-ok); }
+.ls-status.ls-error { color: var(--ls-warn); }
+.ls-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
+.ls-foot .spacer { flex: 1; }
+.ls-head .spacer { flex: 1; }
+/* Create Song · Singer step: what the chosen sheet holds */
+.ls-summary { border: 1px solid var(--ls-card-line); background: var(--ls-card-bg); border-radius: 10px; padding: 8px 10px; margin: 4px 0 8px; display: flex; flex-direction: column; gap: 6px; }
+.ls-summary-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 13px; color: var(--text-dim); }
+.ls-summary-head strong { color: #fff; font-size: 14px; }
+.ls-summary-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .ls-line { grid-template-columns: 22px minmax(0, 1fr); }
+  .ls-line select { grid-column: 2; }
+}

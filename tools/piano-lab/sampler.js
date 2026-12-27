@@ -41,6 +41,7 @@
   };
   /** Load + decode a bundled library (fetch over http, script packs from disk) */
   PL.loadBundledLibrary = async function (id, onProgress) {
+    if(id==='concert')return PL.concert.load(onProgress);
     const meta = await PL.loadAsset('samples/' + id + '.json', 'json');
     const bin = await PL.loadAsset('samples/' + id + '.bin', 'buffer');
     PL.releaseAsset('samples/' + id + '.bin');
@@ -183,7 +184,8 @@
       this.stop();
       this.lib = lib;
       this.att = []; this.rel = []; this.noise = {};
-      if (!lib) return;
+      this.concert=lib?.meta.id==='concert'?new PL.concert.Player(this):null;
+      if (!lib||this.concert) return;
       lib.meta.regions.forEach(r => {
         if (!lib.buffers[r.s]) return;
         if (r.trig === 'release') this.rel.push(r);
@@ -276,12 +278,14 @@
     }
     softPedal(e) { this.soft = e.v >= 0.5; }
     send(list) {
+      if(this.concert)return this.concert.send(list);
       for (const e of list) {
         if (e.type === 'on') this.noteOn(e); else if (e.type === 'off') this.noteOff(e);
         else if (e.type === 'pedal') this.pedal(e); else if (e.type === 'soft') this.softPedal(e);
       }
     }
     stop() {
+      this.concert?.stop();
       const t = this.ctx.currentTime;
       this.voices.slice().forEach(v => this.fade(v, t, 0.04));
       this.ped = false; this.soft = false; this.byId.clear();

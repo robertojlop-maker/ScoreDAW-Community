@@ -15,6 +15,8 @@
   /** Hear the track exactly as it sounds (its own engine, samples and pedals) */
   function listen(t) {
     if (t.type === 'drums') { ['kick', 'hhc', 'snare', 'hhc'].forEach((r, i) => setTimeout(() => SDAW.audio.previewDrum(t, r), i * 180)); return; }
+    if (SDAW.ensemble.is(t)) { SDAW.audio.previewEnsemble(t); return; }
+    if (t.engine === 'bass'&&!t.sampler&&!t.plugin) { SDAW.audio.previewBass(t); return; }
     if (t.engine === 'harp') { SDAW.audio.previewHarp(t); return; }
     if (t.engine === 'bowed') {
       SDAW.audio.previewBowed(t);
@@ -34,7 +36,7 @@
     { id: 'pianorig', name: 'Piano Rig (grand, e-piano, synth, organ)' },
     { id: 'windrig', name: 'Wind Rig (tenor sax, trumpet)' },
     { id: 'guitar', name: 'Guitar Emulator (string model)' },
-    { id: 'bass', name: 'Bass Emulator (string model)' },
+    { id: 'bass', name: 'Bass · recordings / string model' },
     { id: 'keys', name: 'Keys Engine' },
     { id: 'harp', name: 'Concert Harp (acoustic recordings)' },
     { id: 'bowed', name: 'Bowed Strings (recorded)' },
@@ -97,9 +99,7 @@
       [el('option', { value: '' }, 'None (built-in sound)')].concat(MO.outputs().map(o => el('option', { value: o.id, selected: o.id === mo.id ? true : null }, o.name))));
     if (mo.id && !MO.port(mo.id)) portSel.appendChild(el('option', { value: mo.id, selected: true }, '(device not connected)'));
     const rows = [
-      el('div', { class: 'insp-row' }, [el('span', {}, 'Audio input'),
-        el('button', { class: 'chip-btn' + (t.recAudio ? ' on' : ''), 'data-help': 'Armed: Record (R) captures the microphone / guitar input chosen in Settings → Audio as an audio block on this track',
-          onclick: () => SDAW.recorder.toggleArm(t) }, t.recAudio ? '🎙 Armed' : '🎙 Arm')]),
+      ...(t.type==='audio'&&!t.frozen ? [el('div',{class:'insp-row'},[el('span',{},'Audio input'),...SDAW.liveRecording.buttons(t)])] : []),
       el('div', { class: 'insp-row' }, [el('span', {}, 'MIDI out'), portSel])
     ];
     if (!MO.access) rows.push(el('div', { class: 'insp-row' }, [el('button', { class: 'btn small', 'data-help': 'Ask the browser for the list of MIDI outputs', onclick: async () => { await MO.init(); if (!MO.access) SDAW.toast('This browser has no Web MIDI (use Chrome or Edge) or access was refused'); SDAW.inspector.render(); } }, 'Find MIDI outputs…')]));
@@ -163,10 +163,14 @@
     const WR = SDAW.windRig, wrig = !t.plugin && WR && WR.isRigTrack(t) && !t.sampler && WR.ok();
     const family = SDAW.instrumentFamilies.forTrack(t);
     const slot = section('sound', 'Sound Slot', [
+      t.styleTrack==='strings' && !t.sampler && !t.plugin && !t.frozen && ['Warm Pad','Soft Pad'].includes(t.instrument)
+        ? el('button',{class:'btn use-recorded-strings',style:{width:'100%'},
+          'data-help':'Replace this pad with a recorded string section. The notes stay the same. Ctrl+Z restores the pad.',
+          onclick:()=>SDAW.applyInstrument(SDAW.findInstrument('String Ensemble'),t.id)},'Use recorded strings') : null,
       family ? el('button', {class:'btn primary family-open', style:{width:'100%'}, onclick:()=>SDAW.instrumentFamilies.open(t.id)}, family.icon+' '+(family.name==='Voices'?'Singers':family.name)+' · Presets & controls') : null,
       el('div', { class: 'inst-card' }, [
         el('span', { class: 'big-ico' }, rig ? (GL.TYPES[RG.model(t)].icon || '🎸') : prig ? (PL.TYPES[PR.model(t)].icon || '🎹') : wrig ? (WL.TYPES[WR.model(t)].icon || '🎷') : SDAW.TRACK_ICONS[t.type] || '🎵'),
-        el('div', {}, [el('b', {}, t.instrument), el('small', {}, (t.sampler ? 'Real samples: ' + t.sampler.zones.length + ' zone(s) from your library' : t.plugin ? t.plugin.format + ' · ' + t.plugin.name : rig ? 'Guitar Rig · real recordings, real amps and cabinets' : prig ? 'Piano Rig · ' + PL.TYPES[PR.model(t)].name : wrig ? 'Wind Rig · ' + WL.TYPES[WR.model(t)].name + ' (real recordings)' : ['bowed', 'harp', 'vozviva'].includes(t.engine) ? (t.source || 'Acoustic recordings') : 'Built-in preview engine') + ' · drop an instrument or a sample here')])
+        el('div', {}, [el('b', {}, t.instrument), el('small', {}, (t.sampler ? 'Real samples: ' + t.sampler.zones.length + ' zone(s) from your library' : t.plugin ? t.plugin.format + ' · ' + t.plugin.name : rig ? 'Guitar Rig · real recordings, real amps and cabinets' : prig ? 'Piano Rig · ' + PL.TYPES[PR.model(t)].name : wrig ? 'Wind Rig · ' + WL.TYPES[WR.model(t)].name + ' (real recordings)' : SDAW.ensemble.is(t)?SDAW.ensemble.describe(t):t.engine==='bass'?SDAW.bass.describe(t): ['bowed', 'harp', 'vozviva'].includes(t.engine) ? (t.source || 'Acoustic recordings') : 'Built-in preview engine') + ' · drop an instrument or a sample here')])
       ]),
       prig ? el('div', { class: 'insp-row rig-row' }, [
         el('button', { class: 'btn primary rig-open', 'data-help': 'Open the Piano Rig of this track: instrument, colour and brightness, pedal, strings, electric piano amp, synth, organ drawbars and rotary speaker, effects', onclick: () => SDAW.prigPanel.open(t.id) }, '🎹 Open Piano Rig…')
@@ -188,7 +192,7 @@
       el('div', { class: 'insp-row' }, [el('span', {}, 'Engine'), el('select', { 'data-help': 'Sound engine of this track (set by the instrument or generator you choose).', disabled: true },
         ENGINES.map(en => el('option', { selected: en.id === t.engine ? true : null }, en.name)))]),
       el('div', { class: 'insp-row' }, [el('span', {}, 'Instrument'), el('select', { 'data-help': 'Replace the sound of this track. The notes stay the same.', onchange: e => { if (e.target.value !== '__own') SDAW.applyInstrument(SDAW.findInstrument(e.target.value), t.id); } },
-        (ownIsListed ? [] : [el('option', { value: '__own', selected: true }, t.instrument + ' (current)')]).concat(sameType.map(it => el('option', { value: it.name, selected: ownIsListed && it.name === t.instrument ? true : null }, it.name))))]),
+        (ownIsListed ? [] : [el('option', { value: '__own', selected: true }, t.instrument + ' (current)')]).concat(sameType.map(it => el('option', { value: it.name, selected: ownIsListed && it.name === t.instrument ? true : null }, it.engine==='vozviva'?SDAW.vozViva.label(it.params.vv.voice):it.name))))]),
       el('div', { class: 'insp-row' }, [el('button', { class: 'btn', style: { width: '100%' }, onclick: () => listen(t) }, '▶ Listen')])
     ], '🔊');
     SDAW.makeDropTarget(slot, 'instrument sample file finst kit', async p => {
@@ -199,7 +203,7 @@
       if (p.kind === 'file') { const id = await SDAW.samples.importFile(p.files[0], p.files[0].name); return SDAW.sampleAsInstrument({ sampleId: id, name: p.files[0].name }, t.id); }
       SDAW.sampleAsInstrument(p, t.id);
     });
-    body.appendChild(slot);
+    if(t.type!=='audio')body.appendChild(slot);
 
     /* ---------- Selected block ---------- */
     const fc = s.sel.clipId ? s.findClip(s.sel.clipId) : null;
@@ -225,10 +229,10 @@
 
     /* ---------- Recording + MIDI Out ---------- */
     if (SDAW.desktop && SDAW.desktop.on) body.appendChild(section('plugins', 'Plugins (VST3 / CLAP)', SDAW.desktop.inspectorRows(t), '🔌'));
-    body.appendChild(section('io', 'Recording & MIDI Out', ioSection(t), '⇄'));
+    body.appendChild(section('io', t.type==='audio'?'Recording & MIDI Out':'MIDI Out', ioSection(t), '⇄'));
 
     /* ---------- Articulations (selected notes) ---------- */
-    if (t.type !== 'drums') {
+    if (!['audio','drums'].includes(t.type)) {
       const notes = s.selNotes();
       const arts = [['Sustain', null, '♩'], ['Palm Mute', 'pm', 'P.M.'], ['Harmonic', 'harm', '◇'], ['Slide', 'slide', '⟋'], ['Hammer-On', 'h', 'H'], ['Pull-Off', 'p', 'P'], ['Bend', 'bend', '⤴'], ['Vibrato', 'vib', '∿'], ['Dead Note', 'mute', '×']];
       body.appendChild(section('arts', 'Articulations', [
@@ -252,7 +256,7 @@
       ], '🎸'));
     } else if (t.type === 'guitar' || t.type === 'bass') {
       const T = t.technique;
-      body.appendChild(section('tech', 'Guitar Techniques', [
+      body.appendChild(section('tech', t.type==='bass'?'Bass Techniques':'Guitar Techniques', [
         slider('Bend Range', T, 'bendRange', 0.5, 3, 0.5, v => v + ' st'),
         slider('Vibrato Depth', T, 'vibDepth', 0, 1, 0.01, pct),
         slider('Vibrato Speed', T, 'vibSpeed', 2, 9, 0.1, v => v.toFixed(1) + ' Hz'),

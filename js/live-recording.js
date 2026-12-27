@@ -5,12 +5,51 @@
   let generation = 0;
   LR.busy = () => !!LR.session || LR.importing || !!SDAW.trackFreeze?.busy || !!SDAW.guidedExport?.busy;
 
+  function checkTarget(t){
+    if(t.type!=='audio'||t.frozen||!SDAW.store.song.tracks.includes(t))throw Error('Select an editable audio track.');
+  }
+  LR.addTrack=()=>{
+    const s=SDAW.store;
+    if(LR.busy()||s.rendering)return SDAW.toast('Finish recording or exporting first.');
+    const t=audioTrack('Audio '+(1+s.song.tracks.filter(q=>q.type==='audio').length));
+    s.mutate('Add audio track',()=>s.song.tracks.push(t));
+    s.selectTrack(t.id);SDAW.app.showView('wave');
+    requestAnimationFrame(()=>document.querySelector('.trk-head.sel')?.scrollIntoView({block:'nearest'}));
+    return t;
+  };
+  function syncAudioButtons(node){
+    for(const b of node.querySelectorAll('.audio-action')){
+      const rec=b.classList.contains('audio-record'),live=LR.session,own=live?.options?.target?.id===b.dataset.target;
+      b.disabled=!!(LR.importing||live&&(!rec||!own||live.state==='saving'));
+      b.classList.toggle('is-recording',rec&&!!own);
+      b.title=rec?(own?'Stop recording':'Record live on this track…'):'Import audio here · MP3, WAV… (next free space from playhead)';
+      b.setAttribute('aria-label',b.title);b.dataset.help=b.title;
+    }
+  }
+  LR.buttons=t=>{
+    if(t.type!=='audio'||t.frozen)return [];
+    const box=el('div');
+    for(const rec of [true,false]){
+      const b=el('button',{class:'ms-btn audio-action '+(rec?'audio-record':'audio-upload'),'data-target':t.id,
+        onmousedown:e=>e.stopPropagation(),onclick:e=>{
+          e.stopPropagation();
+          if(rec&&LR.session?.options?.target===t)return LR.stop();
+          SDAW.store.selectTrack(t.id);
+          if(rec) LR.open(t);else LR.pickFile('audio',Math.floor(SDAW.audio.getTick()),t);
+        }});
+      if(!rec)b.innerHTML='<svg width="15" height="15" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M3 12v5h14v-5M10 13V2m-5 5 5-5 5 5"/></svg>';
+      box.append(b);
+    }
+    syncAudioButtons(box);return [...box.children];
+  };
+
   function status(text, active) {
+    syncAudioButtons(document);
     const node = $('#liveRecordingStatus');
     if (node) { node.textContent = text; node.hidden = !text; node.classList.toggle('recording', !!active); }
     const button = $('#btnLiveRecord');
     if (button) {
-      button.textContent = LR.session ? '■ Stop Recording' : '● Live Recording';
+      button.textContent = LR.session ? '■ Stop Recording' : 'Live audio / MIDI · new tracks…';
       button.classList.toggle('on', !!LR.session);
       button.disabled = LR.session?.state === 'saving' || LR.importing;
     }
@@ -22,7 +61,7 @@
   }
   function messageError(err) { SDAW.toast(err.message || String(err)); }
 
-  LR.importAudio = async function (file, start, guide = null) {
+  LR.importAudio = async function (file, start, guide = null, target = null) {
     if (LR.busy() || SDAW.store.rendering) throw new Error('Finish recording or exporting before importing audio.');
     const s = SDAW.store, song = s.song;
     LR.importing = true; status('Reading audio…');
@@ -31,8 +70,12 @@
       const buffer = SDAW.samples.buffers[id];
       if (!buffer?.duration) throw new Error('The audio file has no playable audio.');
       if (s.song !== song || s.rendering) throw new Error('The project changed. Import the file again.');
-      const track = audioTrack(file.name.replace(/\.[^.]+$/, ''));
-      const at = Math.max(0, start || 0), length = Math.max(1, Math.ceil(buffer.duration / SDAW.audio.tickDur()));
+      if(target)checkTarget(target);
+      const track = target || audioTrack(file.name.replace(/\.[^.]+$/, ''));
+      let at = Math.max(0, start || 0), length = Math.max(1, Math.ceil(buffer.duration / SDAW.audio.tickDur()));
+      const requested=at;
+      if(target)for(const c of [...track.clips].sort((a,b)=>a.start-b.start))
+        if(c.start<at+length&&at<c.start+c.len)at=c.start+c.len;
       let clip;
       if (guide && (!song.tracks.includes(guide) || !SDAW.vozViva.isTrack(guide) || SDAW.audio.playing))
         throw new Error('Stop playback and select the original vocal track again.');
@@ -43,18 +86,20 @@
           for(const pedal of Object.values(track.fx||{}))if(pedal&&typeof pedal==='object')pedal.on=false;
           track.sendRev=0;track.sendDly=0;
         }
-        song.tracks.push(track); SDAW.registerSample(id);
+        if(!target)song.tracks.push(track);
+        SDAW.registerSample(id);
         clip = s.placeAudio(track, id, at, length);
         song.bars = Math.max(song.bars, Math.ceil((at + length) / SDAW.barTicks(song)));
       });
       s.selectClip(track.id, clip.id);
       SDAW.arrange.render();
-      SDAW.toast('Audio added · ' + buffer.duration.toFixed(1) + ' s');
+      SDAW.app.showView('wave');
+      SDAW.toast('Audio added · ' + buffer.duration.toFixed(1) + ' s'+(at!==requested?' · Moved to free space at '+SDAW.barText(at):''));
       return { track, clip };
     } finally { LR.importing = false; status(''); }
   };
 
-  LR.pickFile = function (kind, start) {
+  LR.pickFile = function (kind, start, target=null) {
     if (LR.busy() || SDAW.store.rendering) return SDAW.toast('Finish the current recording or export first.');
     const input = el('input', { type: 'file', accept: kind === 'midi' ? '.mid,.midi,audio/midi' : '.mp3,.wav,.ogg,.flac,.m4a,.aif,.aiff,audio/*' });
     input.onchange = async () => {
@@ -65,7 +110,7 @@
           try { await SDAW.midiImport.importFile(file, start, true); }
           finally { LR.importing = false; status(''); }
         }
-        else await LR.importAudio(file, start);
+        else await LR.importAudio(file, start, null, target);
       } catch (err) { messageError(err); }
     };
     input.click();
@@ -107,6 +152,13 @@
     if (SDAW.recorder.take || SDAW.recorder.stopping || SDAW.recStudio?.rec || SDAW.app.recording) throw new Error('Finish the other recording first.');
     if (SDAW.recorder.failedTake) throw new Error('Retry saving your previous audio take first.');
     const a = SDAW.audio, s = SDAW.store;
+    if(options.target){
+      checkTarget(options.target);
+      const bounds=options.range?LR.rangeTicks(options.startBar,options.endBar,s.songTicks()):{start:options.fromCursor?options.cursor:0,end:s.songTicks()};
+      if(options.target.clips.some(c=>c.start<bounds.end && c.start+c.len>bounds.start) &&
+         !window.confirm('Recording here will replace overlapping audio in '+options.target.name+'. Continue?'))return;
+      options.takeCount=1;
+    }
     SDAW.app.stop();
     a.init();
     const session = { state: 'preparing', mode: options.mode, inputId: options.inputId || '',
@@ -129,12 +181,12 @@
       session.options.takeIndex = Math.max(1, Math.floor(+options.takeIndex || 1));
       session.options.takeGroup = options.takeGroup || SDAW.uid('takes');
       if (session.cue >= session.songEnd) throw new Error('Choose a start position inside the song.');
-      session.track = options.mode === 'audio' ? audioTrack('Live Audio ' + (s.song.tracks.filter(t => t.type === 'audio').length + 1)) :
+      session.track = options.mode === 'audio' ? options.target || audioTrack('Live Audio ' + (s.song.tracks.filter(t => t.type === 'audio').length + 1)) :
         SDAW.makeTrack(options.instrument || SDAW.findInstrument('Grand Piano'), 'Live MIDI');
       if (session.mode === 'midi') session.track.midiExpr = { bend: [], mod: [], sustain: [] };
-      session.track.recordTake = { group: session.options.takeGroup, index: session.options.takeIndex,
+      if(!options.target) session.track.recordTake = { group: session.options.takeGroup, index: session.options.takeIndex,
         count: session.options.takeCount, start: session.cue, end: session.endTick, mode: session.mode };
-      session.track.name += ' · Take ' + session.options.takeIndex;
+      if(!options.target) session.track.name += ' · Take ' + session.options.takeIndex;
       if(SDAW.d26) await SDAW.d26.beforeRecording();
       if(session.token!==generation)return;
       const waits = a.prepareTracks();
@@ -323,13 +375,13 @@
     track.mute = false;
   };
 
-  LR.open = function () {
+  LR.open = function (target=null) {
     if (LR.session) { LR.stop(); return; }
     if (LR.importing || SDAW.store.rendering) return SDAW.toast('Wait for the current import or export.');
     const selected = SDAW.store.selTrack();
-    const options = { mode: 'audio', inputId: SDAW.settings?.data.inputId || '', channel: 'left',
+    const options = { target, mode: 'audio', inputId: SDAW.settings?.data.inputId || '', channel: 'left',
       range: false, startBar: 1, endBar: Math.ceil(SDAW.store.songTicks() / SDAW.barTicks()), takeCount: 1,
-      fromCursor: false, cursor: Math.max(0, Math.floor(SDAW.audio.getTick())),
+      fromCursor: !!target, cursor: Math.max(0, Math.floor(SDAW.audio.getTick())),
       instrument: selected && selected.type !== 'drums' && selected.type !== 'audio' ? selected : SDAW.findInstrument('Grand Piano') };
     let devices = [], midiPorts = [], mode = 'audio', closed = false;
     const body = el('div');
@@ -337,8 +389,8 @@
     const back = el('div', { class: 'modal-back', onmousedown: e => { if (e.target === back) close(); } }, [
       el('div', { class: 'modal live-recording-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Live Recording' }, [
         el('button', { class: 'close', 'aria-label': 'Close Live Recording', onclick: close }, '×'),
-        el('h2', {}, 'Live Recording'),
-        el('p', {}, 'Audio records a waveform. MIDI records editable notes. Select an input, choose a start point and follow the count-in. Stop to keep your take.'), body
+        el('h2', {},target?'Record · '+target.name:'Live Recording'),
+        el('p', {}, target?'Select an input and follow the count-in. Press Stop to finish the take.':'Record audio or MIDI on new tracks. Choose a start point and follow the count-in.'), body
       ])
     ]);
     const select = (value, choices, onChange) => el('select', { onchange: e => onChange(e.target.value) },
@@ -363,7 +415,7 @@
           mode = options.mode = 'midi'; options.inputId = ''; render(); refreshMidi();
         } }, '🎹 MIDI')
       ]);
-      body.appendChild(tabs);
+      if(!target)body.appendChild(tabs);
       if (mode === 'audio') {
         body.appendChild(row('Audio input', select(options.inputId,
           [['', 'System default input'], ...devices.map((d, i) => [d.deviceId, d.label || 'Audio input ' + (i + 1)])], value => { options.inputId = value; })));
@@ -396,19 +448,21 @@
         body.appendChild(number('startBar', 'First bar'));
         body.appendChild(number('endBar', 'Last bar · included'));
       }
+      if(!target){
       body.appendChild(row('Number of takes', select(options.takeCount, Array.from({ length: 8 }, (_, i) => [i + 1, (i + 1) + (i ? ' takes · repeat the range' : ' take')]), value => { options.takeCount = +value; })));
       body.appendChild(el('p', { class: 'live-recording-note' }, 'Each take is kept on a separate track. The latest take plays by default. Use Takes & Comp to compare takes or combine the best bars.'));
       body.appendChild(el('button', { class: 'btn', onclick: () => { close(); SDAW.recordingTakes.open(); } }, 'Takes & Comp…'));
+      }
       const meter = SDAW.timeSig();
       body.appendChild(el('p', { class: 'live-recording-note' }, 'One-bar count-in · ' + meter.num + '/' + meter.den +
-        ' · ' + SDAW.store.song.tempo + ' BPM. Records one pass along the arrangement timeline into a new track.'));
+        ' · ' + SDAW.store.song.tempo + ' BPM. ' + (target ? 'Record into '+target.name+'.' : 'Records one pass into a new track.')));
       const recordButton = el('button', { class: 'btn primary live-recording-start', disabled: mode === 'midi' && !midiPorts.length ? true : null,
         onclick: () => { try { if (options.range) LR.rangeTicks(options.startBar, options.endBar, SDAW.store.songTicks()); close(); LR.start(options).catch(messageError); } catch (err) { messageError(err); } } }, '● Record ' + (mode === 'audio' ? 'Audio' : 'MIDI'));
       body.appendChild(recordButton);
       if (SDAW.recorder.failedTake) body.appendChild(el('button', { class: 'btn', onclick: async () => {
         try { await SDAW.recorder.stop({ retry: true }); status(''); close(); } catch (err) { messageError(err); }
       } }, 'Retry saving audio take'));
-      body.appendChild(el('div', { class: 'live-recording-import' }, [
+      if(!target) body.appendChild(el('div', { class: 'live-recording-import' }, [
         el('span', {}, 'Add an existing recording'),
         el('button', { class: 'btn', onclick: () => { close(); LR.pickFile('audio', options.fromCursor ? options.cursor : 0); } }, 'Import Audio…'),
         el('button', { class: 'btn', onclick: () => { close(); LR.pickFile('midi', options.fromCursor ? options.cursor : 0); } }, 'Import MIDI…')
@@ -424,7 +478,7 @@
       devices = list.filter(d => d.kind === 'audioinput'); if (!closed && mode === 'audio') render();
     }).catch(() => {});
   };
-  LR.init = function () { $('#btnLiveRecord').onclick = LR.open; };
+  LR.init = function () { $('#btnLiveRecord').onclick = () => LR.open(); };
   SDAW.bus.on('layout', () => {
     const dialog = document.querySelector('.live-recording-modal');
     if (dialog) dialog.style.setProperty('--live-recording-scale', SDAW.app.scale || 1);

@@ -22,6 +22,13 @@
   };
   SDAW.settings = ST;
   const save = () => localStorage.setItem('scoredaw.settings', JSON.stringify(ST.data));
+  // 0.1.63 · new vocal-speed defaults (singers kept loaded and shared, two phrases at once, no Whisper checks).
+  // Applied once over older saved choices of these four options; from then on every change is saved as usual.
+  if (ST.data.voiceSpeed063 !== true) {
+    ['warm', 'parallel', 'turbo', 'whisper'].forEach(k => delete ST.data['d26_' + k]);
+    ST.data.voiceSpeed063 = true;
+    try { save(); } catch (e) { /* storage unavailable: the defaults still apply */ }
+  }
   ST.save = save;                                       // the Recording Studio keeps the chosen input in step
 
   /** Apply saved settings at start-up and after changes */
@@ -66,26 +73,56 @@
   const note = (txt) => el('div', { class: 'st-note' }, txt);
 
   /* ------------------------------------------------------------ AUDIO --- */
-  ST.voiceOptions=()=>({warm:ST.data.d26_warm===true,parallel:ST.data.d26_parallel===true,...Object.fromEntries(['turbo','whisper','retry','reuse','early','repeat'].map(k=>[k,ST.data['d26_'+k]!==false]))});
+  // Sent with every vocal render (rock-d26.js). ON unless turned off: warm, parallel, share, retry, reuse, early, repeat.
+  // OFF unless turned on: turbo and whisper (diction checks) and fast (half flow steps). takes: Rock Singer takes per phrase.
+  ST.VOICE_TAKES = [4, 3, 2, 1];
+  ST.voiceOptions=()=>{
+    const d=ST.data,on=k=>d['d26_'+k]!==false,yes=k=>d['d26_'+k]===true;
+    return {...Object.fromEntries(['warm','parallel','share','retry','reuse','early','repeat'].map(k=>[k,on(k)])),
+      ...Object.fromEntries(['turbo','whisper','fast'].map(k=>[k,yes(k)])),
+      takes:ST.VOICE_TAKES.includes(+d.d26_takes)?+d.d26_takes:4};
+  };
   function voiceTab(box,render){
     box.append(el('h3',{},'Singers · Vocal rendering'),note('Saved automatically on this computer. Changes apply to future renders. Existing audio stays intact.'));
-    const controls=[
-      ['warm','Keep voice model in GPU memory','Windows · Release after 5 idle minutes. Faster next take, more GPU memory.'],
-      ['parallel','Render two phrases at once','Rock Singer · Experimental. Requires enough free NVIDIA memory. Falls back to one worker.'],
-      ['early','Start vocals after song generation','Prepare the lead in the background as soon as the arrangement is ready.'],
-      ['repeat','Reuse matching phrases','Same words, melody, timing and dynamics. Turn off for an independent delivery each time.'],
-      ['reuse','Reuse identical finished vocals','Checks the audio file before reuse. No change to the sound.'],
-      ['turbo','English diction · Whisper Turbo','Rock Singer · Primary pronunciation check for Studio and Rock.'],
-      ['whisper','English diction · second opinion','Rock Singer · A second model helps choose between similar takes.'],
-      ['retry','Record extra takes automatically','Rock Singer · Try more takes when pitch or pronunciation needs work.']
+    if (!SDAW.desktop?.on) box.append(note('New vocal takes require a compatible local singer engine. This browser can play saved performances and the instrumental backing. GPU settings apply in ScoreDAW for Windows.'));
+    const pref=el('select',{'aria-label':'Rock Singer default','data-order':'keep',onchange:e=>{ST.data.d26_default=e.target.value;save()}},
+      [['studio','Studio · original'],['balanced','Balanced · selective retakes'],['direct','Direct · single take']].map(([v,n])=>el('option',{value:v,selected:v===(ST.data.d26_default||'studio')},n)));
+    box.append(row('Rock Singer · new songs',pref),note('Studio compares more takes. Balanced and Direct are faster, but pitch and diction can vary. You can override this for each track.'));
+    const release=()=>{if(!ST.voiceOptions().warm&&SDAW.desktop?.on)SDAW.desktop.call("d26Release").catch(()=>{});};
+    const takes=el('select',{'aria-label':'Rock Singer takes per phrase','data-order':'keep',onchange:e=>{ST.data.d26_takes=+e.target.value;save();}},
+      ST.VOICE_TAKES.map(n=>el('option',{value:n,selected:n===ST.voiceOptions().takes},n===4?'4 takes · original':n+(n===1?' take':' takes'))));
+    const groups=[
+      ['Speed · same sound',[
+        ['warm','Keep singers loaded in GPU memory','All singers · The next render starts at once. Released after 5 idle minutes. No change to the sound.'],
+        ['share','Share one model between studio singers','Soul, Power, Blues, Arena and Diva use the same loaded model, so a duet or backing vocals load it only once. No change to the sound.'],
+        ['parallel','Sing two phrases at once','Soul, Power, Blues, Arena, Diva and Rock Singer · Each phrase keeps its own seed, so the audio is identical. Small gain when one phrase already keeps the GPU busy. Falls back to one phrase at a time if GPU memory is short.']
+      ]],
+      ['Speed · can change the sound',[
+        ['fast','Fewer calculation steps (half)','Soul, Power, Blues, Arena, Diva and Rock Singer · About twice as fast per phrase (for example 16 steps instead of 32), but the voice can sound different. These takes are kept apart from full-quality takes. Studio singers need sharing or two phrases at once turned on.']
+      ],[row('Rock Singer · takes per phrase',takes),note('Studio and Rock modes sing these takes of every phrase and keep the best one. Fewer takes is faster but gives fewer choices. 4 is the original.')]],
+      ['Checks',[
+        ['turbo','English diction · Whisper Turbo','Rock Singer · Listens to every take and prefers the clearest words. Off by default: faster renders.'],
+        ['whisper','English diction · second opinion','Rock Singer · A second Whisper check for Studio and Rock. Off by default.'],
+        ['retry','Record extra takes automatically','Rock Singer · Retry problem phrases in Balanced, Studio and Rock.']
+      ]],
+      ['Reuse',[
+        ['early','Start vocals after song generation','Prepare the lead in the background as soon as the arrangement is ready.'],
+        ['repeat','Reuse matching phrases','Same words, melody, timing and dynamics. Turn off for an independent delivery each time.'],
+        ['reuse','Reuse identical finished vocals','Checks the audio file before reuse. No change to the sound.']
+      ]]
     ];
-    for(const [key,label,help] of controls){
-      const input=el('input',{type:'checkbox',onchange:()=>{ST.data['d26_'+key]=input.checked;save();if(!ST.data.d26_warm&&SDAW.desktop?.on)SDAW.desktop.call("d26Release").catch(()=>{});render();}});
-      input.checked=ST.voiceOptions()[key];
-      box.append(row(label,input),note(help));
+    const controls=groups.flatMap(g=>g[1]);
+    for(const [title,list,extra] of groups){
+      box.append(el('h4',{class:'st-sub'},title));
+      for(const [key,label,help] of list){
+        const input=el('input',{type:'checkbox',onchange:()=>{ST.data['d26_'+key]=input.checked;save();release();render();}});
+        input.checked=ST.voiceOptions()[key];
+        box.append(row(label,input),note(help));
+      }
+      if(extra)box.append(...extra);
     }
-    box.append(note('Pop Singer uses one full-quality pass per new phrase. Rock Singer Studio and Rock compare takes. Keep both diction checks and retries on for these modes. Quick skips all three.'),
-      el('button',{class:'btn',onclick:()=>{controls.forEach(([k])=>delete ST.data['d26_'+k]);save();if(!ST.data.d26_warm&&SDAW.desktop?.on)SDAW.desktop.call("d26Release").catch(()=>{});render();}},'Restore recommended settings'));
+    box.append(note('Playback starts only after the whole vocal is ready. Whisper checks are off by default since 0.1.63; turn them on to compare. Direct and Quick skip both checks and extra takes.'),
+      el('button',{class:'btn',onclick:()=>{delete ST.data.d26_default;delete ST.data.d26_takes;controls.forEach(([k])=>delete ST.data['d26_'+k]);save();release();render();}},'Restore recommended settings'));
   }
   async function audioTab(box, rerender) {
     const A = SDAW.audio;

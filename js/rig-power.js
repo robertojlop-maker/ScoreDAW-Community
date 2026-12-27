@@ -9,7 +9,7 @@
     const a=D.audio,ts=D.store.song.tracks,solo=ts.some(t=>t.solo);
     P.dense=false;
     if(!a.playing||a.patternMode||a.offline||(D.settings?.data?.ampPlayback||'auto')!=='auto')return;
-    const audible=ts.filter(t=>!t.mute&&(!solo||t.solo)&&t.clips?.some(c=>c.start+c.len>from));
+    const audible=ts.filter(t=>(a.audition?a.audition.ids.has(t.id):!t.mute&&(!solo||t.solo))&&t.clips?.some(c=>c.start+c.len>from));   // 0.1.67 · track preview
     if(audible.length<7||!audible.some(t=>t.engine==='vozviva')||!audible.some(t=>t.engine==='rig'))return;
     const bar=D.barTicks(D.store.song);
     const windows=new Map();

@@ -56,6 +56,7 @@
     else if (t.engine === 'gen') synthPanel(rack, t);
     else if (t.engine === 'guitar' || t.engine === 'bass') stringPanel(rack, t);
     else if (t.engine === 'keys') keysPanel(rack, t);
+    else if (SDAW.ensemble.is(t)) rack.appendChild(card('STRING ENSEMBLE','#b26bff',[SDAW.ensemble.controls(t)]));
     else if (t.engine === 'strings' || t.engine === 'synth') simplePanel(rack, t);
     else if (t.engine === 'drums') drumPanel(rack, t);
     if (t.type !== 'drums') view.appendChild(miniKeys(t));
@@ -63,7 +64,7 @@
 
   function generatorName(t) {
     if (t.sampler) return 'Sampler (' + t.sampler.zones.length + ' samples)';
-    return { rig: 'Guitar Rig', pianorig: 'Piano Rig', windrig: 'Wind Rig', gen: '3x Osc Synth', guitar: 'Guitar String Model', bass: 'Bass String Model', keys: 'Keys', strings: 'Ensemble', synth: 'Basic Synth', drums: 'Drum Synth' }[t.engine] || t.engine;
+    return { rig: 'Guitar Rig', pianorig: 'Piano Rig', windrig: 'Wind Rig', gen: '3x Osc Synth', guitar: 'Guitar String Model', bass: t.params?.bassModel==='classic'?'Bass String Model':'Recorded Bass', keys: 'Keys', strings: 'Ensemble', synth: 'Basic Synth', drums: 'Drum Synth' }[t.engine] || t.engine;
   }
 
   /* ----------------------------------------------------- Guitar Rig --- */
@@ -201,9 +202,10 @@
   /* ---------------------------------------------------- String model --- */
   function stringPanel(rack, t) {
     t.params = t.params || {};
-    if (t.params.brightness === undefined) t.params.brightness = 0.6;
+    if (t.params.brightness === undefined) t.params.brightness = t.engine==='bass'?(SDAW.bass.kind(t)==='upright'?.22:SDAW.bass.kind(t)==='finger'?.46:.6):.6;
     if (t.params.decay === undefined) t.params.decay = 0.996;
     const T = t.technique;
+    if (t.engine==='bass') rack.appendChild(card('BASS PERFORMANCE','#54caff',[SDAW.bass.controls(t)]));
     rack.appendChild(card('STRING', '#ff4fd8', [
       knob('Brightness', t.params, 'brightness', 0.05, 1, 0.01, pct),
       knob('Sustain', t.params, 'decay', 0.985, 0.9995, 0.0005, v => Math.round((v - 0.985) / 0.0145 * 100) + '%'),

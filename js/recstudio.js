@@ -491,7 +491,7 @@
     let lead = 0;
     if (RS.ins.at === 'origin' && origin !== null && origin >= 0) { lead = (Math.ceil(origin - 1e-6) - origin) * tickDur(); start = Math.ceil(origin - 1e-6); }
     const len = Math.max(1, Math.ceil((b.duration - lead) / tickDur()));
-    const name = t.name.replace(/[^\w\- ()]/g, '').trim() + '.wav';
+    const name = SDAW.fileSafe(t.name, 'take', true) + '.wav';   // 0.1.66 · accents and ñ are kept
     const blob = SDAW.exporter.encodeWav(b, RC.wavBits, 1);
     let id;
     try { id = await SDAW.samples.importFile(new File([blob], name, { type: 'audio/wav' }), name); }
@@ -522,7 +522,7 @@
   RS.saveWav = function () {
     const t = take(); if (!t || !t.L.length) return;
     const blob = SDAW.exporter.encodeWav(takeBuffer(t), RC.wavBits, 1);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = t.name.replace(/[^\w\- ()]/g, '').trim() + '.wav';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = SDAW.fileSafe(t.name, 'take', true) + '.wav';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     SDAW.toast('💾 ' + a.download + ' saved (Downloads folder)');
   };

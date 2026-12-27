@@ -66,3 +66,61 @@
 #arrangePanel .btn:focus-visible,.workflow-more summary:focus-visible { outline:3px solid #7dd3fc; outline-offset:2px; }
 #arrangePanel [hidden] { display:none !important; }
 .take-choice .st-meter { flex:1; align-self:center; min-width:80px; }
+
+/* =====================================================================================
+   0.1.61 · Guided Export (Song bar → Export)
+   Purpose cards that grow with their text, a step indicator, a summary and a progress bar.
+   ===================================================================================== */
+.gx-modal { width: min(620px, calc(94vw / var(--live-recording-scale, 1))); }
+.gx-modal h2 { margin: 0 0 2px; }
+.gx-lead { margin: 0 0 14px; color: var(--text-dim); }
+.gx-steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; }
+.gx-steps li { flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; background: #ffffff0d; color: var(--text-dim); font-size: 13px; }
+.gx-steps li.active { color: #fff; border-color: #9b5cff; background: #9b5cff26; }
+.gx-steps li.done { color: #8bd5c6; }
+.gx-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: #ffffff1a; }
+.gx-steps li.active .gx-num { background: #9b5cff; color: #fff; }
+.gx-q { margin: 0 0 10px; font-size: 16px; }
+.gx-cards { display: flex; flex-direction: column; gap: 10px; }
+.gx-card, .gx-alt { display: grid; grid-template-columns: 44px minmax(0, 1fr) 22px; gap: 12px; align-items: center; width: 100%; padding: 14px; text-align: left;
+  border-radius: 12px; border: 1px solid #ffffff26; background: #ffffff08; color: inherit; font: inherit; cursor: pointer; white-space: normal; height: auto; }
+.gx-card:hover, .gx-alt:hover { border-color: #7dd3fc80; background: #ffffff10; }
+.gx-card.selected { border-color: #9b5cff; background: linear-gradient(135deg, #9b5cff2e, #22e0ff12); box-shadow: 0 0 14px #9b5cff40; }
+.gx-alt { border-style: dashed; padding: 10px 14px; }
+.gx-icon { font-size: 26px; line-height: 1; text-align: center; }
+.gx-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.gx-text strong { font-size: 15px; }
+.gx-badge { align-self: flex-start; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: #22e0ff1f; border: 1px solid #22e0ff40; color: #a5f3fc; }
+.gx-desc { font-size: 13px; line-height: 1.45; color: var(--text-dim); }
+.gx-best { font-size: 12px; line-height: 1.4; color: #c4b5fd; }
+.gx-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #ffffff55; }
+.gx-card.selected .gx-radio { border-color: #9b5cff; background: radial-gradient(circle, #fff 0 4px, #9b5cff 5px); }
+.gx-arrow { font-size: 18px; color: var(--text-dim); text-align: center; }
+.gx-sep { margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid #ffffff20; font-size: 12.5px; color: var(--text-dim); }
+.gx-actions { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.gx-actions .spacer { flex: 1; }
+.gx-picked { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px; border-radius: 12px; border: 1px solid #9b5cff; background: #9b5cff1f; }
+.gx-field { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px; margin: 16px 0 10px; }
+.gx-name { display: flex; align-items: stretch; min-width: 0; }
+.gx-name input { flex: 1; min-width: 0; min-height: 38px; border-radius: 8px 0 0 8px; }
+.gx-ext { display: grid; place-items: center; padding: 0 12px; border: 1px solid #ffffff30; border-left: 0; border-radius: 0 8px 8px 0; background: #ffffff10; color: var(--text-dim); font-size: 13px; }
+.gx-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; padding: 0; }
+.gx-facts > div { padding: 8px 10px; border-radius: 10px; background: #ffffff0a; }
+.gx-facts dt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.gx-facts dd { margin: 2px 0 0; font-weight: 600; }
+.gx-note { font-size: 13px; margin: 8px 0 0; }
+/* 0.1.68 · Level of the mix (Peak −1 dB · −14 LUFS · −16 LUFS · Mix level) */
+.gx-level-field { margin: 8px 0 4px; }
+.gx-levels { display: flex; flex-wrap: wrap; gap: 6px; }
+.gx-level { padding: 6px 12px; border-radius: 999px; border: 1px solid #ffffff26; background: #ffffff0a; color: var(--text); font-weight: 600; cursor: pointer; }
+.gx-level:hover { border-color: var(--accent); }
+.gx-level.selected { background: var(--accent); border-color: var(--accent); color: #0b0a18; }
+.gx-bar { height: 8px; margin-top: 12px; border-radius: 99px; background: #ffffff14; overflow: hidden; }
+.gx-bar > span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #9b5cff, #22e0ff); transition: width .2s; }
+.gx-bar[hidden] { display: none; }
+.gx-progress { min-height: 1.4em; margin: 6px 0 0; font-size: 13px; color: var(--text-dim); }
+.gx-card:focus-visible, .gx-alt:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
+@media (max-width: 600px) { .gx-field { grid-template-columns: 1fr; gap: 6px; } .gx-steps li span:last-child { font-size: 12px; } }
+/* Shared: purpose buttons with a title and a description (Import dialog) grow with their text instead of
+   overlapping the next button (the compact button height of the clean UI cut them). */
+body.ui-clean .btn.export-purpose, .btn.export-purpose { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; height: auto; min-height: 0; padding: 12px 14px; text-align: left; white-space: normal; }

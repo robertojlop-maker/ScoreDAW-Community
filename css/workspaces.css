@@ -1,0 +1,42 @@
+body.ui-clean[data-desk] #app{grid-template-rows:var(--ui-topbar-h) auto minmax(0,1fr) var(--ui-helpbar-h)}
+#workspaceBar{display:flex;align-items:center;gap:9px;padding:4px 10px;min-width:0;background:#191c34;border:1px solid #303454;border-radius:10px}
+#workspaceBar .ui-tb-title{color:#b6bede;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700}
+#workspaceBar .ui-group,.desk-switch,#scoreZoom,.desk-seq,.desk-score{display:flex;align-items:center;gap:4px;flex:none}
+#workspaceBar .ui-group,.desk-score{padding-left:8px;border-left:1px solid #3a3e59}
+.desk-switch,#scoreZoom{border-radius:8px;border:1px solid #373951;background:#101326;padding:2px;gap:2px}
+.desk-switch button,#scoreZoom button{display:flex;align-items:center;justify-content:center;gap:6px;height:26px;border:1px solid transparent;border-radius:5px;color:#b6c0db;background:transparent;cursor:pointer;padding:0 10px;font:600 12px var(--font)}
+#scoreZoom button{padding:0 4px}
+#scorePercent{min-width:48px;font-variant-numeric:tabular-nums}
+.desk-switch button:hover,#scoreZoom button:hover{background:#303651;color:white}
+.desk-switch button[aria-pressed=true],#scoreZoom button[aria-pressed=true]{color:#f5f3ff;background:#513993;border-color:#9476f5}
+#scoreZoom,#waveTab[hidden],[data-desk=score] :is(#library,#inspector,#arrangePanel,#inputStrip,#split1,#split2,#btnFoldEditor,#editorMini,.desk-seq),
+[data-desk=daw] .desk-score,[data-edit=wave] .desk-score{display:none!important}
+:is([data-edit=score],[data-edit=tab],[data-edit=scoretab]) #scoreZoom{display:flex!important}
+[data-desk=score] #main{grid-template-columns:minmax(0,1fr)!important}
+[data-desk=score] #center{grid-column:1!important}
+[data-desk=score] .desk-score{border:0;padding:0}
+#center{container-type:inline-size;container-name:desk}
+#editorPanel>.panel-toolbar{overflow-x:auto}
+#editorTabs,.desk-score,.desk-seq,#editorTools .track-pick{flex-shrink:0}
+#editorTabs .tab:disabled{opacity:.4;cursor:default}
+#view-notation .paper{margin-inline:auto}
+#view-wave{padding:16px 22px;background:#12162b}
+.wave-block{display:block;width:100%;text-align:left;border:1px solid #33736f;border-radius:9px;background:#143036;color:#c9fff5;padding:12px;margin:10px 0;cursor:pointer}
+.wave-block:hover{background:#214449}
+.wave-block canvas{display:block;width:100%;height:76px}
+body.ui-clean .audio-action{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;padding:0;border-radius:6px;background:#29324a;color:#b8ddff;border:1px solid #51618a;cursor:pointer}
+body.ui-clean .audio-record{background:#451e35;border-color:#85405b}
+.audio-record:before{content:"";display:block;width:11px;height:11px;background:#ff4c67;border-radius:50%}
+body.ui-clean .audio-record.is-recording{background:#cf2547;border-color:#ff9eae}
+.audio-record.is-recording:before{border-radius:2px;background:white}
+.audio-action:hover{filter:brightness(1.4)}
+.audio-action:disabled{opacity:.45}
+.trk-head:has(.audio-action) .trk-vol{max-width:36px}
+#workspaceBar #liveRecordingStatus:not([hidden]){flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.notes-recording #workspaceBar:after{content:"● REC · Notes";color:#ff687c}
+body.ui-clean #uiMorePop{max-height:70vh;overflow-y:auto}
+@container desk (max-width:1450px){#editorPanel #editorMini:not(:empty){max-width:120px;overflow:hidden;flex-shrink:0}body.ui-clean #editorTabs .tab{padding-inline:6px}}
+@container desk (max-width:1080px){#editorPanel #editorMini:not(:empty){display:none}body.ui-clean #editorTabs .tab{padding-inline:5px;font-size:11px}#editorTools{min-width:130px;overflow-x:auto}#editorTools .track-pick{order:-1;max-width:155px}}
+@media(max-width:1120px){.desk-switch span{display:none}.desk-switch button{padding-inline:6px}#workspaceBar{gap:5px}}
+
+[data-desk]:not([data-desk=score]) #inspector .insp-row:has(.audio-action){display:none}

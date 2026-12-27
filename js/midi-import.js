@@ -42,6 +42,9 @@
       const size = long(); need(size); end = position + size;
       let tick = 0, running = 0, name = '';
       const programs = new Array(16).fill(0), sustain = new Array(16).fill(false);
+      // 0.1.66 · pitch-bend range per channel (RPN 0, set with controllers 101/100 then 6): ±2 semitones
+      // unless the file sets another range (ScoreDAW writes a wider range for bends above 1 tone).
+      const rpn = new Array(16).fill(null), bendRange = new Array(16).fill(2);
       const down = new Map(), held = [];
       const notes = [], controllers = [];
       const finish = (note, at) => { note.duration = Math.max(1, at - note.start); notes.push(note); };
@@ -75,7 +78,9 @@
         const a = byte(), b = command === 192 || command === 208 ? 0 : byte();
         if (a > 127 || b > 127) throw new Error('Invalid MIDI note or controller.');
         const key = channel + ':' + a;
-        if (command === 224 || (command === 176 && (a === 1 || a === 64))) controllers.push({ t: tick, channel, kind: command === 224 ? 'bend' : a === 1 ? 'mod' : 'sustain', v: command === 224 ? (b*128+a-8192)/8192*2 : b });
+        if (command === 176 && (a === 101 || a === 100)) { const r = rpn[channel] || [127, 127]; r[a === 101 ? 0 : 1] = b; rpn[channel] = r; }
+        if (command === 176 && a === 6 && rpn[channel] && rpn[channel][0] === 0 && rpn[channel][1] === 0 && b > 0) bendRange[channel] = Math.min(24, b);
+        if (command === 224 || (command === 176 && (a === 1 || a === 64))) controllers.push({ t: tick, channel, kind: command === 224 ? 'bend' : a === 1 ? 'mod' : 'sustain', v: command === 224 ? (b*128+a-8192)/8192*bendRange[channel] : b });
         if (command === 144 && b) {
           if (!down.has(key)) down.set(key, []);
           down.get(key).push({ pitch: a, velocity: b, start: tick, channel, program: programs[channel] });

@@ -1297,9 +1297,20 @@
       const bar = sec.start + k, t0 = bar * BAR, notes = [], usedAt = {};
       lead.filter(n => n.start >= t0 && n.start < t0 + BAR).forEach(n => {
         const ch = ctx.an.chordAt(n.start), sc = localScale(ctx.an, ch);
+        const twin=ctx.style?.jsTheme && ctx.track.styleTrack==='lead2' && ctx.track.type==='guitar';
+        if(twin && n.tie) {
+          // Continue only a compatible held voice, otherwise leave the soloist room.
+          const last=bars.at(-1)?.notes.at(-1);
+          const sounding=last && last.pitch+(last.tech.bendType==='up'?last.tech.bend:0);
+          if(last && Math.abs(last.start+last.dur-BAR)<.01 && ch.pcs.includes(mod12(sounding)))
+            notes.push({...last,start:0,dur:n.dur,tie:true,tech:{}});
+          return;
+        }
         const cands = [3, 4, 8, 9, 5].map(iv => n.pitch - iv);
         let p = cands.find(c => ch.pcs.includes(mod12(c))) || cands.find(c => sc.includes(mod12(c))) || n.pitch - 12;
         if (ctx.play === 'unison') p = n.pitch - 12;
+        if(twin)
+          p = SDAW.satriani.twin(n,ch,sc,lo,hi,ctx.play==='unison');
         p = fold(p, lo, hi);
         const nn = { start: n.start - t0, dur: n.dur, pitch: p, vel: Math.max(30, (n.vel || 90) - 8), tech: {} };
         if (n.tup) nn.tup = 3;
@@ -1308,7 +1319,10 @@
           // a second guitar in harmony (twin leads): the same bends and vibrato, a playable position near the lead's
           ['bend', 'bendType', 'wvib'].forEach(t => { if (n.tech && n.tech[t] !== undefined) nn.tech[t] = n.tech[t]; });
           const key = nn.start, used = (usedAt[key] = usedAt[key] || new Set());
-          const pos = SDAW.autoFret(p, used, n.fret !== undefined ? Math.max(1, n.fret - 1) : 7);
+          const near=n.fret !== undefined ? Math.max(1,n.fret-1) : 7;
+          let pos = SDAW.autoFret(p, used, near);
+          if(twin && nn.tech.bend && pos && pos.fret<2)
+            pos=SDAW.autoFret(p, new Set([...used,pos.string]),Math.max(5,near))||pos;
           if (!pos) return;
           nn.string = pos.string; nn.fret = pos.fret; used.add(pos.string);
         }
@@ -1563,8 +1577,13 @@
     if (track.type === 'drums') role = 'drums';
     else if (role === 'drums') return SDAW.toast('Drums can only be generated on a drum track');
     const before = song.bars;
+    if(track.engine==='vozviva'&&track.lyrics&&opts.lyricLanguage&&opts.lyricLanguage!==(track.lyrics.language||'en')&&opts.lyricsId!=='off'&&opts.sections){
+      const parts=AG.analyze(song,track.id).sections.list;
+      if(parts.some(p=>!opts.sections.includes(p.key)))return SDAW.toast('Select all sections to change the singing language, or keep the current language for a partial edit.');
+    }
     const lyricBefore = SDAW.lyrics?.capture(track);
     s.mutate('Auto Generate (' + role + ')', () => {
+      const existing = track.type === 'guitar' ? new Set(song.patterns) : null;
       if (track.engine==='vozviva' && meter.B===BAR && (!opts.mode || opts.mode==='replace')) {
         const parts=AG.analyze(song,track.id).sections.list.filter(sec=>!opts.sections||opts.sections.includes(sec.key));
         const cast=SDAW.rockVoices?.prepareTrack(song,track,opts,parts);
@@ -1580,6 +1599,7 @@
       else AG.generateInMeter(opts, meter.B);
       // the recipe of this part (seed + options), shown in the dialog to reuse the idea
       const t = s.track(opts.trackId);
+      if (existing && t) SDAW.guitarPlay.repair(song,t,(_at,_clip,p)=>!existing.has(p));
       if (t && SDAW.lyrics && t.engine === 'vozviva') {
         const sections = AG.analyze(song, t.id).sections.list.filter(sec => !opts.sections || opts.sections.includes(sec.key));
         if (sections.length) SDAW.lyrics.regenerated(t, Object.assign({},opts,{lyricBefore}), sections);
@@ -1873,7 +1893,8 @@
           if (ctx.leadMode === 'riff' && !(SDAW.legends && SDAW.legends.heroFor(ctx) && track.type === 'guitar')) ctx.play = 'riffs';   // non-guitar leads: 2-bar riffs
           bars = melodySection(ctx, secG, isLast);
           if (role === 'melody' && track.type === 'guitar' && style?.melody?.licks === 'blues' && ctx.mel?.licks !== false) {
-            if(!ctx.opts.bluesScore) addBluesPhrases(ctx, secG, bars, isLast);
+            const jsLead = style.band === 'satriani' && SDAW.legends?.heroFor(ctx) === 'satriani' && SDAW.satriani && ctx.level !== .5 && ctx.play !== 'answers';
+            if(!ctx.opts.bluesScore && !jsLead) addBluesPhrases(ctx, secG, bars, isLast);
             // The soloist owns this chorus. Keep expressive space inside a bar.
             if(secG.type==='solo' && want!=='fills' && bars.some(b=>!b.notes.length)){
               const pool=bars.filter(b=>b.notes.length>=2);
@@ -1923,7 +1944,7 @@
       s.carve(t, start, BAR);
       const empty = drums ? !Object.values(b.rows).some(r => r.some(v => v > 0)) : !b.notes.length;
       if (empty) return;
-      const content = drums ? JSON.stringify(b.rows) : JSON.stringify(b.notes.slice().sort((x, y) => x.start - y.start || x.pitch - y.pitch).map(n => [n.start, n.dur, n.pitch, n.vel, n.string, n.fret, n.tech, n.tup]));
+      const content = drums ? JSON.stringify(b.rows) : JSON.stringify(b.notes.slice().sort((x, y) => x.start - y.start || x.pitch - y.pitch).map(n => [n.start, n.dur, n.pitch, n.vel, n.string, n.fret, n.tech, n.tup, n.tie]));
       let p = ctx.opts.link !== false ? cache.get(content) : null;
       if (!p) {
         p = SDAW.makePattern(drums ? 'drums' : 'notes', '✨ ' + sec.name + (sec.total > 1 ? ' ' + sec.occ : '') + ' · b' + (k + 1), BAR, C.sectionColors[sec.type]);
@@ -1963,7 +1984,7 @@
     if (!meter.ok) return SDAW.toast(meter.text);
     // the last options, but a NEW idea every time the dialog opens (↺ brings the last one back)
     const o = Object.assign({}, AG.last, { complexity: 1, density: 1, trackId: s.sel.trackId || s.song.tracks[0].id, seed: SDAW.songgen ? SDAW.songgen.newSeed() : 1 + Math.floor(Math.random() * 999999) });
-    delete o.singerPolicy;
+    delete o.singerPolicy;delete o.lyricsId;delete o.lyricLanguage;
     if (s.track(o.trackId)?.engine==='vozviva' && SDAW.rockVoices?.supports({genre:s.song.style})) o.style=s.song.style;
     if (!o.style) o.style = s.song.style && SDAW.STYLES && SDAW.STYLES[s.song.style] ? s.song.style : 'Generic';
     o.melody = Object.assign({}, !AG.last.style && o.style === 'Jazz' ? SDAW.songgen.defaults('Jazz', o.seed).melody : o.melody);
@@ -2022,7 +2043,7 @@
       };
       const check = (key, label, help) => el('label', { class: 'ag-check-opt', 'data-help': help }, [el('input', { type: 'checkbox', checked: o[key] ? true : null, onchange: e => { o[key] = e.target.checked; } }), label]);
       right.appendChild(el('div', { class: 'ag-sub' }, 'What to generate'));
-      right.appendChild(row('Track', el('select', { onchange: e => { o.trackId = e.target.value; delete o.singerPolicy; analyzeNow(); } },
+      right.appendChild(row('Track', el('select', { onchange: e => { o.trackId = e.target.value; delete o.singerPolicy;delete o.lyricsId;delete o.lyricLanguage; analyzeNow(); } },
         s.song.tracks.map(tr => el('option', { value: tr.id, selected: tr.id === o.trackId ? true : null }, (SDAW.TRACK_ICONS[tr.type] || '') + ' ' + tr.name))), 'The track that receives the new part (its current blocks in the chosen sections are replaced)'));
       right.appendChild(row('Part', el('select', { disabled: t.type === 'drums' ? true : null, onchange: e => { o.role = e.target.value; o.play = ''; renderRight(); } },
         C.roles.filter(([v]) => t.type === 'drums' ? v === 'drums' || v === 'auto' : v !== 'drums' && (v !== 'strum' || t.type === 'guitar'))
@@ -2030,9 +2051,17 @@
       if (t.engine === 'vozviva' && SDAW.lyrics) {
         const singer=SDAW.rockVoices?.trackPicker(t,o.style,o.singerPolicy,value=>{o.singerPolicy=value;});
         if (singer) right.appendChild(row('Singer',singer,'Auto chooses a singer when replacing the whole track. Selected sections keep the current singer.'));
-        const choices = SDAW.LYRIC_LIBRARY.slice().sort((a,b) => a.title.localeCompare(b.title,'en'));
-        right.appendChild(row('English lyrics', el('select', { 'aria-label': 'Track generation lyrics', 'data-order': 'keep', onchange: e => { o.lyricsId = e.target.value; } },
-          [el('option', {value:'auto',selected:!o.lyricsId||o.lyricsId==='auto'?true:null},t.lyrics?'Keep current lyrics':'Auto — choose an original lyric'),el('option',{value:'off',selected:o.lyricsId==='off'?true:null},'Notes only — no lyric fitting')].concat(choices.map(e=>el('option',{value:e.id,selected:o.lyricsId===e.id?true:null},e.title+' · '+e.theme)))),'The vocal rhythm in the chosen sections is fitted to these words. Other tracks stay as they are.'));
+        o.lyricLanguage ||= SDAW.latin.track(t)?'es-419':'en';
+        const spanish=o.lyricLanguage==='es-419',choices=SDAW.latin.bank(o.lyricLanguage).slice().sort((a,b)=>a.title.localeCompare(b.title,o.lyricLanguage));
+        const keep=t.lyrics&&(t.lyrics.language||'en')===o.lyricLanguage;
+        right.appendChild(row('Singing language',SDAW.latin.select(o.lyricLanguage,'Track generation language',lang=>{
+          o.lyricLanguage=lang;o.lyricsId='auto';renderRight();
+        }),'Change the language for the entire track. Partial edits keep its current language.'));
+        right.appendChild(SDAW.lyricCatalog.button(chosen=>{o.lyricLanguage=SDAW.latin.fromId(chosen);o.lyricsId=chosen;renderRight();}));
+        const banks=[['auto',keep?'Keep current lyrics':'Auto · choose an original lyric'],...spanish?[]:[['alternate','Collection 2 · Lines 2 & 4'],['pairs','Collection 1 · Mixed rhymes']],['off','Notes only · no lyric fitting']];
+        right.appendChild(row(spanish?'Letra en español':'English lyrics',el('select',{'aria-label':'Track generation lyrics','data-order':'keep',onchange:e=>{o.lyricsId=e.target.value}},
+          [...banks,...choices.map(e=>[e.id,e.title+' · '+SDAW.latin.theme(e)])].map(([value,title])=>el('option',{value,selected:value===(o.lyricsId||'auto')?true:null},title))),
+          'Word timing follows the selected sections. Other tracks keep their words and notes.'));
       }
       // genre: the accompaniment uses the real patterns of the genre, the melody its scales
       const styles = ['Generic'].concat(SDAW.STYLES ? Object.keys(SDAW.STYLES) : []);

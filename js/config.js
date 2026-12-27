@@ -153,8 +153,8 @@ window.CONFIG = {
     masterVolume: 0.8,
     lookaheadMs: 25,         // scheduler timer interval
     prepareTimeoutSec: 20,      // ▶ waits at most this long for real instruments that are still loading
-    ceilingKnee: 0.89,          // master ceiling: the signal is untouched below this level (-1 dBFS)…
-    ceiling: 0.985,             // …and never goes above this one (-0.13 dBFS): no clipping, live or exported
+    ceilingKnee: 0.74,         // leave room for transient peaks after the oversampled master shaper
+    ceiling: 0.86,             // soft ceiling before downsampling, identical in playback and export
     scheduleAheadSec: 0.4,   // how far ahead notes are scheduled (0.25 → 0.4 on 2026-12-12: a short UI pause no longer leaves a gap)
     busyAheadSec: 2.0,       // …while Voz Viva still sings phrases in the background: a page pause of up to ~2 s is not heard (2026-12-13)
     metronome: false,
@@ -220,6 +220,7 @@ window.CONFIG = {
         { name: 'Real Classical Guitar (Nylon)', engine: 'rig', type: 'guitar', source: 'Guitar Rig', params: { rig: 'nylon' } },
         { name: 'Real Acoustic Guitar (Steel)', engine: 'rig', type: 'guitar', source: 'Guitar Rig', params: { rig: 'steel' } },
         { name: 'Real Electric - Stratocaster', engine: 'rig', type: 'guitar', source: 'Guitar Rig', params: { rig: 'strat' } },
+        { name: 'JS Double Cut HH', engine: 'rig', type: 'guitar', source: 'Guitar Rig', params: { rig: 'jsHH' } },
         { name: 'Real Electric - Les Paul', engine: 'rig', type: 'guitar', source: 'Guitar Rig', params: { rig: 'lespaul' } },
         { name: 'Real Electric - Hollow Body', engine: 'rig', type: 'guitar', source: 'Guitar Rig', params: { rig: 'hollow' } }
       ]},
@@ -231,8 +232,9 @@ window.CONFIG = {
         { name: '12-String Guitar', engine: 'guitar', type: 'guitar', source: 'LiveReplica', params: { brightness: 0.75, decay: 0.996, chorus: true } }
       ]},
       { group: 'Basses', icon: '🎸', items: [
-        { name: 'Electric Bass - Finger', engine: 'bass', type: 'bass', source: 'LiveReplica', params: {} },
-        { name: 'Electric Bass - Pick', engine: 'bass', type: 'bass', source: 'ScoreDAW', params: { brightness: 0.6 } },
+        { name: 'Electric Bass - Finger', engine: 'bass', type: 'bass', source: 'Karoryfer · hollow-body fingerstyle', params: { brightness: 0.46 } },
+        { name: 'Electric Bass - Pick', engine: 'bass', type: 'bass', source: 'Karoryfer · picked solid-body', params: { brightness: 0.6 } },
+        { name: 'Upright Bass', engine: 'bass', type: 'bass', source: 'Karoryfer · acoustic double bass', params: { brightness: 0.22, decay: 0.993 } },
         { name: 'Synth Bass', engine: 'synth', type: 'bass', source: 'ScoreDAW', params: { wave: 'sawtooth', cutoff: 900 } }
       ]},
       /* engine 'pianorig' = Piano Rig (tools/piano-lab). params.prig = instrument (grand | epiano |
@@ -292,7 +294,7 @@ window.CONFIG = {
         { name: 'Concert Harp', engine: 'harp', type: 'keys', source: 'VSCO 2 CE acoustic harp', params: {} }
       ]},
       { group: 'Strings & Pads', icon: '🎻', items: [
-        { name: 'String Ensemble', engine: 'strings', type: 'strings', source: 'LiveReplica', params: {} },
+        { name: 'String Ensemble', engine: 'strings', type: 'strings', source: 'VSCO 2 CE recordings', params: {} },
         { name: 'Warm Pad', engine: 'strings', type: 'strings', source: 'ScoreDAW', params: { cutoff: 1400 } }
       ]},
       { group: 'Synths', icon: '🎛️', items: [

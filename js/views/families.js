@@ -35,7 +35,7 @@
     return [...map.values()].sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
   };
   F.forTrack=t=>!t.sampler && (!t.plugin || isViva(t.plugin)) &&
-    F.list().find(f=>isViva(t.plugin)?f.name==='Guitar':f.options.some(({it})=>it.name===t.instrument&&it.engine===t.engine));
+    F.list().find(f=>isViva(t.plugin)?f.name==='Guitar':S.ensemble.is(t)?f.name==='String Ensemble':f.options.some(({it})=>it.name===t.instrument&&it.engine===t.engine));
   F.render=(list,lib,item,match,favOk)=>{
     const cards=[];
     for(const f of F.list()){
@@ -44,7 +44,7 @@
       if(!choices.length)continue;
       const it=choices[0].it;
       const payload={...it,kind:'instrument',familyName:f.name,trackName:f.name};
-      const card=item({key,name:it.engine==='vozviva'?'Singers':f.name,payload,source:it.engine==='vozviva'?'Rock + Pop':f.options.length===1?'Edit':f.options.length+' presets',
+      const card=item({key,name:it.engine==='vozviva'?'Singers':f.name,payload,source:it.engine==='vozviva'?f.options.length+' voices':f.options.length===1?'Edit':f.options.length+' presets',
         help:f.name+' · Click to listen. Drag to a track or double-click to open its own preset panel.',
         preview:()=>S.audio.previewInstrument(it),apply:()=>S.applyInstrument(payload)});
       card.classList.add('family-item');card.dataset.family=f.name;
@@ -88,7 +88,7 @@
       const groups=new Map();
       f.options.forEach(({it,group},i)=>{
         if(!groups.has(group)){const row=el('optgroup',{label:group});groups.set(group,row);select.append(row);}
-        groups.get(group).append(el('option',{value:i,selected:current===i},it.name));
+        groups.get(group).append(el('option',{value:i,selected:current===i},it.engine==='vozviva'?S.vozViva.label(it.params.vv.voice):it.name));
       });
       const total=f.options.length;
       const control=(field,title,min,max)=>{
@@ -104,7 +104,17 @@
       const advanced=()=>{close();s.selectTrack(t.id);if(panel)panel.open(id);else S.app.showView('instrument');};
       const voice=t.engine==='vozviva'&&!active;
       const extra=[];
+      const ensemble=S.ensemble.is(t);
+      if(ensemble)extra.push(S.ensemble.controls(t));
+      if(t.engine==='bass'&&!t.plugin&&!t.sampler)extra.push(S.bass.controls(t));
       if(voice){
+        const voices=el('div',{class:'singer-list'},f.options.map(({it},i)=>{
+          const card=S.vozViva.guide(it.params.vv.voice,i===current?null:()=>choose(i));
+          if(i===current)card.classList.add('current');
+          return card;
+        }));
+        extra.push(el('details',{},[el('summary',{},'Compare singers · previews keep your current take'),voices]));
+        extra.push(S.vozViva.guide(t.params.vv.voice));
         // Use the same validated controls and listeners as the inspector.
         const rows=S.vozViva.inspectorRows(t).filter(r=>r&&['Vowel'].includes(r.firstChild?.textContent));
         for(const r of rows)r.addEventListener('click',e=>{if(e.target.tagName==='BUTTON')show();});
@@ -120,13 +130,13 @@
       dlg.replaceChildren(
         el('header',{},[el('span',{},f.icon+'  '+title),button('Done',close)]),
         el('p',{},'TRACK   /   '+t.name),
-        voice&&total===1?document.createDocumentFragment():el('div',{class:'family-pick'},[
+        (voice||ensemble)&&total===1?document.createDocumentFragment():el('div',{class:'family-pick'},[
           button('‹',()=>choose(current<=0?total-1:current-1)),select,button('›',()=>choose((current+1)%total)),favorite?star:null]),
         el('div',{class:'family-level'},[control('vol','Volume',0,1),control('pan','Pan',-1,1)]),
         ...extra,
         el('footer',{},[
-          voice&&total===1&&favorite?star:null,
-          !active&&!voice?button('▶  Listen',()=>S.inspector.listen(t)):null,
+          (voice||ensemble)&&total===1&&favorite?star:null,
+          !active&&!voice&&!ensemble?button('▶  Listen',()=>S.inspector.listen(t)):null,
           !active&&!voice&&hasEditor?button(panel?'Open '+({rig:'Guitar',pianorig:'Piano',windrig:'Wind'}[t.engine])+' Rig':'More controls',advanced,'primary'):null,
           native?button(active?'Open Guitarra Viva · VST3':'Use Guitarra Viva · 40 presets',async()=>{
             if(!active)S.desktop.useInstrument(native,id);

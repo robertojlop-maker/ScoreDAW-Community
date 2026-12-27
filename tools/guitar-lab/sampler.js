@@ -48,8 +48,10 @@
   /** Fetch + decode a bundled library (needs the local server: http://) */
   GL.loadBundledLibrary = async function (id, onProgress) {
     // fetch() over http(s), script packs from disk (see GL.loadAsset in presets.js)
-    const meta = await GL.loadAsset('samples/' + id + '.json', 'json');
-    const bin = await GL.loadAsset('samples/' + id + '.bin', 'buffer');
+    const [meta, bin] = await Promise.all([
+      GL.loadAsset('samples/' + id + '.json', 'json'),
+      GL.loadAsset('samples/' + id + '.bin', 'buffer')
+    ]);
     GL.releaseAsset('samples/' + id + '.bin');
     return GL.decodeLibrary(meta, bin, onProgress);
   };
@@ -390,6 +392,25 @@
   };
 
   /* ============================================================ PLAYER */
+  // Match the waveform over a cycle near the steady portion. Never mutate the shared DI buffer.
+  const sustainPoints = new WeakMap();
+  function holdString(src, buf, root) {
+    if (buf.duration < 2.1) return;
+    let pair=sustainPoints.get(buf);
+    if (!pair) {
+      const x=buf.getChannelData(0), sr=buf.sampleRate;
+      const period=Math.round(sr/(440*2**((root-69)/12)));
+      const start=Math.round(.86*sr), end=Math.round(1.54*sr);
+      let best=Infinity, match=end;
+      for(let i=end-period;i<=end+period;i++){
+        let err=0;
+        for(let j=-16;j<72;j+=2) err+=(x[start+j]-x[i+j])**2;
+        if(err<best){best=err;match=i}
+      }
+      pair=[start/sr,match/sr];sustainPoints.set(buf,pair);
+    }
+    src.loop=true;[src.loopStart,src.loopEnd]=pair;
+  }
   class Sampler {
     constructor(ctx) {
       this.ctx = ctx;
@@ -460,6 +481,14 @@
       const ctx = this.ctx, P = this.P, L = this.lib; if (!L) return;
       const t = Math.max(e.t, ctx.currentTime);
       const prev = this.voices[e.s];
+      const touch=L.meta.id==='emily-di' && !e.pm && !e.dead && !e.squeal ? P.bluesTouch || 0 : 0;
+      const bite=clamp((e.vel-.39)/.56,0,1);
+      const soft = e.heldSeconds && L.meta.id==='emily-di' ? P.singingLead || 0 : 0;
+      if(soft && prev?.alive && e.legato && !e.glide && !prev.bent && !prev.lfo &&
+         Math.abs(prev.midi-e.midi)<=4 && Math.abs(prev.cents+(e.midi-prev.midi)*100)<550 &&
+         (prev.src.loop || t-prev.start+e.heldSeconds < 1.6)) {
+        e={...e,glide:.012};
+      }
       // slide / hammer-on on a ringing string: re-pitch the same voice for slides
       if (e.legato && prev && prev.alive && e.glide > 0 && Math.abs(e.midi - prev.midi) <= 7) {
         prev.src.detune.cancelScheduledValues(t);
@@ -499,15 +528,47 @@
       if (e.dead) fc = Math.min(fc, art === 'dead' ? 4000 : 600);
       f.frequency.value = clamp(fc, 200, 20000);
       let amp = this.voiceGainFor(r, e.vel);
+      if(touch){
+        amp*=1+touch*(bite-.63)*.56;
+        fc=Math.min(fc,20000+(3200+9300*bite-20000)*touch);
+      }
       // a recorded hammer-on is already soft; a normal sample used for one is softened + its pick skipped
       if (e.legato) amp *= art === 'hammer' ? 0.75 + 0.3 * P.legatoLevel : 0.55 + 0.4 * P.legatoLevel;
-      const offset = Math.max(0, (P.sampleStart || 0) / 1000 + (e.legato && art !== 'hammer' ? 0.012 : 0));
-      const fade = Math.max(0.0008, (P.sampleFade || 0) / 1000);
+      if (soft) {
+        const high=clamp((e.midi-55)/26,0,1);
+        f.frequency.setValueAtTime(Math.min(fc, 1200+high*900+(1-soft)*2800),t);
+        f.frequency.exponentialRampToValueAtTime(Math.min(fc,6400+high*3000),t+.07);
+        if(touch){
+          // Let the pick open up and then relax into the body of the note.
+          f.frequency.exponentialRampToValueAtTime(Math.min(fc,3200+high*1800+bite*2100),t+.22);
+        }
+        amp*=1-.16*high*soft;
+        if (e.squeal) {
+          // Isolate the third partial at the written pinch pitch. The source follows bend and vibrato.
+          f.type='bandpass';f.Q.value=1.65;
+          f.frequency.cancelScheduledValues(t);
+          f.frequency.setValueAtTime(440*2**((e.midi-69)/12),t);
+          amp*=1.25;
+        } else if (e.midi>=76 && e.heldSeconds>2.1) {
+          // Allow the second partial of a sustained high note to bloom under the amp.
+          f.Q.setValueAtTime(.5,t);
+          f.Q.linearRampToValueAtTime(5*soft,t+1.4);
+          f.frequency.exponentialRampToValueAtTime(880*2**((e.midi-69)/12),t+1.4);
+        }
+        if(e.heldSeconds>1.35 && !smp.loop && !art)holdString(src,buf,r.key);
+      }
+      const offset = Math.max(0, (P.sampleStart || 0) * (1+touch*(.5-bite)) / 1000 + (e.legato && art !== 'hammer' ? 0.012 : 0));
+      const fade = Math.max(0.0008, (P.sampleFade || 0) * (1+touch*(.65-bite)) / 1000);
       g.gain.setValueAtTime(0, t);
       // pick attack: a short overshoot that settles back to the note level (up to +9 dB)
       const punch = clamp(P.samplePunch || 0, 0, 1) * (e.legato || art ? 0.3 : 1);
       g.gain.linearRampToValueAtTime(amp * (1 + 1.8 * punch), t + fade);
       if (punch > 0) g.gain.setTargetAtTime(amp, t + fade + 0.002, 0.012 + 0.01 * punch);
+      if(soft && !punch && !smp.loop && e.heldSeconds>.22){
+        const peak=t+Math.min(.78,e.heldSeconds*.65);
+        g.gain.linearRampToValueAtTime(amp*(1+.48*soft),peak);
+        if(src.loop)g.gain.setTargetAtTime(amp*.88,peak+.04,3.2);
+      }
       // looped (short) libraries: sustain loop with a natural decay
       if (smp.loop && buf) {
         const sr0 = smp.sr || 44100;
@@ -549,6 +610,14 @@
       lfo.frequency.value = P.vibRate; lg.gain.setValueAtTime(0, t);
       lg.gain.setValueAtTime(0, t + P.vibDelay);
       lg.gain.linearRampToValueAtTime(P.vibDepth * (mul || 1), t + P.vibDelay + 0.35);
+      if (P.singingLead) {
+        const at=t+P.vibDelay,depth=P.vibDepth*(mul||1);
+        lfo.frequency.setValueAtTime(P.vibRate*.88,at);
+        lfo.frequency.linearRampToValueAtTime(P.vibRate*1.06,at+.54);
+        lfo.frequency.linearRampToValueAtTime(P.vibRate*.96,at+1.28);
+        lg.gain.linearRampToValueAtTime(depth*.67,at+.73);
+        lg.gain.linearRampToValueAtTime(depth*1.1,at+1.18);
+      }
       lfo.connect(lg); lg.connect(v.src.detune); lfo.start(t);
       v.lfo = lfo;
     }

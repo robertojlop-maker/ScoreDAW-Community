@@ -74,8 +74,10 @@
     }
    for(const [k,[label,values]] of Object.entries(options)){
     box.appendChild(row(label,el('select',{'aria-label':label,onchange:e=>{opts[k]=e.target.value;opts.showForm=true;render();}},
-     Object.entries({auto:'Auto · follow the idea',original:'Original style',...(opts.genre==='Blues'&&k==='entrance'?D.bluesSong.openings:{}),...values}).map(([id,name])=>el('option',{value:id,selected:(opts[k]||'auto')===id?true:null},name)))));
+     Object.entries({auto:'Auto · follow the idea',original:'Original style',...(opts.genre==='Blues'&&k==='entrance'?D.bluesSong.openings:{}),...(D.balladSolo.isBallad(opts)&&k==='entrance'?D.balladSolo.openings:{}),...(D.balladSolo.isBallad(opts)&&k==='closeStyle'?{reply:'Instrumental reply after the last line'}:{}),...values,...(k==='entrance'?D.backingVocals.openings(opts):{})}).map(([id,name])=>el('option',{value:id,selected:(opts[k]||'auto')===id?true:null},name)))));
    }
+   if(D.balladSolo.isBallad(opts)&&D.balladDynamics.is(opts.entrance))
+     box.appendChild(el('p',{class:'st-note'},'The band builds gradually. The strings bring the opening theme back near the climax. Each part can be edited in the score.'));
    box.appendChild(el('p',{class:'st-note'},'Long solos need a lead guitar. Repeated choruses also need a singer and a chorus in the form. Vocal openings use the selected singer. Three parts need two backing voices. Missing parts use the closest available arrangement. Choosing a bridge adds one if needed. Part Director and manual lead choices take priority.'));
    return box;
  };
@@ -126,12 +128,14 @@
    const role=t=>specs.find(a=>a.id===t.styleTrack)?.role;
    const guitar=ts.some(t=>t.type==='guitar'&&role(t)==='melody'&&t.clips.length);
    const vox=ts.some(t=>role(t)==='vocal');
+   if(o.closeStyle==='reply'&&(!vox||!D.balladSolo.isBallad(o)))return 'original';
    if(o.closeStyle&&o.closeStyle!=='auto'){
      if(o.closeStyle==='sing'&&!vox||o.closeStyle==='solo'&&!guitar)return 'music';
      return o.closeStyle;
    }
    if(st.ending==='jazz'||st.openEnding||st.profile?.christmas||o.ending&&o.ending!=='auto')return 'original';
    if(sections.at(-1)?.bluesTag)return guitar&&(Math.imul(o.seed||1,2654435761)>>>0)%3===0?'solo':'music';
+   if(vox&&D.balladSolo.isBallad(o)&&!o.ref&&!o.director?.enabled)return D.balladSolo.ending(o,guitar);
    const gentle=/ballad|jazz|bolero|bossa|blues|django|pass|gilmour|funk|reggae|jackson|mars|salsa|cumbia|disco/i.test(o.genre);
    const choices=['music','original','original',...(guitar&&!D.songgen.planActive(o.leadPlan)?['solo','solo']:[]),...(vox?['sing']:[]),...(o.genre==='Blues'?['hit','music']:gentle?['fade','fade']:['hit','hit','fade'])];
    const salt=Math.imul((o.seed||1)^0x174a2e91,0x9e3779b1)>>>0;
@@ -158,7 +162,12 @@
    const theme=sections.find(s=>s.type==='chorus')||sections.find(s=>s.type==='verse');
    // A theme can come back at the opening over the opening harmony.
    let entrance=choose('entrance',['one','one','layer','layer','band','original',...(dr&&!soft?['kit']:[]),...(vox?['voice']:[]),...(vox&&choir.length>=2?['trio']:[])]);
-   if(song.gen.bluesBand?.opening||intro.type!=='intro'||directed(o,sections,intro)||D.songgen.planActive({intro:o.leadPlan?.intro}))entrance='original';
+   if(D.balladSolo.isBallad(o)&&!o.ref&&!o.director?.enabled)
+     entrance=D.balladSolo.entry(o,vox,choir);
+   entrance=D.backingVocals.opening(o,entrance,vox?choir.length:0);
+   // 0.1.65 · A Lyric Sheet decides the voices: no wordless vocal opening, and a sung Intro is kept.
+   if(o.lyricSheet&&D.lyricSheet)entrance=D.lyricSheet.entrance(o,entrance);
+   if(song.gen.bluesBand?.opening||intro.type!=='intro'||directed(o,sections,intro)||(!D.backingVocals.isOpening(entrance)&&D.songgen.planActive({intro:o.leadPlan?.intro})))entrance='original';
    if(entrance==='trio'&&choir.length<2)entrance='voice';
    if((entrance==='voice'&&!vox)||(entrance==='kit'&&!dr))entrance='one';
    const record=song.gen.arrangement={entrance,finale:close,bridges:[],fills:[],bass:[]};
@@ -261,7 +270,7 @@
    if(entrance!=='original'){
      const stop=intro.length*B;
      const players=band.filter(t=>t.type!=='drums'&&t!==bass&&alive(t,0,B));
-     let first=players.find(t=>t===guitar)||players.find(t=>t.type==='guitar')||players[0]||band.find(t=>alive(t,0,B));
+     let first=(D.balladSolo.isBallad(o)&&players.length?pick(players):players.find(t=>t===guitar)||players.find(t=>t.type==='guitar'))||players[0]||band.find(t=>alive(t,0,B));
      if(entrance==='kit'){
        first=dr;
        if(!alive(dr,0,B)){
@@ -269,11 +278,14 @@
          drumFill(0,soft?'brush':latin?'latin':'roll');
        }else if(o.changes!=='original')drumFill(0,latin?'latin':'pickup');
      }
-     if(['trio','voice'].includes(entrance)){
+     if(['trio','voice','leadChoir'].includes(entrance)){
        voices.forEach(t=>erase(t,0,stop));
        vocal(vox,0,stop);band.forEach(t=>erase(t,0,stop));
-       if(dr&&o.changes!=='original'&&stop>=2*B)drumFill(stop-B,latin?'latin':soft?'brush':'pickup');
-     }else if(first){
+       if(dr&&entrance!=='leadChoir'&&!D.balladSolo.isBallad(o)&&o.changes!=='original'&&stop>=2*B)drumFill(stop-B,latin?'latin':soft?'brush':'pickup');
+      }else if(entrance==='choirOnly'||entrance==='choirBand'){
+        voices.forEach(t=>erase(t,0,stop));
+        if(entrance==='choirOnly')band.forEach(t=>erase(t,0,stop));
+      }else if(first){
        voices.forEach(t=>erase(t,0,stop));
        if(entrance!=='band'){
        const alone=entrance==='one'&&stop>=4*B&&alive(first,B,2*B)?2*B:B;
@@ -287,6 +299,7 @@
        record.bridges.push({bar:sec.start+1,kind:'original'});continue;
      }
      let kind=choose('passage',['original','thin','lift','answer',...(bass&&dr?['pulse']:[])]);
+     if(o.lyricSheet&&D.lyricSheet)kind=D.lyricSheet.bridge(o,sec,kind);   // 0.1.65 · a sung bridge keeps its voices
      const a=sec.start*B,b=a+sec.length*B,m=a+Math.max(1,Math.floor(sec.length/2))*B;
      const beds=band.filter(t=>t.type!=='drums'&&t!==bass&&alive(t,a,m));
      const keep=beds.find(t=>['strum','arp','harmony'].includes(role(t)))||beds[0];
@@ -348,7 +361,9 @@
      voices.forEach(t=>erase(t,out,finish));vocal(vox,out,finish-out);
      band.forEach(t=>erase(t,finish-Math.min(2,end.length)*B,finish));
    }
-   if(close==='music'||close==='solo'){
+   // For a ballad fade leave the final section to the band, so the last word is still clear.
+   const bandFade=close==='fade'&&D.balladSolo.isBallad(o)&&!o.ref&&!o.director?.enabled;
+   if(close==='music'||close==='solo'||bandFade){
      if(band.some(t=>alive(t,out,finish)))voices.forEach(t=>erase(t,out,finish));
      if(close==='solo'){
        const solo=sections.find(s=>s.type==='solo'),pool=guitar.clips.filter(c=>c.start<out&&c.len===B&&patterns.get(c.patternId)?.notes?.length);
@@ -413,7 +428,7 @@
    record.colours={comp:0,walking:0,arp:0,lead:0};
    let h=(o.seed||1)^0x543684,random=()=>((h=Math.imul(h,48271)>>>0)/4294967296);
    if(o.changes!=='original')for(const sec of sections){
-     if(directed(o,sections,sec)||sec.type==='outro'||sec.coda||sec.type==='intro'&&['voice','trio'].includes(entrance))continue;
+     if(directed(o,sections,sec)||sec.type==='outro'||sec.coda||sec.type==='intro'&&['voice','trio','leadChoir','choirOnly'].includes(entrance))continue;
      const phrase=sec.type==='solo'||sec.type==='bridge';
      for(let i=0;i<sec.length;i++){
        const at=(sec.start+i)*B,base=t=>patterns.get(t?.clips.find(c=>c.start===at&&c.len===B)?.patternId);
@@ -658,6 +673,6 @@
      pattern.notes.sort((a,b)=>a.start-b.start||b.pitch-a.pitch);
      song.patterns.push(pattern);track.clips.push({id:D.uid('clp'),kind:'pattern',patternId:pattern.id,start:bar*16,len:16});
    }
-   return song;
+   return D.guitarPlay.finish(song);
  };
 })(window.SDAW);

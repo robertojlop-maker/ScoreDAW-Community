@@ -268,8 +268,10 @@
         drawLanes();
         return;
       }
+      // 0.1.66 · a copied block, or a block moved to another singer, keeps its words
+      if (clip !== hit || owner !== t) SDAW.carryLyrics(s.song, owner, clip === hit ? Object.assign({}, hit, orig) : hit, clip, t);
       // remove what the moved / resized block now covers
-      s.carve(owner, clip.start, clip.len, clip);
+      s.carve(owner, clip.start, clip.len, clip, true);
       s.sel.clipId = clip.id;
       s.endEdit(resize ? 'Resize block' : copy ? 'Copy block' : 'Move block');
     };
@@ -387,7 +389,9 @@
     const s = SDAW.store;
     s.mutate('Paste block', () => {
       const n = Object.assign({}, c, { id: SDAW.uid('clp'), start: Math.floor(tick / BAR()) * BAR() });
-      s.carve(t, n.start, n.len);
+      s.carve(t, n.start, n.len, null, true);
+      const src = s.findClip(c.id);                       // 0.1.66 · a pasted singer block keeps its words
+      if (src) SDAW.carryLyrics(s.song, t, c, n, src.track);
       t.clips.push(n); t.clips.sort((a, b) => a.start - b.start);
       s.sel.clipId = n.id;
     });
@@ -413,7 +417,7 @@
         [t.name, el('small', {}, (t.sampler ? '🔊 ' : '') + t.instrument)]),
       el('button', { class: 'ms-btn m' + (t.mute ? ' on' : ''), 'data-help': 'Mute this track', onmousedown: e => e.stopPropagation(), onclick: () => s.mutate('Mute', () => { t.mute = !t.mute; }) }, 'M'),
       el('button', { class: 'ms-btn s' + (t.solo ? ' on' : ''), 'data-help': 'Solo: hear only soloed tracks', onmousedown: e => e.stopPropagation(), onclick: () => s.mutate('Solo', () => { t.solo = !t.solo; }) }, 'S'),
-      t.type !== 'drums' || t.recAudio ? el('button', { class: 'ms-btn rec' + (t.recAudio ? ' on' : ''), 'data-help': 'Arm for audio recording: Record (R) captures the microphone / guitar input (Settings → Audio) as an audio block on this track', onmousedown: e => e.stopPropagation(), onclick: () => SDAW.recorder.toggleArm(t) }, '🎙') : null,
+      ...SDAW.liveRecording.buttons(t),
       el('button', { class: 'ms-btn auto' + (arr.auto[t.id] ? ' on' : '') + (t.auto && ((t.auto.vol || []).length || (t.auto.pan || []).length) ? ' has' : ''), 'data-help': 'Automation: show the volume / pan line of this track over its blocks (click to cycle Volume → Pan → off)', onmousedown: e => e.stopPropagation(), onclick: () => cycleAuto(t) }, 'A'),
       el('input', { type: 'range', class: 'trk-vol pro-only', min: 0, max: 1, step: 0.01, value: t.vol, 'data-help': 'Track volume',
         onmousedown: e => e.stopPropagation(),
@@ -426,23 +430,22 @@
   function trackMenu(t, e) {
     const s = SDAW.store;
     SDAW.contextMenu(e, [
+      ...(SDAW.d26.is(t)?[['Vocal delivery… (keep notes and lyrics)',()=>SDAW.delivery.menu(t)],null]:[]),
       ...(t.engine === 'rig' && SDAW.rigPanel ? [['🎸 Guitar Rig… (amp, pickups, effects)', () => SDAW.rigPanel.open(t.id)], null] : []),
       ...(t.engine === 'pianorig' && SDAW.prigPanel ? [['🎹 Piano Rig… (pedal, strings, organ, effects)', () => SDAW.prigPanel.open(t.id)], null] : []),
       ...(t.engine === 'windrig' && SDAW.wrigPanel ? [['🎷 Wind Rig… (mute, legato, vibrato, effects)', () => SDAW.wrigPanel.open(t.id)], null] : []),
       ['Rename…', () => SDAW.ask('Rename track', t.name, v => s.mutate('Rename track', () => { t.name = v; }))],
-      ['Duplicate track', () => s.mutate('Duplicate track', song => {
-        const c = SDAW.deepCopy(t); c.id = SDAW.uid('trk'); c.name = t.name + ' (copy)';
-        c.clips.forEach(cl => { cl.id = SDAW.uid('clp'); });
-        song.tracks.splice(song.tracks.indexOf(t) + 1, 0, c);
-      })],
+      // 0.1.66 · the copy gets its own patterns and keeps its lyrics (model.js duplicateTrackRaw)
+      ['Duplicate track', () => s.mutate('Duplicate track', song => { s.duplicateTrackRaw(song, t); })],
       ['Move up', () => s.mutate('Move track', song => { const i = song.tracks.indexOf(t); if (i > 0) { song.tracks.splice(i, 1); song.tracks.splice(i - 1, 0, t); } })],
       ['Move down', () => s.mutate('Move track', song => { const i = song.tracks.indexOf(t); if (i < song.tracks.length - 1) { song.tracks.splice(i, 1); song.tracks.splice(i + 1, 0, t); } })],
       ['Automation: Volume line', () => showAuto(t, 'vol')],
       ['Automation: Pan line', () => showAuto(t, 'pan')],
       arr.auto[t.id] ? ['Hide automation', () => showAuto(t, null)] : null,
       t.auto ? ['Clear all automation of this track', () => s.mutate('Clear automation', () => { delete t.auto; })] : null,
-      [(t.recAudio ? '✓ ' : '') + '🎙 Arm for audio recording', () => SDAW.recorder.toggleArm(t)],
-      ['🎙 Record audio here… (Recording Studio)', () => SDAW.recStudio.open({ track: t.id })],
+      t.type==='audio'&&!t.frozen ? ['Record audio here…',()=>SDAW.liveRecording.open(t)] : null,
+      t.type==='audio'&&!t.frozen ? ['Import audio here…',()=>SDAW.liveRecording.pickFile('audio', SDAW.audio.getTick(), t)] : null,
+      t.type==='audio'&&!t.frozen ? ['Recording Studio…', () => SDAW.recStudio.open({ track: t.id })] : null,
       t.sampler ? ['Back to the built-in sound', () => s.mutate('Built-in sound', () => { t.sampler = null; t.instrument = SDAW.findInstrument(null, t.type).name; })] : null,
       null,
       ['Remove all blocks', () => s.mutate('Clear track', () => { t.clips = []; })],
@@ -708,7 +711,7 @@
     $('#btnAutoSong').addEventListener('click', () => SDAW.songgen.open());
     $('#btnRecStudio').addEventListener('click', () => SDAW.recStudio.open());
     $('#btnAddTrack').addEventListener('click', e => {
-      const items = [];
+      const items = [['＋ Audio track · record or import…', () => SDAW.liveRecording.addTrack()],null];
       CONFIG.library.instruments.forEach(g => items.push([g.icon + '  ' + g.group + ' — ' + g.items[0].name, () => SDAW.addTrackFromInstrument(g.items[0])]));
       SDAW.contextMenu(e, items);
     });

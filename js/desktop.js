@@ -140,7 +140,8 @@
   D.trackParams = function (t, vol, pan) {
     if (!D.isPluginTrack(t)) return;
     const anySolo = SDAW.store.song.tracks.some(x => x.solo);
-    const mute = t.mute || (anySolo && !t.solo) ? 1 : 0;
+    const A = SDAW.audio;                    // 0.1.67 · during a track preview only the previewed tracks sound
+    const mute = (A && A.audition ? !A.audition.ids.has(t.id) : (t.mute || (anySolo && !t.solo))) ? 1 : 0;
     vol = vol === undefined ? t.vol : vol; pan = pan === undefined ? (t.pan || 0) : pan;
     // the master volume of ScoreDAW also acts on the plugins (the native engine has its own output;
     // an export mixes the plugins through the master, so live and WAV have the same balance)

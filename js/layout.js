@@ -32,7 +32,7 @@
   };
   SDAW.layout = L;
 
-  function save() { try { localStorage.setItem('scoredaw.layout', JSON.stringify(L.state)); } catch (e) { /* ignore */ } }
+  function save() { if(SDAW.workspaces?.mode==='score')return; try { localStorage.setItem(SDAW.workspaces?.key()||'scoredaw.layout', JSON.stringify(L.state)); } catch (e) { /* ignore */ } }
 
   /** Apply the state to the DOM */
   L.apply = function () {
@@ -71,6 +71,11 @@
   };
 
   L.toggle = function (key) {
+    if(SDAW.workspaces?.mode==='score'){
+      if(key==='edOpen')return;
+      SDAW.workspaces.switchTo('classic');
+      if(L.state[key])return;
+    }
     L.state[key] = !L.state[key];
     L.apply();
     const names = { libOpen: 'Library', inspOpen: 'Inspector', arrOpen: 'Song / Arrange', inOpen: 'Input', edOpen: 'Editor' };

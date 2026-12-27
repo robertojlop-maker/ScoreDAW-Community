@@ -355,7 +355,7 @@
   }
 
   function theme(state, context) {
-    const { bar, index, voice, upper, low, high, chord, pcs, section, rng, profile, density, complexity, mode, key, guitar, ornament, beat } = context;
+    const { bar, index, voice, upper, low, high, pcs, section, rng, profile, density, complexity, mode, key, guitar, ornament, beat } = context;
     const notes = [], B = context.length, before = state.pitch;   // the last note of the bar before (the ornament overwrites state.pitch)
     const material = profile.notes;
     const variant = section === 'bridge' ? -1 : 1;

@@ -350,10 +350,17 @@
       if (e.accent) g.gain.setTargetAtTime(amp, t + atk, 0.06);
       if (e.dur && e.dur >= s.swellMin && s.swell > 0 && v.art !== 'stac') {
         const d = e.dur;
+        if (e.breathArc) {
+          // Relax at the end of the air column. Accents crest earlier than soft notes.
+          g.gain.setValueAtTime(amp, t + Math.min(.18, d * .18));
+          g.gain.linearRampToValueAtTime(amp * dB(s.swell * .52), t + d * e.breathArc);
+          g.gain.linearRampToValueAtTime(amp * dB(-s.swell * .54), t + d);
+        } else {
         g.gain.setValueAtTime(amp, t + Math.min(0.2, d * 0.15));
         g.gain.linearRampToValueAtTime(amp * dB(-s.swell * 0.35), t + d * 0.25);
         g.gain.linearRampToValueAtTime(amp * dB(s.swell * 0.6), t + d * 0.7);
         g.gain.linearRampToValueAtTime(amp * dB(s.swell * 0.1), t + d);
+        }
       }
       // ---- pitch: slur glide in, scoop
       if (legato && o.fromMidi !== null && s.legatoGlide > 0) {

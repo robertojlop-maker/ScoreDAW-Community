@@ -594,7 +594,7 @@
       song.patterns.push(pp.keys, pp.bass);
       s.placePattern(keys, pp.keys, start, pp.len);
       s.placePattern(bass, pp.bass, start, pp.len);
-      if (guitar) { song.patterns.push(pp.guitar); s.placePattern(guitar, pp.guitar, start, pp.len); }
+      if (guitar) { song.patterns.push(pp.guitar); s.placePattern(guitar, pp.guitar, start, pp.len); SDAW.guitarPlay.repair(song,guitar,(_at,_clip,p)=>p===pp.guitar); }
       SDAW.addChordSymbols(song, pp.chords, start, pp.len, pp.len);
     });
     SDAW.toast(genre + ' progression placed at bar ' + (startBar + 1));

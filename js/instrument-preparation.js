@@ -33,7 +33,7 @@
     const keys = new Set(), solo = D.store.song.tracks.some(t => t.solo);
     for (const track of D.store.song.tracks) {
       if (!track.clips?.length || track.mute || (solo && !track.solo)) continue;
-      for (const [family, rig] of [['guitar', D.guitarRig], ['piano', D.pianoRig], ['wind', D.windRig]]) {
+      for (const [family, rig] of [['guitar', D.guitarRig], ['piano', D.pianoRig], ['wind', D.windRig], ['bass', D.bass], ['ensemble', D.ensemble]]) {
         const key = rig?.libraryKey?.(track); if (!key || keys.has(family + ':' + key)) continue;
         keys.add(family + ':' + key); queue.push({rig, track});
       }

@@ -1,0 +1,37 @@
+/* ScoreDAW · Master loudness meter in the top bar (0.1.68) — master-meter.js */
+:root {
+  --mm-width: 92px;          /* width of the meter */
+  --mm-ok: #2bff88;          /* bar colour */
+  --mm-loud: #ffb13d;        /* bar colour from −9 LUFS (very loud) */
+  --mm-hot: #ff3b5c;         /* peak text at −1 dB or more */
+}
+.mm {
+  width: var(--mm-width); display: flex; flex-direction: column; gap: 2px; padding: 3px 8px; cursor: pointer;
+  background: linear-gradient(180deg, #05060f, #0b0d22); border: 1px solid var(--line-strong); border-radius: 10px;
+  box-shadow: inset 0 0 12px rgba(43, 255, 136, .08); color: var(--text); text-align: left; font: inherit;
+}
+.mm:hover { border-color: var(--accent); }
+.mm-top { display: flex; align-items: baseline; gap: 4px; }
+.mm-num { font-family: var(--font-mono); font-size: 16px; color: #dfffe9; text-shadow: 0 0 6px rgba(43, 255, 136, .45); min-width: 40px; }
+.mm-top small { font-size: 10px; color: var(--text-dim); letter-spacing: .06em; }
+.mm-bar { position: relative; height: 5px; border-radius: 3px; background: #ffffff14; overflow: hidden; }
+.mm-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--mm-ok); border-radius: 3px; transition: width .1s linear; }
+.mm-mark { position: absolute; top: -1px; bottom: -1px; width: 2px; background: #fff; opacity: .85; }
+.mm-peak { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); white-space: nowrap; }
+.mm.mm-loud .mm-fill { background: var(--mm-loud); }
+.mm.mm-hot .mm-peak { color: var(--mm-hot); font-weight: 700; }
+.mm.mm-stopped .mm-num { opacity: .75; }
+body.ui-clean .mm { padding: 2px 8px; border-radius: 8px; }
+body.ui-clean .mm-num { font-size: 15px; }
+
+.mm-pop {
+  position: fixed; z-index: 9000; width: 280px; padding: 12px 14px; border-radius: 12px;
+  background: #11132a; border: 1px solid var(--line-strong); box-shadow: 0 12px 40px rgba(0, 0, 0, .55); color: var(--text);
+}
+.mm-pop h4 { margin: 0 0 8px; font-size: 14px; }
+.mm-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px; }
+.mm-rows div { background: #ffffff0a; border-radius: 8px; padding: 6px 8px; }
+.mm-rows dt { font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; }
+.mm-rows dd { margin: 2px 0 0; font-family: var(--font-mono); font-weight: 600; }
+.mm-help { font-size: 12px; color: var(--text-dim); line-height: 1.4; margin: 0 0 8px; }
+.mm-actions { display: flex; gap: 6px; justify-content: flex-end; }

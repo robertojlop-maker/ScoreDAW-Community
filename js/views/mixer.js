@@ -99,7 +99,7 @@
   };
 
   mx.tools = function (box) {
-    if (SDAW.mixBalance) box.appendChild(el('button', { class: 'chip-btn', 'data-help': 'Measures how loud every instrument sounds alone (the song is rendered once in the background) and sets every fader to 60 % (lead guitar 80 %, bass 50 %); at 60 % all instruments sound equally loud. The singer sits a little above the band and each solo stands out. One Undo returns the old mix.',
+    if (SDAW.mixBalance) box.appendChild(el('button', { class: 'chip-btn', 'data-help': 'Balance puts vocals at 70%, lead guitar at 80%, bass at 50% and other tracks at 60%. The choir follows the lead, guitar solos step forward and ensemble strings sit lower. Undo restores your previous mix.',
       onclick: () => SDAW.mixBalance.open() }, '⚖ Balance levels'));
     box.appendChild(el('span', { class: 'chip-btn' }, 'Drop effects or presets on a strip'));
   };

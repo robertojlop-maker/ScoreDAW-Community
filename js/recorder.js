@@ -29,8 +29,7 @@
 
   R.armedTrack = function () {
     const s = SDAW.store, sel = s.selTrack();
-    if (sel && sel.recAudio) return sel;
-    return s.song.tracks.find(t => t.recAudio) || null;
+    return sel?.type==='audio' && !sel.frozen && sel.recAudio ? sel : null;
   };
 
   /** Start capturing (called when Record turns on). Resolves true if a take started */
@@ -149,6 +148,7 @@
       const id = await SDAW.samples.importFile(new File([blob], name, { type: 'audio/wav' }), name);
       if (SDAW.store.song !== take.song || SDAW.store.rendering) throw new Error('Finish the current operation and retry saving the recording.');
       SDAW.store.mutate('Record audio', () => {
+        if (take.live && SDAW.liveRecording?.session?.options?.target && SDAW.store.track(t.id)!==t) throw Error('Track changed. Retry to save this take separately.');
         if (take.live && !SDAW.store.track(t.id)) { SDAW.liveRecording?.activateTake(t); SDAW.store.song.tracks.push(t); }
         SDAW.registerSample(id);
         clip = SDAW.store.placeAudio(t, id, start, len);

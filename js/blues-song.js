@@ -107,8 +107,8 @@
    }
    if(!slots.length)return;
    const at=pick(hash(o.seed,'where'),slots);
-   const word=pick(hash(o.seed,'word'),['Yeah','Yes','Yeah','Oh','Ooh']);
-   const turn=word.startsWith('O'), unit=D.lyrics.units(word)[0];
+   const word=pick(hash(o.seed,'word'),t.lyrics.language==='es-419'?['Ay','Sí','Ah','Oh','Oh']:['Yeah','Yes','Yeah','Oh','Ooh']);
+   const turn=word.startsWith('O'), unit=D.lyrics.units(word,t.lyrics.language)[0];
    const center=Math.round(range[0]+(range[1]-range[0])*.58);
    const c=chord(song,at),next=chord(song,at+2);
    const dest=nearest(center,next.pcs,range[0],range[1]);
@@ -305,7 +305,8 @@
  S.voice=(song,o,secs,t,subset=false)=>{
    if(!t?.lyrics||!song.gen.bluesDialogue)return;
    const all=D.store.trackNotes(t).sort((a,b)=>a.start-b.start);
-   const range=D.rockVoices?.current(t)?.range||D.CONFIG_VV.voices.find(v=>v.id===t.params?.vv?.voice)?.range||[48,78];
+   const range=D.rockVoices?.current(t)?.range||D.vozViva.writingRange(
+     D.CONFIG_VV.voices.find(v=>v.id===t.params?.vv?.voice),{...song.gen?.opts,genre:'Blues',vocalArc:t.vocalArc?.mode||o?.vocalArc});
    const starts=song.gen.bluesDialogue.starts;
    for(const [v,start] of starts.entries()){
      if(subset&&!secs.some(s=>s.start===start&&s.length===12))continue;
@@ -565,7 +566,7 @@
    return out;
  }
  function bassFigure(song,t,a){
-   const {b,at,i,seed,band,solo,stop,tag,turn,fill,sparse,busy,response,late}=a;
+   const {b,at,i,seed,band,solo,stop,tag,turn,fill,sparse,busy,late}=a;
    const p=fresh(t,turn?'Walk home':tag?'Bass answer':'Pocket');
    const [pulse,theme,alt,kind]=band;
    let times=pulse.slice(),notes=(i%4===1||i%4===3&&late?alt:theme).slice();
@@ -656,7 +657,7 @@
  }
 
  function guitarPart(song,t,a){
-   const {b,at,band,seed,i,late,busy,sparse,solo,response,tight,tag,stop,fill}=a;
+   const {b,at,band,seed,i,late,sparse,solo,response,tight,tag,stop,fill}=a;
    const p=fresh(t,'Rhythm · '+band[3]);
    const variant=(b.variation+(i%4===1?1:i%4===3?2:0)+(late?1:0))%4;
    let attacks=[],figures=['five','five','six','six','five','five','six','flat7'],pm=false;
@@ -765,7 +766,7 @@
    if(p.drum?.rows[row])p.drum.rows[row][x]=clamp(gain,.03,1);
  }
  function drums(song,t,a,prior){
-   const {b,seed,band,i,late,solo,tight,tag,stop,fill,busy,sparse}=a;
+   const {seed,band,i,late,solo,tight,tag,stop,fill,busy,sparse}=a;
    const p=fresh(t,'Groove · '+band[3]);
    if(prior?.drum)for(const [name,row] of Object.entries(prior.drum.rows))
      if(p.drum.rows[name])p.drum.rows[name]=row.slice();
@@ -877,7 +878,7 @@
  }
  function harmonySingers(song,t,a,lines,state){
    const p=fresh(t,'Backing · held syllables');
-   const {b,i,at,v}=a;
+   const {i,at,v}=a;
    const number=Number(t.styleTrack.slice(2))-1;
    for(const n of lines){
      // Pitch is chosen from the same chord for all backing tracks. The

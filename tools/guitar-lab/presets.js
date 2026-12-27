@@ -173,6 +173,9 @@
       modes: [[118, 10, 5], [235, 8, 4], [460, 6, -2], [900, 4, 2], [1800, 3, -2], [3200, 2, -4]]
     }
   };
+  GL.TYPES.jsHH={...GL.TYPES.lespaul,id:'jsHH',name:'JS · Double cut HH',short:'JS HH',icon:'⚡',scale:648,
+    desc:'JS-inspired double cut with floating tremolo and two humbuckers. Uses Emily DI recordings, not an Ibanez sample set.',
+    modes:[[160,3,.7],[510,3,1],[1350,2,.8]]};
   GL.TYPE_IDS = Object.keys(GL.TYPES);
 
   /* ======================================================== LIBRARIES == *
@@ -381,6 +384,8 @@
     S('sampleFade', 'source', 'Attack fade-in', 0, 20, 0.1, 'ms', 'all', ''),
     S('sampleRelease', 'source', 'Release noise', 0, 1.5, 0.01, '', 'all', 'Recorded sound of the finger leaving the string (libraries that have it).'),
     S('sampleRestore', 'source', 'DI brightness restore', 0, 1, 0.01, '', 'all', 'Gives back the highs lost when a guitar was recorded into a line input instead of an instrument (Hi-Z) input — dull, "synthetic" DI recordings (Strat alternative library: ~0.8).'),
+    S('bluesTouch', 'source', 'Blues touch', 0, 1, .01, '', 'electric', 'Softer pick and darker sustain on gentle strokes, bright bite on accents (Emily DI).'),
+    S('singingLead', 'source', 'Soft pick & singing sustain', 0, 1, .01, '', 'electric', 'Softens pick noise, connects hammer-ons and sustains held notes on the Emily DI bank.'),
     S('samplePunch', 'source', 'Pick attack (punch)', 0, 1, 0.01, '', 'all', 'Emphasizes the first milliseconds of every recorded note — gives back the bite of the pick.'),
     S('layerHP', 'source', 'Model layer: only above', 20, 4000, 10, 'Hz', 'all', 'In "Layered" mode the physical model can add only its high harmonics (sparkle, pick) above this frequency.'),
     O('sampleRoute', 'source', 'Library signal', ['Auto', 'Direct input → amp', 'Microphone → mix'], 'all', 'Direct-input libraries must go through the amp + cabinet; microphone recordings go straight to the mix. Auto decides by the guitar type.'),
@@ -545,7 +550,7 @@
     attackSolo: 'Everything', clickDecay: 0.9, clickReso: 0.78, knockTone: 650, knockDecay: 9, attackSoft: 0, attackDamp: 0, attackDampTime: 40, transient: 0,
     pluckSharp: 0.5, fingerWidth: 0.15,
     eqLow: 0, eqLowMid: 0, eqMid: 0, eqUpMid: 0, eqPres: 0, eqAir: 0, tilt: 0, thickness: 0, mudCut: 0, harshCut: 0, harshFreq: 3200,
-    sampleRestore: 0, samplePunch: 0, layerHP: 20, sampleRoute: 'Auto',
+    bluesTouch: 0, singingLead: 0, sampleRestore: 0, samplePunch: 0, layerHP: 20, sampleRoute: 'Auto',
     engine: 'Physical model', sampleLib: 'Built-in', sampleLevel: 0, layerMix: 0.25, sampleVelCurve: 0.5, sampleVelTone: 0.5, sampleTone: 0, sampleStart: 0, sampleFade: 0, sampleRelease: 0.6, namInput: 0,
     noteDetune: 1, drift: 0, bodyDiff: 0.4, bodyDiffSize: 22, saturation: 0.1, width: 1, bodyDetail: 0.7, trebleTone: 0
   };
@@ -617,6 +622,8 @@
   /* Version 8 Strat values made for the old, dull Strat recording */
   GL.V8_FACTORY = { strat: { sampleRestore: 0.8, samplePunch: 0.5 } };
   /** A fresh copy of the factory settings of a guitar type */
+  FACTORY.jsHH={...FACTORY.lespaul,posBridge:.064,posNeck:.235,pickupRes:3250,pickupQ:1.45,brightness:.73,
+    noiseMix:.12,attackNoise:.012,hardness:.44,decayHigh:10,singingLead:.9,sampleStart:26,sampleFade:14,sampleTone:-.19};
   GL.factory = type => Object.assign({}, BASE, FACTORY[type] || {}, { squeak: 0 });
   /** Fill missing / invalid keys of a stored settings object (new params added later) */
   GL.sanitize = function (type, s) {

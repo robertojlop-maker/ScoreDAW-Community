@@ -103,6 +103,15 @@ window.LSS = window.SDAW;
   SDAW.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   SDAW.uid = (p) => (p || 'id') + '_' + Math.random().toString(36).slice(2, 9);
   SDAW.deepCopy = (o) => JSON.parse(JSON.stringify(o));
+  /**
+   * 0.1.66 · File name from a title: letters of any language (á, é, ñ, ü…), digits, spaces, "-" and "_"
+   * (and "( )" when keepParens). Before, every accented letter was removed ("Canción" -> "Cancin").
+   * For plain English titles the result is the same as before. fallback: used when nothing is left.
+   */
+  SDAW.fileSafe = (text, fallback, keepParens) => {
+    const re = keepParens ? /[^\p{L}\p{M}\p{N}_\- ()]/gu : /[^\p{L}\p{M}\p{N}_\- ]/gu;
+    return String(text || '').normalize('NFC').replace(re, '').trim() || (fallback || '');
+  };
 
   /** Debounce helper (used for autosave and resize) */
   SDAW.debounce = function (fn, ms) {

@@ -2,6 +2,12 @@
 
 Compose, arrange, record, edit notation and mix in one web application. ScoreDAW combines a multitrack arrangement, drum patterns, piano roll, music score and guitar/bass tablature. A Windows host is also included.
 
+## ScoreDAW 0.1.81
+
+**ES** · Abre **Mano** en una pista de guitarra para ver la digitación en 3D. Arrastra el mástil para girarlo. Para adaptar una pista existente usa **Revisar TAB**. Puedes cancelar, aplicar la propuesta o deshacerla con Ctrl+Z. La generación nueva comprueba las posiciones de guitarra automáticamente. La edición incluye letras en inglés y español, mejoras para Jazz, Bolero y Ballad, piano de concierto, exportación y medición de sonoridad. Las tomas vocales guardadas y las muestras se pueden reproducir en la web. Crear nuevas tomas de los cantantes de estudio requiere el motor y los perfiles locales correspondientes.
+
+**EN** · Open **Mano** on a guitar track to inspect the 3D fingering. Drag to rotate the neck. **Revisar TAB** previews changes to an existing track before you apply them. Use Ctrl+Z to undo. New guitar arrangements check fingering automatically. This version also includes English and Spanish lyrics, updated Jazz, Bolero and Ballad arrangements, concert piano, export improvements and loudness metering. The browser plays saved vocals and previews. New studio vocal takes require the corresponding local engine and voice profiles.
+
 ## ScoreDAW 0.1.32
 
 **ES** · Create Song → Blues permite alternar voz y guitarra en ciclos de doce compases. Standard y Extended añaden solos completos según el tempo y la idea. Auto prepara la resolución final. Algunas canciones incluyen intervenciones vocales breves durante el solo. Las voces renderizadas viajan con el proyecto. Crear nuevas tomas requiere el entorno local de canto y los perfiles correspondientes, que no se distribuyen aquí.

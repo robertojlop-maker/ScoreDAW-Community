@@ -302,6 +302,9 @@
       song = SDAW.migrateSong(song);
       SDAW.vozViva?.upgradeSong(song);
       this.song = song;
+      // 0.1.66 · every opened / created song is a new "project" for Ctrl+S (Undo / Redo keep it)
+      this.projectSerial = (this.projectSerial || 0) + 1;
+      this.revision = (this.revision || 0) + 1;      // 0.1.66 · changes with every edit, undo, redo and load
       if (!keepUndo) { this.undoStack = []; this.redoStack = []; }
       this.sel.trackId = song.tracks[0] ? song.tracks[0].id : null;
       this.sel.clipId = null; this.sel.noteIds = []; this.sel.cursor = 0;
@@ -316,16 +319,37 @@
       if ((SDAW.trackFreeze?.busy || SDAW.guidedExport?.busy) && !opts?.internalTask) return SDAW.toast('Wait for the current render or export to finish.');
       // an export is rendering a fixed copy of the project: edits wait until it is finished
       if (this.rendering) { if (SDAW.toast) SDAW.toast('⏳ An export is rendering — wait until it has finished to edit (' + label + ' not done)'); return; }
-      this.undoStack.push(JSON.stringify(this.song));
-      if (this.undoStack.length > 200) this.undoStack.shift();
+      const song = this.song, before = JSON.stringify(song), redo = this.redoStack;
+      this.undoStack.push(before);
       this.redoStack = [];
-      fn(this.song);
-      this.fitSongLength();
+      try {
+        fn(song);
+        this.fitSongLength();
+      } catch (err) {
+        // 0.1.66 · an edit that fails half way is taken back completely: no half-changed song and no
+        // undo step (the song object stays the same, only its content returns to the copy)
+        const back = JSON.parse(before);
+        Object.keys(song).forEach(k => { delete song[k]; });
+        Object.assign(song, back);
+        this.song = song;
+        this.undoStack.pop(); this.redoStack = redo;
+        this.validateSelection();
+        this.revision = (this.revision || 0) + 1;
+        SDAW.bus.emit('change', Object.assign({ type: 'mutate', label, failed: true }, opts || {}));
+        throw err;
+      }
+      if (JSON.stringify(song) === before) {
+        // 0.1.66 · nothing changed: no empty undo step (before, Ctrl+Z then "did nothing" once)
+        this.undoStack.pop(); this.redoStack = redo;
+      } else {
+        if (this.undoStack.length > 200) this.undoStack.shift();
+        this.revision = (this.revision || 0) + 1;
+      }
       SDAW.bus.emit('change', Object.assign({ type: 'mutate', label }, opts || {}));
     },
     /** Take an undo snapshot now; the caller changes the song step by step (drags) */
     beginEdit() { this.undoStack.push(JSON.stringify(this.song)); this.redoStack = []; },
-    endEdit(label) { this.fitSongLength(); SDAW.bus.emit('change', { type: 'mutate', label }); },
+    endEdit(label) { this.fitSongLength(); this.revision = (this.revision || 0) + 1; SDAW.bus.emit('change', { type: 'mutate', label }); },
 
     undo() {
       if (this.rendering || SDAW.liveRecording?.busy()) return SDAW.toast('Finish recording or rendering before undo.');
@@ -333,6 +357,7 @@
       this.redoStack.push(JSON.stringify(this.song));
       this.song = JSON.parse(this.undoStack.pop());
       this.validateSelection();
+      this.revision = (this.revision || 0) + 1;
       SDAW.bus.emit('change', { type: 'undo' });
     },
     redo() {
@@ -341,6 +366,7 @@
       this.undoStack.push(JSON.stringify(this.song));
       this.song = JSON.parse(this.redoStack.pop());
       this.validateSelection();
+      this.revision = (this.revision || 0) + 1;
       SDAW.bus.emit('change', { type: 'redo' });
     },
     validateSelection() {
@@ -406,7 +432,7 @@
 
     selectTrack(id) {
       if (this.sel.trackId === id) return;
-      this.sel.trackId = id; this.sel.noteIds = [];
+      this.sel.trackId = id; this.sel.noteIds = []; this.sel.clipId = null;
       const t = this.track(id);
       const c = this.clipAt(t, this.sel.cursor) || (t && t.clips.find(x => x.kind === 'pattern'));
       if (c && c.kind === 'pattern') this.sel.patternId = c.patternId;
@@ -435,8 +461,10 @@
     /**
      * Make room for [start, start+len) on a track: blocks under that range are
      * trimmed (only the covered part disappears), fully covered blocks removed.
+     * carry (0.1.66, user edits only): the trimmed blocks keep the words of the notes they still play.
+     * The song generators call carve without it, so the songs they make do not change.
      */
-    carve(track, start, len, keep) {
+    carve(track, start, len, keep, carry) {
       const end = start + len, out = [];
       track.clips.forEach(c => {
         if (c === keep) { out.push(c); return; }
@@ -445,9 +473,15 @@
         if (c.start < start) {                       // keep the part before
           const left = Object.assign({}, c, { len: start - c.start });
           out.push(left);
-          if (cEnd > end) out.push(Object.assign({}, c, { id: SDAW.uid('clp'), start: end, len: cEnd - end, offsetTicks: (c.offsetTicks || 0) + (end - c.start) }));
+          if (cEnd > end) {
+            const right = Object.assign({}, c, { id: SDAW.uid('clp'), start: end, len: cEnd - end, offsetTicks: (c.offsetTicks || 0) + (end - c.start) });
+            if (carry) SDAW.carryLyrics(this.song, track, c, right);     // 0.1.66 · the right part keeps its words
+            out.push(right);
+          }
         } else if (cEnd > end) {                     // keep the part after
-          out.push(Object.assign({}, c, { start: end, len: cEnd - end, offsetTicks: (c.offsetTicks || 0) + (end - c.start) }));
+          const right = Object.assign({}, c, { start: end, len: cEnd - end, offsetTicks: (c.offsetTicks || 0) + (end - c.start) });
+          if (carry) SDAW.carryLyrics(this.song, track, c, right);
+          out.push(right);
         }
       });
       track.clips = out.sort((a, b) => a.start - b.start);
@@ -473,8 +507,9 @@
       if (at <= c.start || at >= c.start + c.len) return null;
       let right = null;
       store.mutate('Split block', () => {
-        const cut = at - c.start;
+        const cut = at - c.start, before = Object.assign({}, c);
         right = Object.assign({}, c, { id: SDAW.uid('clp'), start: at, len: c.len - cut, offsetTicks: (c.offsetTicks || 0) + cut });
+        SDAW.carryLyrics(store.song, f.track, before, right);   // 0.1.66 · the right half keeps its words
         delete right.fadeIn;
         if (c.fadeOut) right.fadeOut = Math.min(c.fadeOut, right.len);
         c.len = cut; delete c.fadeOut;
@@ -499,7 +534,8 @@
      * Returns { pattern, clip, local } or null (drum track)
      */
     editTarget(track, tick, create) {
-      if (!track || track.type === 'drums') return null;
+      // 0.1.66 · audio tracks hold recordings only: no note blocks are created inside them
+      if (!track || track.type === 'drums' || track.type === 'audio') return null;
       let clip = this.clipAt(track, tick);
       if (clip && clip.kind === 'pattern') {
         const p = this.pattern(clip.patternId);
@@ -534,7 +570,7 @@
     insertNote(pitch, opts) {
       opts = opts || {};
       const t = this.selTrack();
-      if (!opts.pattern && (!t || t.type === 'drums')) { SDAW.toast('Select a melodic track (guitar, bass, keys…) to write notes'); return null; }
+      if (!opts.pattern && (!t || t.type === 'drums' || t.type === 'audio')) { SDAW.toast('Select a melodic track (guitar, bass, keys…) to write notes'); return null; }
       const abs = opts.start !== undefined ? opts.start : this.sel.cursor;
       const dur = opts.dur || this.curDur();
       const voice = opts.voice !== undefined ? opts.voice : this.sel.voice;
@@ -569,22 +605,26 @@
     insertChord(chord, opts) {
       opts = opts || {};
       const t = this.selTrack();
-      if (!t || t.type === 'drums') { SDAW.toast('Select a melodic track to insert chords'); return; }
-      const abs = this.sel.cursor, dur = this.curDur();
+      if (!t || t.type === 'drums' || t.type === 'audio') { SDAW.toast('Select a melodic track to insert chords'); return; }
+      // 0.1.66 · the chord goes into the selected voice and replaces only that voice's notes
+      // (before, a chord also deleted the notes of the other voice at that position)
+      const abs = this.sel.cursor, dur = this.curDur(), voice = opts.voice !== undefined ? opts.voice : (this.sel.voice || 0);
       this.mutate('Insert chord ' + (chord.name || ''), () => {
         const tgt = this.editTarget(t, abs, true); if (!tgt) return;
         const p = tgt.pattern, local = tgt.local;
-        p.notes = p.notes.filter(n => n.start !== local);
+        p.notes = p.notes.filter(n => !(Math.abs(n.start - local) < 0.01 && (n.voice || 0) === voice));
         const ids = [];
         if (t.type === 'guitar' && chord.frets) {
           chord.frets.forEach((f, s) => {
             if (f < 0) return;
             const n = { id: SDAW.uid('n'), start: local, dur, pitch: CONFIG.guitar.tuning[s] + f, vel: 96, string: s, fret: f, tech: {} };
+            if (voice) n.voice = voice;
             p.notes.push(n); ids.push(n.id);
           });
         } else {
           chord.pitches.forEach(pt => {
             const n = { id: SDAW.uid('n'), start: local, dur, pitch: pt, vel: 96, tech: {} };
+            if (voice) n.voice = voice;
             if (t.type === 'bass') { const pos = SDAW.autoFretBass(pt); if (pos) { n.string = pos.string; n.fret = pos.fret; } }
             p.notes.push(n); ids.push(n.id);
           });
@@ -605,6 +645,13 @@
       const ids = new Set(this.sel.noteIds);
       this.mutate('Delete notes', song => {
         song.patterns.forEach(p => { if (p.notes) p.notes = p.notes.filter(n => !ids.has(n.id)); });
+        // 0.1.66 · the words of deleted notes leave the lyric alignment too (before they stayed as orphans)
+        song.tracks.forEach(t => {
+          const doc = t.lyrics;
+          if (!doc || !Array.isArray(doc.alignment)) return;
+          const kept = doc.alignment.filter(a => !ids.has(String(a.at || '').split('|')[1]));
+          if (kept.length !== doc.alignment.length) t.lyrics = Object.assign({}, doc, { alignment: kept });
+        });
         this.sel.noteIds = [];
       });
     },
@@ -653,18 +700,71 @@
       this.selectPattern(p.id);
       return p;
     },
-    clonePattern(p) {
+    /**
+     * Copy a pattern (new pattern id, new note ids) and add it to the song.
+     * noteIds (optional Map): receives old note id -> new note id, so data keyed by note
+     * (the lyric alignment "clipId|noteId|iteration") can follow the copy.
+     */
+    clonePattern(p, noteIds) {
       const c = SDAW.deepCopy(p); c.id = SDAW.uid('pat'); c.name = p.name + ' (copy)';
-      (c.notes || []).forEach(n => { n.id = SDAW.uid('n'); });
+      (c.notes || []).forEach(n => { const old = n.id; n.id = SDAW.uid('n'); if (noteIds) noteIds.set(old, n.id); });
       this.song.patterns.push(c);
       return c;
+    },
+    /**
+     * 0.1.66 · Lyric alignment keys after clips or notes received new ids.
+     * keep(oldClipId, oldNoteId) -> [newClipId, newNoteId] | null  (null = the entry is left as it is)
+     * Returns the new alignment entries (the old entries stay unless replace is true).
+     */
+    remapLyricKeys(track, keep, replace) {
+      const doc = track && track.lyrics;
+      if (!doc || !Array.isArray(doc.alignment) || !doc.alignment.length) return;
+      const out = [];
+      doc.alignment.forEach(a => {
+        const parts = String(a.at || '').split('|'), to = keep(parts[0], parts[1]);
+        if (to) out.push(Object.assign({}, a, { at: to[0] + '|' + to[1] + '|' + (parts[2] || 0) }));
+        if (!to || !replace) out.push(a);
+      });
+      track.lyrics = Object.assign({}, doc, { alignment: out });
     },
     /** Give a clip its own copy of the pattern so it can be edited alone */
     makeUnique(clipId) {
       const f = this.findClip(clipId); if (!f || f.clip.kind !== 'pattern') return;
       const p = this.pattern(f.clip.patternId);
-      this.mutate('Make unique', () => { const c = this.clonePattern(p); f.clip.patternId = c.id; this.sel.patternId = c.id; });
+      this.mutate('Make unique', () => {
+        const noteIds = new Map(), c = this.clonePattern(p, noteIds);
+        f.clip.patternId = c.id; this.sel.patternId = c.id;
+        // 0.1.66 · the words of this block follow its new notes (before, the block lost its lyrics)
+        this.remapLyricKeys(f.track, (clip, note) => clip === f.clip.id && noteIds.has(note) ? [clip, noteIds.get(note)] : null, true);
+      });
       SDAW.toast('This block now has its own pattern');
+    },
+    /**
+     * 0.1.66 · Duplicate a track (call inside mutate). The copy gets its OWN patterns, so editing
+     * the copy no longer changes the original, and a singer copy keeps its lyrics (the lyric
+     * alignment is keyed by clip id and note id, which are new in the copy).
+     * Repeated blocks inside the copy stay linked to each other, like in the original.
+     */
+    duplicateTrackRaw(song, t) {
+      const c = SDAW.deepCopy(t), clipIds = new Map(), noteIds = new Map(), patIds = new Map();
+      c.id = SDAW.uid('trk'); c.name += ' (copy)';
+      c.clips.forEach(cl => {
+        const old = cl.id; cl.id = SDAW.uid('clp'); clipIds.set(old, cl.id);
+        if (cl.kind !== 'pattern' || !cl.patternId) return;
+        if (!patIds.has(cl.patternId)) {
+          const p = this.pattern(cl.patternId);
+          patIds.set(cl.patternId, p ? this.clonePattern(p, noteIds).id : cl.patternId);
+        }
+        cl.patternId = patIds.get(cl.patternId);
+      });
+      this.remapLyricKeys(c, (clip, note) => clipIds.has(clip) && noteIds.has(note) ? [clipIds.get(clip), noteIds.get(note)] : null, true);
+      if (c.lyrics && Array.isArray(c.lyrics.alignment)) {
+        // entries of notes that no longer exist are not copied
+        const mine = new Set(clipIds.values());
+        c.lyrics.alignment = c.lyrics.alignment.filter(a => mine.has(String(a.at || '').split('|')[0]));
+      }
+      song.tracks.splice(song.tracks.indexOf(t) + 1, 0, c);
+      return c;
     },
     deletePattern(pid) {
       this.mutate('Delete pattern', song => {
@@ -681,13 +781,48 @@
       const f = this.findClip(clipId); if (!f) return;
       this.mutate('Duplicate block', () => {
         const c = Object.assign({}, f.clip, { id: SDAW.uid('clp'), start: f.clip.start + f.clip.len });
-        store.carve(f.track, c.start, c.len);
+        store.carve(f.track, c.start, c.len, null, true);
+        SDAW.carryLyrics(store.song, f.track, f.clip, c);       // 0.1.66 · the copy sings the same words
         f.track.clips.push(c); f.track.clips.sort((a, b) => a.start - b.start);
         this.sel.clipId = c.id;
       });
     }
   };
   SDAW.store = store;
+
+  /**
+   * 0.1.66 · Words follow their notes when a block gets a new id or a new start.
+   * The lyric alignment is keyed "clipId|noteId|iteration". Splitting a block, inserting bars inside a
+   * block or duplicating a block makes a NEW block id: before, those blocks lost their words.
+   * clipOccurrences: the notes a pattern block plays, with their position inside the pattern
+   * (k + offsetTicks), which stays the same when a block is split, moved or duplicated.
+   */
+  SDAW.clipOccurrences = function (song, c) {
+    const p = c && c.kind === 'pattern' && (song.patterns || []).find(x => x.id === c.patternId);
+    if (!p || p.kind !== 'notes' || !p.length) return [];
+    const L = p.length, o = (c.offsetTicks || 0) % L, out = [];
+    (p.notes || []).forEach(n => {
+      if (n.start >= L) return;
+      for (let k = ((n.start - o) % L + L) % L; k < c.len; k += L) out.push({ id: n.id, rel: k + (c.offsetTicks || 0), iter: Math.floor(k / L) });
+    });
+    return out;
+  };
+  /**
+   * Copy the words of the notes that block `after` (on `track`) plays from block `before` (a copy of the
+   * old block, on `fromTrack`, default the same track). Only a track that already has lyrics receives words.
+   */
+  SDAW.carryLyrics = function (song, track, before, after, fromTrack) {
+    const from = (fromTrack || track) && (fromTrack || track).lyrics, doc = track && track.lyrics;
+    if (!from || !doc || !Array.isArray(from.alignment) || !from.alignment.length || !before || !after) return;
+    const source = new Map(from.alignment.map(a => [a.at, a])), have = new Set((doc.alignment || []).map(a => a.at));
+    const old = new Map(), add = [], same = !fromTrack || fromTrack === track;
+    SDAW.clipOccurrences(song, before).forEach(x => old.set(x.id + '@' + x.rel.toFixed(4), before.id + '|' + x.id + '|' + x.iter));
+    SDAW.clipOccurrences(song, after).forEach(x => {
+      const key = old.get(x.id + '@' + x.rel.toFixed(4)), a = key && source.get(key), at = after.id + '|' + x.id + '|' + x.iter;
+      if (a && !(same && at === key) && !have.has(at)) { add.push(Object.assign({}, a, { at })); have.add(at); }
+    });
+    if (add.length) track.lyrics = Object.assign({}, doc, { alignment: (doc.alignment || []).concat(add) });
+  };
 
   /* ========================================================= MIGRATION == *
    *  v1 songs (notes directly on tracks) are converted to patterns + clips.  */
@@ -708,6 +843,7 @@
   };
   SDAW.migrateSong = function (song) {
     if (song.version >= 2 && song.patterns) {
+      SDAW.mixBalance?.restoreDuet?.(song);
       song.samples = song.samples || [];
       song.tracks.forEach(t => { t.clips = t.clips || []; t.drumMap = t.drumMap || {}; if (t.sampler === undefined) t.sampler = null; t.fx = SDAW.normalizePedals(t.fx); });
       song.patterns.forEach(SDAW.normalizeDrumPattern);
@@ -975,6 +1111,7 @@
         else if (c.start + c.len > at) {                 // crosses the point: split, move the right half
           const cut = at - c.start;
           const r = Object.assign({}, c, { id: SDAW.uid('clp'), start: at + d, len: c.len - cut, offsetTicks: (c.offsetTicks || 0) + cut });
+          SDAW.carryLyrics(song, t, Object.assign({}, c), r);   // 0.1.66 · the moved right half keeps its words
           delete r.fadeIn; c.len = cut; delete c.fadeOut;
           add.push(r);
         }

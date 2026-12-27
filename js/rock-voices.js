@@ -64,7 +64,7 @@
     const {makeRand,hash}=D.autogen.util,rng=makeRand(hash('rock vocal|'+style+'|'+seed));
     rng.next(); // Reserved draw. Older scores and the lab use the following draws for the same melody.
     const singer=voice(o.realisticSinger)||voice(R.defaultSinger());
-    const [min,max]=singer.range;
+    const [min,max]=D.vozViva.writingRange(singer,o);
     const upper=Math.min(max,top),lower=Math.max(min,Math.min(upper-12,floor+rng.int(-1,1)));
     return {style,seed,auto:true,voice:singer.id,range:[lower,upper],
       hold:+(sustain+rng.range(-.24,.36)).toFixed(2),bridge:rng.chance(.30)};

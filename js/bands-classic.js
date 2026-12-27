@@ -53,7 +53,6 @@
     def.classic = true;
     STYLES[name] = def; BANDS[def.band] = name;
   }
-  const ROCK_SCALES = { all: { major: 'Major Pentatonic', minor: 'Minor Pentatonic' }, solo: { major: 'Major Blues', minor: 'Blues' }, always: true };
 
   /* ======================================================== LEAD GUITARISTS == */
   /* Bar templates: [gesture, length in 16ths, options] — the lengths of one template add up to 16 (fill: 8).

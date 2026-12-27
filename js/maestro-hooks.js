@@ -230,7 +230,7 @@
     if (leadish) {
       g.melody = spec.lead ? Object.assign({}, opts.melody, sg.planActive(opts.leadPlan) ? { plan: Object.assign({}, opts.leadPlan) } : {}) : Object.assign({}, opts.melody, spec.mel || {});
       if (spec.lead && sp !== 'auto') g.melody.plan = Object.assign({}, g.melody.plan || {}, { [planType]: sp });
-      if (vox && vox.id !== track.id) { g.avoidTrackId = vox.id; g.levels = spec.lead ? sg.levelsWithSinger(spec.in) : sg.levelsWithSinger(null); }
+      if (vox && vox.id !== track.id) { g.avoidTrackId = vox.id; g.levels = spec.lead ? sg.levelsWithSinger(spec.in, true) : sg.levelsWithSinger(null, spec.role === 'horns' || spec.role === 'melody'); }
       else g.levels = spec.lead && sp === 'auto' ? spec.in || null : null;
     } else if (spec.role === 'choir') {
       g.leadTrackId = vox ? vox.id : null;
@@ -240,6 +240,7 @@
       g.leadTrackId = lt ? lt.id : null;
     } else if (sp !== 'auto' && spec.plays && spec.plays.includes(sp)) g.play = sp;
     AG.generateRaw(g);
+    if (!asType && sp === 'auto') SDAW.phrasing.revisitLead(env, track, spec, sec, g.seed);
     M.forget(env, track);
     return true;
   };
@@ -261,7 +262,7 @@
   M.express = function (env, level) {
     const X = C.expression[level];
     if (!X) return;
-    const s = SDAW.store, song = env.song, B = env.B, secs = env.sections;
+    const song = env.song, B = env.B, secs = env.sections;
     const secAt = bar => secs.find(x => bar >= x.start && bar < x.start + x.length) || secs[secs.length - 1];
     const gainAt = tick => {
       const bar = Math.floor(tick / B + EPS), sec = secAt(bar);
@@ -347,7 +348,7 @@
    * slide / harmonic. Linked patterns are fixed only where the fix is right in every place.
    */
   M.resolveLines = function (env) {
-    const s = SDAW.store, song = env.song, B = env.B;
+    const song = env.song;
     const bl = M.bluesy(env), jz = M.jazzy(env);
     const byId = new Map(song.patterns.map(p => [p.id, p]));
     let fixed = 0;
@@ -715,7 +716,7 @@
     if (!t) return 0;
     let n = 0;
     const lyricBefore = SDAW.lyrics?.capture(t);
-    s.mutate('Generate part (' + t.name + ')', () => {
+    const write=() => {
       if (o.prepare) o.prepare(song);
       const cast = cells.every(c=>!c?.role||c.role==='style') ? SDAW.rockVoices?.prepareTrack(song,t,o,parts) : SDAW.rockVoices?.current(t);                       // detected sections / chords written first (same undo step)
       const recipe = song.gen && song.gen.by === 'songgen' && song.gen.opts && SDAW.STYLES[song.gen.opts.genre] ? SDAW.deepCopy(song.gen.opts) : null;
@@ -737,7 +738,11 @@
         const part = pc.full ? sec : Object.assign({}, sec, { start: pc.start, length: pc.length, key: sec.key + '@' + pc.start + '+' + pc.length });
         const extras = (cell.tech && cell.tech.length) || cell.dyn !== 'auto' || cell.shape !== 'auto' || (cell.register && cell.register !== 'auto');
         try {
-          if (cell.role === 'style') {
+          if(t.engine==='vozviva'&&cell.delivery)SDAW.delivery.assign(t,part.start*env.B,(part.start+part.length)*env.B,cell.delivery);
+          if(t.engine==='vozviva'&&['turns','vowels','response'].includes(cell.role)){
+            SDAW.phrasing.writeTurns(song,t,part,{...cell,seed:env.seed});
+            M.forget(env,t);
+          } else if (cell.role === 'style') {
             const run = () => (specOK ? M.realizeStyle(env, t, sec, cell) : M.realizeGenre(env, t, part, cell));
             if (pc.full && specOK) run();
             else M.cropRun(env, t, part, run);              // the engines write whole sections: keep only these bars
@@ -745,12 +750,19 @@
           } else if (!pc.full && o.fit === 'section' && !['auto', 'rest'].includes(cell.role)) M.cropRun(env, t, part, () => M.realizeCell(env, t, sec, cell));
           else M.realizeCell(env, t, part, cell);
           n++;
-        } catch (e) { console.error('Generate part', e); SDAW.toast('⚠ ' + (e.message || e)); }
+        } catch (e) { if(o.batch)throw e; console.error('Generate part', e); SDAW.toast('⚠ ' + (e.message || e)); }
       });
-      SDAW.fixSongStrings(song);
-      if (SDAW.lyrics && t.engine === 'vozviva') SDAW.lyrics.regenerated(t, {seed:o.seed,lyricBefore}, parts.map(pc => Object.assign({},pc.sec,{start:pc.start,length:pc.length})));
+      if(t.type==='guitar')SDAW.guitarPlay.parts(song,t,parts,env.B);
+      else if(t.type==='bass')SDAW.fixSongStrings({patterns:song.patterns,tracks:[t]});
+      if(SDAW.lyrics && t.engine==='vozviva'){
+        const toSing=parts.filter((pc,i)=>!['turns','vowels','response','rest'].includes(cells[i]?.role)&&pc.sec.type!=='solo');
+        if(toSing.length)SDAW.lyrics.regenerated(t,{seed:o.seed,lyricBefore},toSing.map(pc=>({...pc.sec,start:pc.start,length:pc.length})));
+        const allowed=new Set(t.clips.map(c=>c.id));
+        if(t.lyrics)t.lyrics.alignment=t.lyrics.alignment.filter(x=>allowed.has(x.at.split('|')[0]));
+      }
       if (o.save) o.save();
-    });
+    };
+    if(o.batch)write();else s.mutate('Generate part ('+t.name+')',write);
     return n;
   };
 
@@ -807,7 +819,13 @@
           count++;
         }
       });
-      SDAW.fixSongStrings(song);
+      for(const t of song.tracks){
+        const secs=order.filter(x=>x.t===t).map(x=>x.sec);
+        const added=newAdded.some(x=>x.id===t.styleTrack);
+        if(!added&&!secs.length)continue;
+        if(t.type==='guitar')SDAW.guitarPlay.parts(song,t,added?env.sections:secs,env.B);
+        if(t.type==='bass')SDAW.fixSongStrings({patterns:song.patterns,tracks:[t]});
+      }
       song.gen = song.gen || { by: 'director' };
       if (song.gen.opts) song.gen.opts.director = SDAW.deepCopy(director);
       else song.gen.director = SDAW.deepCopy(director);

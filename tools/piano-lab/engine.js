@@ -745,6 +745,7 @@
       this.node.port.postMessage({ type: 'panic' });
       this.sampler.stop();
       this.pedalDown = false;
+      this.n.resGain.gain.cancelScheduledValues(this.ctx.currentTime);
       this.n.resGain.gain.setTargetAtTime(this.resClosed || 0, this.ctx.currentTime, 0.05);
     }
     dispose() {
@@ -771,6 +772,7 @@
     const T = PL.TYPES[type];
     if (T.model === 'synth' || T.model === 'organ' || s.engine === 'Physical model') return null;
     if (s.sampleLib === 'My library (folder)') return 'user:' + type;
+    if(type==='grand'&&s.grandBank==='Concert · 16 layers'&&PL.concert)return 'concert';
     return T.model === 'ep' ? PL.EP_MODELS[s.epModel].lib : T.lib;
   };
 
@@ -785,6 +787,7 @@
     eng.sampler.setLibrary(useLib);
     eng.apply(type, s, { immediate: true, noWorklet: true });
     eng.send(events, { noWorklet: true });
+    await PL.concert?.ready(oc);
     return oc.startRendering();
   };
 })();

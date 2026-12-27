@@ -133,14 +133,16 @@
       return el('button',{class:'btn export-purpose',onclick:()=>{dialog.close();fn();}},[el('strong',{},label),el('span',{},detail)]);
     }
     dialog.style.cssText='margin:auto;color:inherit;color:var(--text,#f3f2ff);background:#1d1f39;width:min(490px,92vw);max-height:88vh;overflow:auto;border:1px solid #595382;padding:22px;border-radius:14px';
-    dialog.append(el('button',{class:'close','aria-label':'Close import',onclick:()=>dialog.close()},'×'),
+    dialog.append(...[el('button',{class:'close','aria-label':'Close import',onclick:()=>dialog.close()},'×'),
       el('h2',{id:'import-title'},'Import'),el('p',{},'Add tracks to this song'),
       el('label',{},['Insert at  ',where]),
       choice('Audio file','WAV / MP3 · keep the performance as a waveform.',()=>load('audio')),
       choice('MIDI file','MID / MIDI · edit notes in Score or Piano Roll.',()=>load('midi')),
       el('p',{},'Open a project · save your current song first'),
       choice('ScoreDAW project','Reopen a saved song with its tracks and settings.',()=>app.openFile()),
-      choice('Another DAW','See compatible formats for FL Studio, Cubase and Ableton Live.',()=>exchange.open()));
+      // 0.1.69 · Guitar Pro (GP3 – GP8) and MusicXML scores open as a new song
+      SDAW.scoreImport?choice('Guitar Pro or MusicXML score','GP3 – GP8 · MusicXML · opens as a new song with notation, TAB, techniques, chords, sections and lyrics.',()=>SDAW.scoreImport.pick()):null,
+      choice('Another DAW','See compatible formats for FL Studio, Cubase and Ableton Live.',()=>exchange.open())].filter(Boolean));
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     document.body.append(dialog);dialog.showModal();
   }
@@ -199,8 +201,9 @@
     // order: fold · title | main | second … spacer … track actions · zoom
     const spacer = tb.querySelector(':scope > .spacer') || (() => { const s = document.createElement('div'); s.className = 'spacer'; return s; })();
     const liveStatus = $('#liveRecordingStatus');                 // only shown while recording (own row)
-    const order = [fold, title, sep(), main, sep(), second, spacer, ctx, zoom, liveStatus].filter(Boolean);
+    const order = [fold, title, sep(), main, spacer, ctx, zoom].filter(Boolean);
     order.forEach(n => tb.appendChild(n));
+    SDAW.workspaces.init(tb,title,second,liveStatus,main);
   }
 
   /** selected-track chip: "Selected track · Lead Guitar" → ● Lead Guitar (in the track colour) */

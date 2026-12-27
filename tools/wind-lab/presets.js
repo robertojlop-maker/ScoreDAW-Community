@@ -106,7 +106,7 @@
   C('mono', 'art', 'Playing mode', ['Mono legato (real player)', 'Poly (chords)'], ALL, 'A real horn plays one note at a time: overlapping notes are slurred. Poly lets chords sound (like a section).');
   S('legatoTime', 'art', 'Slur speed', 15, 200, 1, 'ms', ALL, 'How long the transition between two slurred notes takes.');
   S('legatoGap', 'art', 'Slur when notes touch within', 0, 80, 1, 'ms', ALL, 'A note starting this close after the previous one ended is still slurred.');
-  C('songSlur', 'art', 'Slurs in a ScoreDAW song', ['Overlapping or marked notes', 'Every connected note'], ALL, 'In a song: "Overlapping or marked" = notes that overlap, or are marked hammer-on / pull-off / legato slide, are slurred; notes that only touch are tongued (like a written part). "Every connected note" = one long slurred line. (The lab keyboard always slurs when you hold a key.)');
+  C('songSlur', 'art', 'Slurs in a ScoreDAW song', ['Overlapping or marked notes', 'Every connected note', 'Phrase by breath'], ALL, 'Phrase by breath connects nearby pitches and separates accents, jumps and repeated notes. In a song: "Overlapping or marked" = notes that overlap, or are marked hammer-on / pull-off / legato slide, are slurred; notes that only touch are tongued (like a written part). "Every connected note" = one long slurred line. (The lab keyboard always slurs when you hold a key.)');
   S('legatoGlide', 'art', 'Slur pitch glide', 0, 1, 0.01, '', ALL, 'How much the pitch slides between slurred notes (lip / finger portamento).');
   S('stacBelow', 'art', 'Staccato for notes shorter than', 0, 0.5, 0.01, 's', ALL, 'Short notes use the staccato recordings (0 = only notes marked staccato).');
   S('releaseTime', 'art', 'Release', 0.02, 0.6, 0.01, 's', ALL, 'How fast a note stops (the player stops blowing).');
@@ -192,7 +192,9 @@
     a4: 440, transpose: 0, touch: 1, humanTime: 8, humanVel: 0.25, intonation: 4, drift: 4
   };
   const FACTORY = {
-    tenorsax: { lowCut: 45 },
+    tenorsax: { lowCut: 45, songSlur: 'Phrase by breath', legatoTime: 48, legatoGlide: .12,
+      attackSoft: 7, releaseTime: .19, releaseFall: 9, vibMinLen: .92, vibDelay: .46,
+      vibFade: .32, scoopAuto: .06, keyNoise: .13, tongue: .22, velTone: .52 },
     trumpet: { output: 2, lowCut: 90, legatoTime: 55, legatoGlide: 0.25, releaseFall: 12, breath: 0.15, scoop: 60, fall: 7, reverbMix: 0.22 }
   };
   WL.factory = type => Object.assign({}, BASE, FACTORY[type] || {});

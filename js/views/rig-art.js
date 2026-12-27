@@ -58,7 +58,7 @@
     return g;
   }
   api.guitar=function(m,T,s,GL,select,mini){
-    const cfg=guitars[m], strat=m==='strat', nylon=m==='nylon', hollow=m==='hollow', elec=T.cat==='electric';
+    const js=m==='jsHH',cfg=js?{...guitars.strat,colors:['#f4ffff','#8a9bb1','#e4f8ff','#657990','#263043','#121622']}:guitars[m], strat=js||m==='strat', nylon=m==='nylon', hollow=m==='hollow', elec=T.cat==='electric';
     const b=cfg.bridge, L=T.scale, nut=b+L, edge=strat?'#631018':'#fff1c9';
     const width=nut+(strat?198:184), controls=elec?(hollow?236:207):286;
     const {drawing:g,gradient,metal,silver,gold,rim,pearl,black,path,line,rect,dot,oval,group,label,clipped}=
@@ -84,7 +84,9 @@
         rect(b-2,-33,4,66,pearl,1));
       for(let i=0;i<6;i++)g.append(dot(b-13,i*11-27.5,nylon?2:4,nylon?'#ece4cd':pearl,'#140b0b'));
     } else {
-      if(strat) {
+      if(js){
+        g.append(rect(b-28,-40,43,80,black,4),line(b-14,35,104,90,silver,5),line(104,90,76,91,black,7));
+      }else if(strat) {
         g.append(path('M116 -101 Q177 -155 250 -108 C299 -82 373 -127 381 -116 Q321 -91 357 -33 L399 -28 L399 30 Q357 50 384 99 C411 131 461 112 459 126 Q451 147 378 120 Q324 96 275 80 Q225 57 151 52 L151 -49 Q140 -68 116 -80Z',pearl,'#ede7d7',3));
         [[138,-95],[236,-102],[334,-106],[340,-42],[377,79],[427,127],[313,86],[223,55],[162,45]].forEach(p=>g.append(screw(...p)));
         g.append(group('translate(81 -76) rotate(32)',oval(0,0,39,15,silver,'#6a6164',2),oval(-1,0,23,9,'#5b5054'),dot(10,0,7,metal),dot(10,0,4,'#080811')));
@@ -101,7 +103,7 @@
         g.append(group('translate('+b+' 0) rotate(3)',rect(-7,-43,14,86,chrome,3,'#433538'),screw(0,-37,5),screw(0,37,5)));
       }
       for(let i=0;i<6;i++)g.append(rect(b-6,10.4*i-30.5,12,9,cap,1,'#504548',.8));
-      const knobs=strat?[[170,-95],[214,-81],[252,-63]]:hollow?[[98,-130],[146,-163],[142,-76],[184,-146]]:[[87,-101],[140,-119],[115,-60],[169,-79]];
+      const knobs=js?[[185,-88],[237,-73]]:strat?[[170,-95],[214,-81],[252,-63]]:hollow?[[98,-130],[146,-163],[142,-76],[184,-146]]:[[87,-101],[140,-119],[115,-60],[169,-79]];
       knobs.forEach(([x,y])=>g.append(dot(x+2,y+3,14,'#210d1255'),dot(x,y,13,strat?pearl:rim,'#593921',1.2),dot(x,y,9,strat?'#f4eee1':'#843810','#fff1c9',1),line(x,y-6,x,y-11,strat?'#32231d':'#fff6cf',2)));
     }
     // The centre of fret 12 is half way from bridge to nut. The board tapers toward the head.
@@ -143,11 +145,11 @@
     if(elec){
       const hum=(GL.PICKUP_TYPES[s.pickupType]||GL.PICKUP_TYPES['Single coil']).width>0;
       const sel=GL.pickupSel(m,s.pickupSel);
-      const list=[['Bridge',s.posBridge],...(strat?[['Middle',s.posMid]]:[]),['Neck',s.posNeck]];
+      const list=[['Bridge',s.posBridge],...(strat&&!js?[['Middle',s.posMid]]:[]),['Neck',s.posNeck]];
       list.forEach(([name,pos],idx)=>{
         const x=b+pos*L, lit=sel.includes(name)||sel==='Both',w=hum?38:19, h=hum?72:69;
         const button=target(svg('g',{class:'rg-pu'+(lit?' lit':'')}),name,lit,()=>select('pickupSel',GL.pickupSel(m,name),'pickup selector'));
-        const pu=group('translate('+x+' 0) rotate('+(strat&&idx===0?10:0)+')');
+        const pu=group('translate('+x+' 0) rotate('+(strat&&!js&&idx===0?10:0)+')');
         if(hum)pu.append(rect(-w/2-4,-43,w+8,86,hollow?'#191419':pearl,4,'#422918'));
         pu.append(rect(-w/2,-h/2,w,h,hum?chrome:pearl,hum?4:9,'#60504b'),
           rect(-w/2-2,-h/2-2,w+4,h+4,'none',6));
@@ -179,7 +181,7 @@
 
   api.keys=function(m,s){
     const grand=m==='grand',wur=m==='epiano'&&s.epModel.startsWith('Wur');
-    const {drawing:g,gradient,metal,silver,rim,pearl,black,path,line,rect,dot,group,label,clipped}=
+    const {drawing:g,gradient,metal,silver,pearl,black,path,line,rect,dot,group,label,clipped}=
       plate('rig-gtr',grand?'0 0 620 398':'0 0 620 330',grand?'Grand piano':m==='organ'?'Organ':m==='synth'?'Synthesizer':'Electric piano');
     const walnut=gradient('wood',['#cc945c','#773822','#9e542d','#512213','#894625']);
     const white=gradient('white',['#b6aaa0','#faf9ef','#f2ede3','#fffdf2','#dcd5ca']);

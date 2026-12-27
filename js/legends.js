@@ -264,6 +264,12 @@
    * lines (line 1) to octaves (line 2) to block chords (line 3+). */
   const J = (name, tag, o) => H(name, tag, Object.assign({ scale: { minor: 'dorian', major: 'ionian' }, chordScale: true, bend: 0.05, slide: 0.2, legato: 0.25, vib: 'vib' }, o));
   Object.assign(HEROES, {
+    metheny: J('Pat Metheny', 'wide intervals, connected modal arcs and displaced lyric answers', {
+      legato:.58, slide:.32, bend:.02, sig:[[['mel',8,{}],['hold',4,{}],['mel',4,{}]],[['run',8,{scale:1}],['mel',8,{}]]],
+      peak:[[['bop',8,{}],['hold',8,{}]]],fill:[[['mel',8,{}]]] }),
+    meola: J('Al Di Meola', 'acoustic alternate picking, muted repeated figures and Latin accents', {
+      legato:.07,slide:.12,bend:.03,sig:[[['run',8,{fast:1,scale:1}],['bop',8,{}]],[['bop',16,{fast:1}]]],
+      peak:[[['run',16,{fast:1,scale:1}]]],fill:[[['encl',4,{}],['bop',4,{}]]] }),
     joepass: J('Joe Pass', 'bebop lines that spell every chord, chromatic enclosures, chord-melody answers', {
       sig: [[['bop', 16, {}]], [['encl', 4, {}], ['bop', 12, {}]], [['bop', 8, {}], ['block', 8, {}]], [['run', 8, { t8: 1, dir: -1, scale: 1 }], ['encl', 8, {}]], [['bop', 12, { fast: 1 }], ['hold', 4, {}]]],
       peak: [[['bop', 16, { fast: 1 }]], [['run', 8, { dir: 1, scale: 1, fast: 1 }], ['block', 8, {}]]],
@@ -1247,6 +1253,10 @@
         if (ctx.mel?.harmonics === false) { delete tech.harm; delete tech.pinch; delete tech.aharm; }
         if (d > 0.01) this.notes.push(Object.assign({ T, d, pitch, tech }, x || {}));
       } };
+    if (id === 'satriani' && ctx.style?.band === 'satriani' && mode !== 'fills' && SDAW.satriani) {
+      SDAW.satriani.phrase(S, mode, isLastSection, TUN(), FRETS());
+      return finish(S, ctx, sec, solo || sec.type === 'chorus');
+    }
     const cx = ctx.opts.complexity === undefined ? 0.5 : ctx.opts.complexity;
     const hot = solo || sec.type === 'chorus';
     const play = (tpl, k, off) => { let T = k * BAR + (off || 0); tpl.forEach(([g, len, o]) => { if (L.onGesture) L.onGesture(g, len, mode, id); (G[g] || G.rest)(S, T, len, o || {}); T += len; }); };
@@ -1372,6 +1382,11 @@
       let pitch = n.pitch, string = n.string, fret = n.fret;
       if (string === undefined) { while (pitch > top) pitch -= 12; while (pitch < tun[0]) pitch += 12; }
       const key = k + ':' + start, u = used[key] = used[key] || new Set();
+      if (n.tie && string === undefined) {
+        const held = Object.keys(lastOn).map(Number).find(st=>!u.has(st) &&
+          lastOn[st].fret===pitch-tun[st] && Math.abs(lastOn[st].end-n.T)<.01);
+        if (held !== undefined) { string = held; fret = lastOn[held].fret; }
+      }
       const tied = n.tech.h || n.tech.p || n.tech.slide === 'legato';
       if (string === undefined && tied) {
         // hammer-ons, pull-offs and legato slides stay on the string of the note they come from
@@ -1395,6 +1410,7 @@
       const strong = Number.isInteger(start) && start % 4 === 0;
       const vel = Math.round(clamp((ctx.baseVel || 90) + (strong ? 6 : 0) + (hot ? 6 : 0) + (n.acc || 0) + S.R.int(-4, 4), 28, 124));
       const out = { start, dur, pitch, vel, tech, string, fret };
+      if (n.tie) out.tie = true;
       if (n.tup) out.tup = 3;
       bars[k].notes.push(out);
       lastOn[string] = { fret, end: n.T + n.d };

@@ -142,6 +142,14 @@
         if (!files) throw new Error('nouser');
         return PL.libraryFromFiles(files.map(fileLike), prog);
       }
+      if (id==='concert') {
+        try { return await PL.loadBundledLibrary(id,prog); }
+        catch(err) {
+          console.warn('Concert bank could not load',err);
+          SDAW.toast?.('Concert piano unavailable. Using the classic Yamaha C5 recordings.');
+          return loadLib('salamander');
+        }
+      }
       return PL.loadBundledLibrary(id, prog);
     })();
     R.libs[id] = p;
@@ -265,6 +273,7 @@
     const go = [], keep = [];
     r.pend.forEach(p => (p.t <= limit ? go : keep).push(p));
     r.pend = keep;
+    if (go.some(e=>e.autoLift)) { r.ped=false; r.pedSlot=null; }
     if (go.length) r.eng.send(go.sort((a, b) => a.t - b.t));
   }
   /** auto sustain pedal: which bar / half bar / beat a tick belongs to (null = no auto pedal) */
@@ -281,7 +290,48 @@
    * One ScoreDAW note → Piano Lab events.
    *   opts: { vel 0..127, tech, tick (song position, for the auto pedal) }
    */
-  function noteEvents(r, pitch, time, dur, opts) {
+  function phrasePedal(r,track,t,dur,opts,list) {
+    const tick=opts.tick;
+    const manual=track.midiExpr?.sustain;
+    if(!Number.isFinite(tick))return;
+    const dt=SDAW.audio.tickDur();
+    // MIDI already carries the performed key duration in the playback index.
+    // Send the actual pedal edges for the corresponding resonances as well.
+    if(manual?.length){
+      const down=SDAW.midiExpression.value(manual,tick,true)>=64;
+      if(down!==r.ped){
+        r.pend=r.pend.filter(e=>!e.autoLift);
+        list.push({type:'pedal',t,v:Number(down)});r.ped=down;
+        const next=down&&manual.find(p=>p.t>tick&&p.v<64);
+        if(next)r.pend.push({type:'pedal',v:0,t:t+(next.t-tick)*dt,autoLift:true});
+      }
+      return;
+    }
+    const beat=SDAW.beatTicks?.()||4,bar=SDAW.barTicks(),song=SDAW.store.song;
+    const dry=opts.tech?.stacc||opts.tech?.trem||dur<.09;
+    let start=Math.floor((tick+.002)/bar)*bar,end=start+bar;
+    const chords=SDAW.audio.patternMode?[]:(song.chords||[]);
+    for(const chord of chords){
+      if(chord.tick<=tick+.002)start=Math.max(start,chord.tick);
+      else end=Math.min(end,chord.tick);
+    }
+    const slot='h'+start;
+    if(r.ped&&(dry||r.pedSlot!==slot)){
+      r.pend=r.pend.filter(e=>!e.autoLift);
+      list.push({type:'pedal',t:Math.max(0,t-.014),v:0});r.ped=false;r.pedSlot=null;
+    }
+    if(dry)return;
+    if(!r.ped){
+      list.push({type:'pedal',t:t+.025,v:1});r.ped=true;r.pedSlot=slot;
+    }
+    // Clear large rests even when chord symbols are sparse. Keep a little
+    // overlap between neighbouring broken-chord notes of the same harmony.
+    const until=t+Math.max(.06,Math.min((end-tick)*dt-.025,dur+Math.min(.6,beat*dt*.74)));
+    const old=r.pend.find(e=>e.autoLift);
+    if(old)old.t=Math.max(old.t,until);
+    else r.pend.push({type:'pedal',t:until,v:0,autoLift:true});
+  }
+  function noteEvents(r, pitch, time, dur, opts, track) {
     const s = r.s, list = [];
     let vel = clamp((opts.vel || 100) / 127, 0.02, 1);
     vel = Math.pow(vel, s.touch);
@@ -289,7 +339,9 @@
     const t = Math.max(0, time + gauss() * s.humanTime / 1000);
     // ---- auto pedal (not on the organ: there the pedal is the rotary speed switch)
     const slot = PL.TYPES[r.model].model === 'organ' ? null : pedalSlot(s, opts.tick);
-    if (slot !== null && slot !== r.pedSlot) {
+    if (r.model!=='organ' && (s.autoPedal==='Follow harmony'||track.midiExpr?.sustain?.length)) {
+      phrasePedal(r,track,t,dur,opts,list);
+    } else if (slot !== null && slot !== r.pedSlot) {
       if (r.ped && s.autoPedal !== 'Always down') list.push({ type: 'pedal', t: Math.max(0, t - 0.012), v: 0 });   // lift just before the new harmony
       if (!r.ped || s.autoPedal !== 'Always down') list.push({ type: 'pedal', t: t + 0.06, v: 1 });              // press again right after it
       r.ped = true; r.pedSlot = slot;
@@ -297,7 +349,7 @@
       list.push({ type: 'pedal', t: Math.max(0, t - 0.012), v: 0 }); r.ped = false; r.pedSlot = null;
     }
     const id = 'p' + (++r.nid);
-    list.push({ type: 'on', t, midi: pitch, vel, id });
+    list.push({ type: 'on', t, midi: pitch, vel, id, elapsed:opts.pianoAge||0 });
     list.sort((a, b) => a.t - b.t);
     r.pend.push({ type: 'off', t: t + Math.max(0.03, dur), id });
     return list;
@@ -309,13 +361,13 @@
     if (!r) return false;
     if (!r.dest) { const ch = SDAW.audio.getChain(track); r.out.connect(ch.input); r.dest = ch.input; }
     // Library previews wait for the real recordings (so the preview sounds like the track will)
-    const waitLib = track.id.startsWith('__') && r.libState === 'loading';
+    const waitLib = (track.id.startsWith('__') || r.model==='grand') && r.libState === 'loading';
     // the engine could not start (r.err): say so to audio.js, which plays the note with the light built-in
     // engine — before, the note was swallowed here and the track stayed silent
     if (!r.eng && r.err) return false;
     if (!r.eng || waitLib) { if (r.queue.length < 400) r.queue.push([track, pitch, time, dur, opts]); return true; }
     flushPending(r, time - 0.001);                    // every off before this note goes first (time order)
-    r.eng.send(noteEvents(r, pitch, time, dur, opts || {}));
+    r.eng.send(noteEvents(r, pitch, time, dur, opts || {}, track));
     r.lastNote = Math.max(r.lastNote, time + dur);
     return true;
   };
@@ -406,6 +458,8 @@
     const r = getRig(track, true); if (!r) return 0;
     await r.creating;
     if (!r.eng) return 0;
+    if(r.libJob)await r.libJob;
+    if(r.dead)return 0;
     const demo = PL.DEMOS.find(d => d.id === demoId) || R.demos(r.model)[0];
     r.eng.stop(); r.pend = []; r.ped = false; r.pedSlot = null;
     const d = PL.demoEvents(demo, r.s, r.ctx.currentTime + 0.12);
@@ -423,6 +477,8 @@
     A.init(); A.updateTrack(track);
     const r = getRig(track, true); if (!r) return;
     await r.creating; if (!r.eng) return;
+    if(r.libState==='loading')await r.libJob;
+    if(r.dead)return;
     const t = r.ctx.currentTime;
     if(r.power){
       if(on)r.power.held.add(midi);

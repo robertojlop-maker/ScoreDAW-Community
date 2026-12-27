@@ -43,7 +43,7 @@
     fader: 0.60,              // the fader where every instrument sounds equally loud (0.1.14: 60 %; 0.1.13: 80 %)
     // default fader of new / balanced tracks by kind (Rober, 14-dic-2026): everything at 60 %, the lead guitar
     // at 80 % (it sounds louder than the band), the bass at 50 % (softer)
-    faders: { leadGuitar: 0.80, bass: 0.50 },
+    faders: { singer: 0.70, leadGuitar: 0.80, bass: 0.50 },
     targetLufs: -21,          // loudness of every instrument alone at the 60 % fader (before the roles), track output before the master
     tableFader: 0.80,         // the fader at which the calibration table below was measured
     trimLimit: 18,            // the trim never goes beyond ±18 dB
@@ -74,6 +74,14 @@
     // Keys, from the most precise to the most general (role = vocal, melody, band, drums, bass, choir):
     //   'instrument|preset|role' → 'instrument|preset' → 'instrument|role' → 'instrument' → 'engine:type' → 'type'
     reference: {
+      // Reference levels measured with the JS double cut and the JS02 live amp chain.
+      "JS Double Cut HH|JS02 A · Round pick": -14.1,
+      "JS Double Cut HH|JS02 B · Velvet": -16.3,
+      "JS Double Cut HH|JS02 C · Singing highs": -14.5,
+      "JS Double Cut HH|JS02 D · Soft dynamics": -13.7,
+      "JS Double Cut HH|JS02 E · Long bloom": -16.6,
+      "JS Double Cut HH|JS Rhythm": -22.2,
+      "JS Double Cut HH|JS Harmony": -18.5,
       "808 Bass": -25.6,
       "808 Bass|bass": -25.6,
       "808 Kit": -20.5,
@@ -267,16 +275,50 @@
 
   /* ------------------------------------------------------------ the trim -- */
   /** Gain of the level trim of a track at `tick` (tick null = the role level without sections). */
+  // The two editable soloists exchange the tune. Keep level changes downstream
+  // of the faders so automation and the dry vocal recordings remain intact.
+  function duetPart(song,t) {
+    if (!song?.gen?.duet?.roles?.length) return 0;
+    if (t.engine==='vozviva') return t.styleTrack==='vox'?1:t.styleTrack==='vox2'?2:0;
+    return /^bv\d+$/.test(t.styleTrack) && t.mixLevel?.role==='choir'?3:0;
+  }
+  function duetDb(t,tick) {
+    const song=SDAW.store?.song, part=duetPart(song,t);
+    if (!part) return 0;
+    const measured=t.mixLevel.by==='measured';
+    if (part===3) return t.backing?0:measured?-4:-7;
+    // Measured at 60% on the two reference duets. Diva already has a source lift.
+    const voice=t.params?.vv?.voice;
+    let db=measured?0:voice==='power01c'?5:voice==='diva01j'?0:voice==='soul01'?4.75:3;
+    if(t.mixLevel.legacyDuet)db+=1.07;
+    if(tick==null)return db;
+    const roles=song.gen.duet.roles;
+    let lo=0,hi=roles.length;
+    while(lo<hi){const m=(lo+hi)>>>1;if(roles[m].start<=tick)lo=m+1;else hi=m}
+    const attenuation=r=>!r||r.melody===part||r.response==='solo'?0:r.response==='melisma'?-4:-2.6;
+    const current=attenuation(roles[lo-1]),next=roles[lo];
+    // Smooth the handover over the last two sixteenths of the phrase.
+    const fade=next?clamp(1-(next.start-tick)/2,0,1):0;
+    return db+current+(attenuation(next)-current)*fade;
+  }
+  MB.restoreDuet=function(song){
+    if(!song.gen?.duet?.roles?.length)return;
+    const lead=song.tracks.find(t=>duetPart(song,t)===1);
+    const partner=song.tracks.find(t=>duetPart(song,t)===2);
+    // Old generated songs skipped the partner. Respect measured or cleared mixes.
+    if(!partner || partner.mixLevel || lead?.mixLevel?.by!=='table')return;
+    partner.mixLevel={...lead.mixLevel,secDb:null,legacyDuet:Math.abs(partner.vol-.564)<.0001};
+  };
   MB.gainAt = function (t, tick) {
     const L = t && t.mixLevel;
     if (!CONFIG_MIX.enabled || !L || isPlugin(t)) return 1;
-    let db = +L.trim || 0;
+    let db = (+L.trim || 0) + duetDb(t,tick);
     const pts = tick !== null && tick !== undefined ? MB.points(t) : null;
     db += pts ? SDAW.autoValue(pts, tick) : (+L.roleDb || 0);
-    return dbToGain(clamp(db, -CONFIG_MIX.trimLimit - 6, CONFIG_MIX.trimLimit + 6));
+    return dbToGain(clamp(db, -CONFIG_MIX.trimLimit - 6, CONFIG_MIX.trimLimit + 6) + (+L.focusDb || 0));
   };
   /** Does the trim change along the song (section roles)? */
-  MB.moving = t => !!(CONFIG_MIX.enabled && t && t.mixLevel && t.mixLevel.secDb && !isPlugin(t));
+  MB.moving = t => !!(CONFIG_MIX.enabled && t && t.mixLevel && (t.mixLevel.secDb || (t.engine==='vozviva' && duetPart(SDAW.store?.song,t))) && !isPlugin(t));
 
   /**
    * Role level points of a lead along the song [{ t: tick, v: dB }], from its section levels and the
@@ -299,7 +341,7 @@
   /** Total level of a track in dB (trim + role), for the mixer readout. */
   MB.levelDb = function (t) {
     const L = t && t.mixLevel; if (!L) return null;
-    return (+L.trim || 0) + (+L.roleDb || 0);
+    return (+L.trim || 0) + (+L.roleDb || 0) + duetDb(t,null) + (+L.focusDb || 0);
   };
 
   /* ------------------------------------------------------------- roles -- */
@@ -400,9 +442,10 @@
     if ((role || (t.mixLevel && t.mixLevel.role)) !== 'melody') return false;
     return t.type === 'guitar' || /guitar|gtr|les paul|strat|telecaster|hollow body|requinto/i.test((t.instrument || '') + ' ' + (t.name || ''));
   };
-  /** Default fader of a track: 60 %, the lead guitar 80 %, the bass 50 % (CONFIG_MIX.faders). */
+  /** Default fader of a track: vocals 70 %, lead guitar 80 %, bass 50 %, others 60 %. */
   MB.defaultFader = function (t, role) {
     role = role || (t.mixLevel && t.mixLevel.role) || MB.roleOf(t, null);
+    if (role==='vocal'||role==='choir') return CONFIG_MIX.faders.singer;
     if (MB.isLeadGuitar(t, role)) return CONFIG_MIX.faders.leadGuitar;
     if (role === 'bass') return CONFIG_MIX.faders.bass;
     return CONFIG_MIX.fader;
@@ -424,6 +467,37 @@
   }
 
   /** Role, role level and section points of every track (keeps the trims). */
+  // Store the new calibration only when composing or explicitly balancing.
+  // An opened mix without focusDb keeps its old gain, including its fades.
+  function foreground(song,t,role){
+    const m=t.mixLevel;
+    const voice=faderDb(1)-faderDb(CONFIG_MIX.faders.singer);
+    if(role==='vocal')return voice;
+    if(role==='choir'){
+      if(!t.backing)return voice;
+      // Keep the existing per-singer colour and group-size compensation.
+      // Dry vocal takes in the reference mixes were 8–10 dB behind the lead.
+      const family=song.gen?.backing?.family;
+      const lift=m.by==='measured'?5.7:family==='blues'?9.7:family==='funk'?7.55:8.25;
+      const intro=song.sections[0],part=song.gen?.backing?.entrance;
+      if(intro&&part&&m.secDb){
+        // The opening used to need its own large solo boost.
+        m.secDb[intro.id]=m.roleDb+(part==='choirOnly'?-2:part==='choirBand'?0:-.5);
+      }
+      return voice+lift;
+    }
+    if(SDAW.ensemble?.is(t)||t.instrument==='String Ensemble')
+      return faderDb(.30)-faderDb(.60);
+    if(MB.isLeadGuitar(t,role)){
+      for(const sec of song.sections){
+        if(!CONFIG_MIX.soloName.test(sec.name))continue;
+        m.secDb??={};m.secDb[sec.id]=(m.secDb[sec.id]??m.roleDb)+2;
+      }
+      return 3;
+    }
+    return 0;
+  }
+
   function applyRoles(song, roles) {
     const levels = MB.sectionLevels(song, roles), R = CONFIG_MIX.roles;
     song.tracks.forEach(t => {
@@ -431,10 +505,18 @@
       const role = roles[t.id];
       t.mixLevel.role = role;
       t.mixLevel.roleDb = role === 'melody' ? R.melody : (R[role] !== undefined ? R[role] : 0);
-      t.mixLevel.secDb = null;
+      if(t.backing&&role==='choir')t.mixLevel.roleDb=SDAW.backingVocals.level(song,t,t.mixLevel.by==='measured');
+      t.mixLevel.secDb=t.backing&&role==='choir'?SDAW.backingVocals.levels(song,t):null;
       const lv = role === 'melody' ? (levels[t.id] || []) : [];
       if (lv.length && lv.every(x => x.db === lv[0].db)) t.mixLevel.roleDb = lv[0].db;     // one level for the whole song
       else if (lv.length) { t.mixLevel.secDb = {}; lv.forEach(x => { t.mixLevel.secDb[x.id] = x.db; }); }
+      t.mixLevel.focusDb=foreground(song,t,role);
+      if(song.gen?.balladScene) SDAW.balladDynamics.balance(song,t,role);
+      if(song.gen?.prelude?.track===t.id && t.type==='guitar' && song.sections[0]){
+        const m=t.mixLevel,id=song.sections[0].id;
+        m.secDb??={};
+        m.secDb[id]=(m.secDb[id]??m.roleDb)-(role==='melody'?5:1.5);
+      }
       delete t.mixLevel.pts;
     });
   }
@@ -545,7 +627,7 @@
   };
 
   /**
-   * "⚖ Balance levels": measure this song and set the faders (60 %, lead guitar 80 %, bass 50 %), the trims
+   * "⚖ Balance levels": measure this song and set the faders (vocals 70 %, lead guitar 80 %, bass 50 %, others 60 %), the trims
    * of each track and the roles.
    * One undo step. Tracks that could not be measured keep the calibration table (or no trim).
    */
@@ -565,6 +647,8 @@
         faderTo(t, MB.defaultFader(t, roles[t.id]));
         const measured = m && m.lufs !== null, ref = measured ? m.lufs : MB.reference(t, roles[t.id]);
         t.mixLevel = { trim: trimFor(ref, measured ? CONFIG_MIX.fader : CONFIG_MIX.tableFader, CONFIG_MIX.trimLimit),
+          // A fresh measurement already includes the calibrated Diva source.
+          ...(measured && t.params?.vv?.voice==='diva01j' ? {divaLevel:1} : {}),
           role: roles[t.id], roleDb: 0, secDb: null, lufs: m ? m.lufs : null, by: m && m.lufs !== null ? 'measured' : (ref === null ? 'none' : 'table') };
       });
       applyRoles(song, roles);
@@ -590,7 +674,7 @@
     const text = el('div', { class: 'mb-text', style: { marginTop: '8px', fontSize: '13px', opacity: '.8' } }, 'Measuring every instrument alone…');
     const back = el('div', { class: 'modal-back' }, [el('div', { class: 'modal mb-modal', role: 'dialog', 'aria-modal': 'true' }, [
       el('h2', { style: { marginTop: 0 } }, '⚖ Balance levels'),
-      el('p', {}, 'ScoreDAW plays the song once in the background and measures how loud each instrument sounds alone. Then every fader goes to 60 % (the lead guitar to 80 %, the bass to 50 %), all instruments at 60 % sound equally loud, the singer sits a little above the band and each solo stands out. One Undo returns the old mix.'),
+      el('p', {}, 'Balance puts vocals at 70%, lead guitar at 80%, bass at 50% and other tracks at 60%. The choir follows the lead, guitar solos step forward and ensemble strings sit lower. Undo restores your previous mix.'),
       el('div', { class: 'mb-bar', style: { height: '10px', borderRadius: '5px', background: 'rgba(255,255,255,.12)', overflow: 'hidden' } }, [bar]), text])]);
     document.querySelector('#modalRoot').appendChild(back);
     MB.busy = true;
@@ -598,7 +682,7 @@
       SDAW.app && SDAW.app.pause && SDAW.app.pause();
       const res = await MB.balance({ onProgress: p => { bar.style.width = Math.round(p * 100) + '%'; } });
       const n = Object.values(res).filter(r => r.lufs !== null).length;
-      SDAW.toast('⚖ Levels balanced: ' + n + ' track' + (n === 1 ? '' : 's') + ' measured, faders at 60 % (lead guitar 80 %, bass 50 %). Undo returns the old mix.');
+      SDAW.toast('⚖ Levels balanced: ' + n + ' track' + (n === 1 ? '' : 's') + ' measured, vocals 70%, lead guitar 80%, bass 50%, other tracks 60%. Undo restores your mix.');
     } catch (err) {
       SDAW.toast('Balance levels: ' + (err && err.message || err));
     } finally { MB.busy = false; back.remove(); }

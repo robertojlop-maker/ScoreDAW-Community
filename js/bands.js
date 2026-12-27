@@ -964,7 +964,7 @@
       T('aguitar', 'Acoustic Guitar', 'strum', 'Acoustic Guitar - Steel', { alt: 'guitar', play: 'strum', plays: ['strum', 'arp', 'mix'], fx: 'Room', vol: 0.5, pan: 0.4, in: IN('intro:.5'),
         mix: { intro: 'arp', verse: 'arp', chorus: 'strum', bridge: 'arp', solo: 'strum', outro: 'arp' },
         p: { strum: { intro: 'D...D...D...D.DU', verse: 'D...D.DU.UDUD.DU', chorus: 'D.DUD.DUD.DUD.DU', bridge: 'D...D.DUD...D.DU', solo: 'D.DUD.DUD.DUD.DU' }, arp: { verse: '0.2.3.2.4.3.2.3.', bridge: '0.2.3.4.3.2.3.2.', intro: '0.2.3.2.4.2.3.2.' } } }),
-      T('piano', 'Piano', 'harmony', 'Upright Piano', { alt: 'keys', on: false, play: 'chords', plays: ['chords', 'mix', 'arp', 'pad'], fx: 'Room', vol: 0.6, pan: 0.15,
+      T('piano', 'Piano', 'harmony', 'Grand Piano', { alt: 'keys', on: false, play: 'chords', plays: ['chords', 'mix', 'arp', 'pad'], fx: 'Room', vol: 0.6, pan: 0.15,
         p: { chords: { intro: '0:4 4:4 8:4 12:4', verse: '0:2 2:2 4:2 6:2 8:2 10:2 12:2 14:2', chorus: '0:2 2:2 4:2 6:2 8:2 10:2 12:2 14:2', bridge: '0:4 4:4 8:4 12:4', solo: '0:2 2:2 4:2 6:2 8:2 10:2 12:2 14:2', outro: '0:4 4:4 8:8' } } }),
       T('organ', 'Organ', 'harmony', 'Organ', { alt: 'keys', on: false, play: 'pad', plays: ['pad', 'chords'], fx: 'Room', vol: 0.38, pan: -0.2, in: IN('intro:0 verse:.5 chorus:1 bridge:1 solo:1 outro:1') }),
       T('strings', 'Strings', 'harmony', 'String Ensemble', { alt: 'pad', on: false, play: 'pad', plays: ['pad', 'chords'], fx: 'Room', vol: 0.44, in: IN('intro:.5 verse:.5 chorus:1 bridge:1 solo:1 outro:1') }),
@@ -1552,7 +1552,7 @@
           solo: ['0:c:2a 2:c:2 4:c+2:2 6:c:2 8:c:2a 10:c:2 12:c+2:2 14:c:2', '0:c:2a 2:c:2 4:c+2:2 6:c+3:2 8:c+2:2 10:c:2 12:c+2:2 14:c:2'],
           outro: ['0:O:2a. 4:O:2a. 8:O:8a']
         } }),
-      T('piano', 'Piano', 'harmony', 'Upright Piano', { alt: 'keys', play: 'chords', plays: ['chords', 'pad'], fx: 'Room', vol: 0.5, pan: 0.3, in: IN('intro:0 verse:1 chorus:1 solo:1 outro:1'),
+      T('piano', 'Piano', 'harmony', 'Grand Piano', { alt: 'keys', play: 'chords', plays: ['chords', 'pad'], fx: 'Room', vol: 0.5, pan: 0.3, in: IN('intro:0 verse:1 chorus:1 solo:1 outro:1'),
         p: { chords: { verse: '4:2 6:2 12:2 14:2', chorus: '0:2 2:2 4:2 6:2 8:2 10:2 12:2 14:2', solo: '0:2 2:2 4:2 6:2 8:2 10:2 12:2 14:2', outro: '0:4 4:4 8:8' } } }),
       T('sax', 'Tenor Sax', 'harmony', 'Tenor Sax', { alt: 'horn', on: false, play: 'chords', plays: ['chords', 'pad'], fx: 'Brass Room', vol: 0.44, pan: 0.15, in: IN('intro:0 verse:0 chorus:1 solo:1 outro:1'),
         p: { chords: { chorus: '0:2 6:2 8:6', solo: '0:6 6:2 8:6 14:2', outro: '0:16' } } }),
@@ -1858,6 +1858,47 @@
     }
   });
 
+  // Original instrumental arrangements. Each new type owns its harmony and backing parts.
+  {
+    const js=STYLES['Joe Satriani'];
+    function add(id,n,d,parent,tempo,form,tracks,colors,changes){
+      const from=js.types[parent], parts={...from.tracks};
+      for(const [k,v] of Object.entries(tracks))parts[k]={...parts[k],...v};
+      const scales={always:true};
+      for(const [k,[major,minor]] of Object.entries(colors))scales[k]={major,minor};
+      js.types[id]={n,d,w:4,tracks:parts,set:{...from.set,tempo,swing:0,
+        structures:{Short:form[0],Standard:form[1],Extended:form[2]},
+        leadPlan:{intro:'melody',verse:'melody',chorus:'melody',bridge:'melody',solo:'solo',outro:'melody'},
+        melody:{heroes:['satriani'],scales}}};
+      for(const [use,major,minor] of changes)
+        for(const [mode,list] of [['major',major],['minor',minor]])
+          for(const c of list.split('|'))js.progs.push(P(n.split(' —')[0]+' · '+c,mode,use,c,id));
+    }
+    const entry=IN('intro:1 verse:1 chorus:1 bridge:1 solo:1 outro:1');
+    add('skyline','Skyline — singing rock ballad','A floating opening, slow bends, octave answers and a full-band lift.','ballad',[68,84,75],
+      ['Intro:2 Verse:8 Chorus:8 Solo:8 Chorus:8 Outro:4','Intro:4 Verse:8 Chorus:8 Verse:8 Chorus:8 Solo:12 Bridge:4 Verse:8 Chorus:8 Outro:4','Intro:4 Verse:8 Chorus:8 Verse:8 Chorus:8 Solo:16 Bridge:8 Verse:8 Chorus:8 Solo:8 Outro:8'],
+      {lead:{in:entry},keys:{on:true,in:entry},clean:{on:true},lead2:{on:false},
+       drums:{in:IN('intro:0 verse:.5 chorus:1 bridge:0 solo:1 outro:.5'),pat:{
+        verse:{kick:'X.........x.....',snare:'....x.......X...',hhc:'x.x.x.x.x.x.x.x.'},
+        chorus:{kick:'X.....x.X.....x.',snare:'....X.......X...',ride:'X.x.x.x.X.x.x.x.'},
+        solo:{kick:'X..x..x.X.x.....',snare:'....X.......X...',ride:'X.x.X.x.X.x.X.x.'},
+        fill:{kick:'X.......X.......',snare:'....X.....XX....',tom1:'............xx..',tom2:'..............XX'}}}},
+      {all:['Major','Natural Minor'],bridge:['Lydian','Natural Minor'],solo:['Major Pentatonic','Minor Pentatonic']},
+      [['intro verse','I V vi IV|I iii IV V','i bVI bIII bVII|i v bVI iv'],['chorus solo','IV V vi I|vi IV I V','bVI bVII i i|bIII bVII bVI i'],['bridge','I II I II','iv bVI bVII i'],['outro','IV V I I','iv bVII i i']]);
+    add('overdrive','Overdrive — fast pedal rock','Muted pedals and a recurring hook, rising harmonics, legato flights and a half-time break.','rocker',[144,168,158],
+      ['Intro:8 Verse:8 Chorus:8 Solo:16 Verse:8 Outro:8','Intro:8 Verse:16 Chorus:16 Verse:16 Chorus:8 Solo:24 Bridge:8 Verse:8 Chorus:16 Outro:8','Intro:16 Verse:16 Chorus:16 Verse:16 Chorus:16 Solo:32 Bridge:8 Solo:16 Verse:16 Chorus:16 Outro:16'],
+      {keys:{on:false},clean:{on:false},lead:{in:entry},bass:{p:{style:{intro:'0:R:2 2:R:2 4:R:2 6:5:2 8:R:2 10:R:2 12:8:2 14:5:2',verse:'0:R:2 2:R:2 4:R:2 6:8:2 8:R:2 10:5:2 12:R:2 14:A:2',chorus:'0:R:4 4:5:2 6:8:2 8:R:4 12:5:2 14:A:2',solo:'0:R:2 2:R:2 4:5:2 6:R:2 8:8:2 10:R:2 12:5:2 14:R:2',bridge:'0:R:8 8:5:8'}}},
+       rhythm:{riffs:{...js.tracks.find(t=>t.id==='rhythm').riffs,intro:['0:C:2a 2:c:2p 4:c:2p 6:C:2a 8:c:2p 10:c:2p 12:C:2a 14:c:2p'],bridge:['0:O:8a 10:C:2 12:C:4a']}}},
+      {all:['Mixolydian','Dorian'],chorus:['Major Pentatonic','Minor Pentatonic'],solo:['Mixolydian','Dorian']},
+      [['intro verse','I I bVII IV|I IV I bVII','i i IV bVII|i bIII IV i'],['chorus solo','IV bVII I I|I bVII IV I','IV bVII i i|i IV bIII bVII'],['bridge','bVII IV I I','bIII IV i i'],['outro','I bVII IV I','i IV bVII i']]);
+    add('moonrise','Moonrise — acoustic pocket','Drum pickup, steel-string syncopation and warm electric answers over a finger bass.','groove',[71,91,76],
+      ['Intro:2 Verse:8 Chorus:8 Solo:8 Verse:8 Outro:4','Intro:4 Verse:8 Chorus:8 Verse:8 Bridge:4 Solo:8 Chorus:8 Verse:8 Outro:8','Intro:4 Verse:8 Chorus:8 Verse:8 Chorus:8 Bridge:8 Solo:16 Verse:8 Chorus:8 Outro:8'],
+      {lead:{in:entry},lead2:{on:false},keys:{on:false},clean:{on:false},
+        rhythm:{on:true,inst:'Acoustic Guitar - Steel',fx:'Room',role:'strum',play:'strum',plays:['strum','mix','arp'],in:entry,vol:.56},
+        drums:{in:entry,pat:{...js.types.groove.tracks.drums.pat,intro:{kick:'X..x....X.x.....',snare:'....X.......X...',hhc:'x.x.x.x.x.x.x.x.'}}}},
+      {all:['Major Pentatonic','Minor Pentatonic'],chorus:['Major','Natural Minor'],solo:['Major Blues','Blues']},
+      [['intro verse','I vi IV V|I IV vi V','i bVII bVI bVII|i iv bIII bVII'],['chorus solo','IV I ii V|vi IV V I','bVI bIII bVII i|iv i bVI bVII'],['bridge','ii IV vi V','iv bIII bVI bVII'],['outro','ii V I I','bVI bVII i i']]);
+  }
   /* =========================================================== STEVE VAI == */
   /* Library: 143 songs — mostly instrumental (a singer in a fifth of the files). 128 BPM typical (70–200), 69 % major
    * (E major by far — E Lydian —, D, A, B), 22 % of the bars in other meters; distortion 79 %, clean 34 %, steel 21 %,
@@ -2204,7 +2245,7 @@
           solo: ['0:c:2 2:c:2 4:c+2:2 6:c:2 8:c:2 10:c:2 12:c+2:2 14:c:2', '4:T:2. 6:T:2 12:T:2. 14:T:2']
         } }),
       T('organ', 'Organ', 'harmony', 'Organ', { alt: 'keys', on: false, play: 'pad', plays: ['pad', 'chords'], fx: 'Room', vol: 0.4, pan: 0.3, in: IN('intro:0 verse:.5 chorus:1 solo:1 outro:1') }),
-      T('piano', 'Piano', 'harmony', 'Upright Piano', { alt: 'keys', on: false, play: 'chords', plays: ['chords', 'pad'], fx: 'Room', vol: 0.46, pan: 0.25, in: IN('intro:0 verse:1 chorus:1 solo:1 outro:1'),
+      T('piano', 'Piano', 'harmony', 'Grand Piano', { alt: 'keys', on: false, play: 'chords', plays: ['chords', 'pad'], fx: 'Room', vol: 0.46, pan: 0.25, in: IN('intro:0 verse:1 chorus:1 solo:1 outro:1'),
         p: { chords: { verse: '4:2 6:2 12:2 14:2', chorus: '0:2 2:2 4:2 6:2 8:2 10:2 12:2 14:2', solo: '4:2 6:2 12:2 14:2', outro: '0:8 8:8' } } }),
       T('lead', 'Lead Guitar', 'melody', 'Electric Guitar - Lead', { alt: 'lead', fx: 'Blues Overdrive (BD-2)', vol: 0.8, pan: 0.15, lead: true, in: IN('intro:1 verse:.5 chorus:.5 solo:1 outro:1'),
         mel: { bends: true, vibrato: true, slides: true, triplets: true, fast: true } })
@@ -2417,7 +2458,7 @@
           solo: ['4:T:2. 12:T:2.', '4:T:1. 5:T:1x 10:T:1. 12:T:2.', '0:0:2 3:0:1 4:12:2 6:10:2 8:7:2 10:10:2 12:0:4']
         } }),
       T('organ', 'Organ', 'harmony', 'Organ', { alt: 'keys', play: 'pad', plays: ['pad', 'chords'], fx: 'Room', vol: 0.4, pan: 0.3 }),
-      T('piano', 'Piano', 'harmony', 'Upright Piano', { alt: 'keys', play: 'chords', plays: ['chords', 'pad'], fx: 'Room', vol: 0.42, pan: -0.15, in: IN('intro:0 verse:1 chorus:1 solo:1 outro:1'),
+      T('piano', 'Piano', 'harmony', 'Grand Piano', { alt: 'keys', play: 'chords', plays: ['chords', 'pad'], fx: 'Room', vol: 0.42, pan: -0.15, in: IN('intro:0 verse:1 chorus:1 solo:1 outro:1'),
         p: { chords: { verse: '4:2 10:2 12:2', chorus: '0:3 3:3 6:2 8:3 11:3 14:2', solo: '4:2 10:2 12:2', outro: '0:8 8:8' } } }),
       T('brass', 'Horn Section', 'harmony', 'Trumpet', { alt: 'horn', play: 'chords', plays: ['chords', 'pad'], fx: 'Brass Room', vol: 0.48, pan: 0.15, in: IN('intro:1 verse:.5 chorus:1 solo:1 outro:1'),
         p: { chords: { intro: '0:3 3:3 6:2 12:2. 14:2.', verse: '6:2. 14:2.', chorus: '0:3 3:3 6:2 12:2 14:2', solo: '0:2. 6:2. 14:2.', outro: '0:3 3:3 6:2 8:8' } } }),

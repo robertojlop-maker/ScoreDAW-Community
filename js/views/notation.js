@@ -43,7 +43,7 @@
 
   function layout(track) {
     const nStr = track && track.type === 'bass' ? 4 : 6;
-    const showScore = nt.mode !== 'tab', showTab = nt.mode !== 'score' && track && (track.type === 'guitar' || track.type === 'bass');
+    const showScore = nt.mode !== 'tab'||!['guitar','bass'].includes(track?.type), showTab = nt.mode !== 'score' && track && (track.type === 'guitar' || track.type === 'bass');
     const CH = 26;
     const staffOff = CH + 36;
     const tabOff = showScore ? staffOff + 40 + 78 : CH + 56;
@@ -266,20 +266,71 @@
     return { items, systemTop: y + 14 };
   }
 
+  let pad='snare';
+  function drumNotes(t){
+    const voices={kick:65,snare:72,hhc:79,hho:81,tom1:74,tom2:71,clap:69,perc:77,crash:84,floor:67,bell:83,ride:76},notes=[];
+    for(const c of t.clips){
+      const p=SDAW.store.pattern(c.patternId);if(p?.kind!=='drums')continue;
+      for(let k=0;k<c.len;k++)for(const row of Object.keys(voices)){
+        const vel=p.drum.rows[row]?.[(k+(c.offsetTicks||0))%p.length];if(!vel)continue;
+        notes.push({id:c.id+'-'+k+'-'+row,row,pitch:voices[row],start:c.start+k,dur:1,vel,voice:0,tech:{mute:['hhc','hho','ride','crash','bell'].includes(row)}});
+      }
+    }
+    notes.sort((a,b)=>a.start-b.start);
+    let end=Infinity;
+    for(let i=notes.length-1;i>=0;i--){
+      const n=notes[i];if(notes[i+1]?.start>n.start)end=notes[i+1].start;
+      n.dur=Math.min(4-n.start%4,end-n.start);
+    }
+    return notes;
+  }
   /* ============================================================ RENDER == */
+  // A click is a request to edit THIS occurrence. Let the transport
+  // continue, but do not scroll the editor out from under the pointer.
+  let editingTrack = null, lastMode = null;
+  function followButton() {
+    const b = document.getElementById('scoreFollow');
+    if (b) b.style.display = editingTrack && SDAW.audio.playing ? '' : 'none';
+  }
+  function holdPage() {
+    if (SDAW.audio.playing) { editingTrack = SDAW.store.sel.trackId; followButton(); }
+  }
+  function followAgain() {
+    editingTrack = null; keepAt = 0; keepLine = null; followButton();
+  }
+  function resumeScore() {
+    followAgain();
+    nt.updatePlayhead(SDAW.audio.getTick());
+  }
+  // Keep the same system at the same vertical offset, including when a
+  // wider fret label repacks measures or the ledger-line margins change.
+  function saveViewport(t) {
+    const L = nt.L, view = $('#view-notation'), zoom = SDAW.workspaces?.scale || 1;
+    if (!t || nt.printTarget || !nt.svgEl?.isConnected || !L || !view?.clientHeight ||
+        t.id !== nt.cursorTrackId || nt.mode !== lastMode || SDAW.workspaces?.zoom === 'full') return null;
+    const at = SDAW.store.sel.cursor, left = view.scrollLeft, top = view.scrollTop;
+    const row = L.systemTop + lineOf(L, at) * L.sysH;
+    const y = row + (L.showTab ? L.tabOff : L.staffOff);
+    const inView = row * zoom <= top + view.clientHeight && (row + L.sysH) * zoom >= top;
+    return {view, at, left, top, x: tickX(L, at) * zoom, y: y * zoom, inView};
+  }
+  function restoreViewport(saved, L) {
+    if (!saved) return;
+    const {view, at, top, left, inView} = saved, zoom = SDAW.workspaces?.scale || 1;
+    const y = L.systemTop + lineOf(L, at) * L.sysH + (L.showTab ? L.tabOff : L.staffOff);
+    view.scrollTop = top + (inView ? y * zoom - saved.y : 0);
+    view.scrollLeft = left + (inView && view.scrollWidth > view.clientWidth ? tickX(L, at) * zoom - saved.x : 0);
+  }
   nt.render = function () {
     if (!nt.printTarget) renderPalette();
     const paper = nt.printTarget || $('#paper');
     const s = SDAW.store, song = s.song, t = s.selTrack();
-    paper.innerHTML = '';
+    const saved = saveViewport(t);
+    if (!nt.printTarget && editingTrack && t?.id !== editingTrack) followAgain();
     nt.pos = [];
-    if (!t) { paper.appendChild(el('div', { class: 'empty-msg', style: { color: '#334' } }, 'Select a track.')); return; }
-    if (t.type === 'drums') {
-      paper.appendChild(el('div', { class: 'empty-msg', style: { color: '#334', width: '700px' } }, [el('b', { style: { color: '#223' } }, 'Drum tracks'), ' are edited in the Pattern view (F2). Select a guitar, bass or keys track to see its score and tab.']));
-      return;
-    }
+    if (!t) { paper.replaceChildren(el('div', { class: 'empty-msg', style: { color: '#334' } }, 'Select a track.')); return; }
     const L = layout(t);
-    const vnotes = s.trackNotes(t);
+    const vnotes = t.type==='drums'?drumNotes(t):s.trackNotes(t);
     nt.vnotes = vnotes;
     const isGuitar = t.type === 'guitar' || t.type === 'bass';
     const avgP = vnotes.length ? vnotes.reduce((a, n) => a + n.pitch, 0) / vnotes.length : 60;
@@ -312,7 +363,7 @@
     const key = (st) => Math.round(st * 24);
     const groups = new Map();
     // every note gets a string; notes of one chord on different strings (SDAW.fixStrings, model.js)
-    SDAW.fixStrings(vnotes, t.type);
+    if(t.type!=='drums')SDAW.fixStrings(vnotes, t.type);
     // Split the drawing only. The editor and playback still refer to one original note.
     const pieces=[], B=BT();
     for(const n of vnotes){
@@ -438,6 +489,7 @@
         staves.forEach(({ offset, bass }) => {
           const top = y0 + offset;
           for (let i = 0; i < 5; i++) add(svg('line', { x1: 14, y1: top + i * 10, x2: x1, y2: top + i * 10, stroke: INK, 'stroke-width': 1 }));
+    if(t.type==='drums'){for(const x of [24,31])add(svg('rect',{x,y:top+8,width:4,height:24,fill:INK}));}else
           T(16, top + (bass ? 30 : 36), bass ? '𝄢' : '𝄞', { 'font-size': bass ? 34 : 44, class: 'music' });
           if (isGuitar) T(26, top + (bass ? 52 : 58), '8', { 'font-size': 9 });
           if (ln === 0) {
@@ -639,7 +691,7 @@
         g.notes.forEach(note => {
           const y = y0 + L.lyricOffset;
           if (note.lyric) {
-            const label = T(x, y, note.lyric, { class: 'lyric-syllable', 'text-anchor': 'middle', 'font-size': 12, 'data-lyric-note': note.id });
+            T(x, y, note.lyric, { class: 'lyric-syllable', 'text-anchor': 'middle', 'font-size': 12, 'data-lyric-note': note.id });
             // svg helper returns the node through add(); keep editing separate from note entry.
             const node = root.lastChild;
             if (node && !nt.printTarget) { node.addEventListener('mousedown', e => e.stopPropagation()); node.addEventListener('dblclick', e => { e.stopPropagation(); SDAW.lyrics.editNote(t, note); }); }
@@ -750,7 +802,7 @@
     });
 
     /* ---------------------------------------------- cursor + playhead --- */
-    if (nt.printTarget) { nt.L = L; paper.appendChild(root); return; }      // print: no cursor / playhead
+    if (nt.printTarget) { nt.L = L; paper.replaceChildren(root); return; }      // print: no cursor / playhead
     const cl = lineOf(L, s.sel.cursor), cy0 = L.systemTop + cl * L.sysH, cx = tickX(L, s.sel.cursor);
     const cTop = cy0 + (L.showScore ? L.staffOff - 14 : L.tabOff - 14);
     const cBot = cy0 + (L.showTab ? L.tabOff + (L.nStr - 1) * TAB_SP + 12 : L.scoreBottomOff + 14);
@@ -774,10 +826,14 @@
     nt.selRect = svg('rect', { x: 0, y: 0, width: 0, height: 0, fill: 'rgba(155,92,255,.12)', stroke: ACCENT, 'stroke-dasharray': '4 3', opacity: 0 });
     add(nt.selRect);
     nt.L = L;
-    paper.appendChild(root);
-    paper.appendChild(nt.playheadBar);
+    // Keep the old SVG mounted during layout. A zero-height paper can
+    // otherwise force Chromium to discard both scroll offsets.
+    paper.replaceChildren(root, nt.playheadBar);
+    lastMode = nt.mode;
     nt.svgEl = root;
     nt.phLast = {};
+    SDAW.workspaces?.fit();
+    restoreViewport(saved, L);
     nt.updatePlayhead(SDAW.audio.getTick());
   };
 
@@ -820,6 +876,17 @@
     }
   };
 
+  /** Where the pattern looped by PAT mode sits in the song: the clip of the selected track under the
+   *  cursor, else its first clip, else any track's first clip; without one, the bar of the cursor. */
+  function patternPlace() {
+    const s = SDAW.store, p = s.selPattern(), cursor = s.sel.cursor || 0;
+    if (p) for (const t of [s.selTrack(), ...s.song.tracks]) {
+      const clips = (t?.clips || []).filter(c => c.patternId === p.id);
+      if (clips.length) return (clips.find(c => cursor >= c.start && cursor < c.start + c.len) || clips[0]).start;
+    }
+    return Math.floor(cursor / BT()) * BT();
+  }
+  nt.patternPlace = patternPlace;          // 0.1.67 · also used by the clock (app.js) and the track preview
   nt.updatePlayhead = function (tick) {
     if (!nt.playheadEl || !nt.L) return;
     const L = nt.L, last = nt.phLast || (nt.phLast = {});
@@ -828,7 +895,10 @@
     const ph = nt.playheadEl;
     const setOp = v => { if (last.op === v) return; last.op = v; if (bar) bar.style.opacity = String(v); else ph.setAttribute('opacity', v); };
     if (!SDAW.audio.playing && tick === 0) { setOp(0); return; }
-    if (SDAW.audio.patternMode) tick += (SDAW.app.patPreview ? SDAW.app.previewOffset : 0);
+    // PAT mode loops one pattern from its own start: draw the line where that pattern sits in the song.
+    // 0.1.65 · the PAT button (not only the editor's mini transport) now gets the pattern's place too.
+    if (SDAW.audio.patternMode) tick += (SDAW.app.patPreview ? SDAW.app.previewOffset : patternPlace());
+    nt.phTick = tick;                       // last drawn position (diagnostics and tests)
     const ln = lineOf(L, tick), y0 = L.systemTop + ln * L.sysH;
     const x = tickX(L, Math.min(tick, SDAW.store.songTicks() - 0.01));
     const xr = Math.round(x * 10) / 10;
@@ -847,7 +917,7 @@
       if (y0 !== last.y0) { ph.setAttribute('y1', y1); ph.setAttribute('y2', y2); last.y0 = y0; }
     }
     setOp(1);
-    if (SDAW.audio.playing) keepPlayheadVisible(x, y0, L);
+    if (SDAW.audio.playing && !editingTrack) keepPlayheadVisible(x, y0, L);
   };
 
   /* reading positions forces a layout of the whole page: follow the playhead ~8 times a second
@@ -860,31 +930,32 @@
     const view = $('#view-notation');
     const bounds = view.getBoundingClientRect(), paper = nt.svgEl.getBoundingClientRect();
     if (!paper.width || !view.clientHeight) return;
-    const scale = paper.width / L.width;
-    const left = bounds.left + paletteW() * scale, right = bounds.left + view.clientWidth * scale;
-    const top = bounds.top, bottom = top + view.clientHeight * scale;
+    const scale = paper.width / L.width, screenScale = bounds.width / view.offsetWidth;
+    const left = bounds.left + paletteW() * screenScale, right = bounds.left + view.clientWidth * screenScale;
+    const top = bounds.top, bottom = top + view.clientHeight * screenScale;
     const px = paper.left + x * scale;
     const staff = paper.top + (systemTop + (L.showScore ? L.staffOff : L.tabOff)) * scale;
     const staffEnd = staff + (L.grandStaff ? L.scoreBottomOff - L.staffOff : L.showScore ? 40 : (L.nStr - 1) * TAB_SP) * scale;
     const margin = 28 * scale;
     if (right - left > 2 * margin) {
-      if (px < left + margin) view.scrollLeft -= (left + margin - px) / scale;
-      else if (px > right - margin) view.scrollLeft += (px - right + margin) / scale;
+      if (px < left + margin) view.scrollLeft -= (left + margin - px) / screenScale;
+      else if (px > right - margin) view.scrollLeft += (px - right + margin) / screenScale;
     }
     const upper = paper.top + (systemTop + (L.showScore ? Math.max(0, L.staffOff - 52) : L.tabOff - 32)) * scale;
     if (upper < top + 4 * scale || staffEnd > bottom - 8 * scale) {
-      const target = view.scrollTop + (upper - top) / scale - 10;
+      const target = view.scrollTop + (upper - top) / screenScale - 10;
       view.scrollTop = Math.max(0, target);
     }
   };
 
   nt.scrollToTick = function (tick) {
+    followAgain();
     const t = SDAW.store.selTrack(); if (!t) return;
     SDAW.store.setCursor(tick);
     const L = nt.L, view = $('#view-notation');
-    if (L && view) {
+    if (L && view && SDAW.workspaces?.zoom!=='full') {
       const line = lineOf(L, tick);
-      view.scrollTop = line ? L.systemTop + line * L.sysH - 10 : 0;
+      view.scrollTop = line ? (L.systemTop + line * L.sysH)*(SDAW.workspaces?.scale||1) - 10 : 0;
     }
   };
 
@@ -896,10 +967,12 @@
 
   function onDown(e) {
     const s = SDAW.store, t = s.selTrack();
-    if (!t || t.type === 'drums' || !nt.svgEl || e.button !== 0) return;
+    if (!t || !nt.svgEl || e.button !== 0) return;
     SDAW.app.focusZone = 'notation';
+    holdPage(); nt.typed = ''; nt.typedAt = 0;
     const p0 = svgPoint(e);
     const target = e.target && e.target.getAttribute && e.target.getAttribute('data-note');
+    if(t.type==='drums')return clickAt(p0,target,e);
     let moved = false;
     const mv = (ev) => {
       const p = svgPoint(ev);
@@ -944,10 +1017,33 @@
       const near = nt.pos.filter(q => q.line === ln && Math.abs(q.x - p.x) < 9 && Math.abs(q.y - p.y) < 9);
       if (near.length) hitId = near[0].id;
     }
+    if(t.type==='drums'){
+      const hit=nt.vnotes.find(n=>n.id===hitId);
+      const time=hit?.start??Math.round(tick),row=hit?.row||pad;
+      const clip=s.clipAt(t,time);
+      if(clip&&s.pattern(clip.patternId)?.kind!=='drums')return;
+      s.mutate('Edit percussion',()=>{
+        let c=clip;
+        if(!c){
+          const a=Math.max(time-time%B, ...t.clips.filter(q=>q.start+q.len<=time).map(q=>q.start+q.len));
+          const len=Math.min(time-time%B+B,...t.clips.filter(q=>q.start>time).map(q=>q.start))-a;
+          const pat=SDAW.makePattern('drums','Beat',len,t.color);s.song.patterns.push(pat);c=s.placePattern(t,pat,a,len);
+        }
+        const pat=s.pattern(c.patternId),i=(time-c.start+(c.offsetTicks||0))%pat.length;
+        pat.drum.rows[row][i]=pat.drum.rows[row][i]?0:100;
+      });
+      s.setCursor(time);return;
+    }
     if (L.showTab && p.y > y0 + L.tabOff - 10) s.sel.cursorString = SDAW.clamp(L.nStr - 1 - Math.round((p.y - (y0 + L.tabOff)) / TAB_SP), 0, L.nStr - 1);
     if (hitId) {
-      const hp = nt.pos.find(q => q.id === hitId && q.line === ln) || nt.pos.find(q => q.id === hitId);
-      const vn = (nt.vnotes || []).find(n => n.id === hitId);
+      // Linked patterns reuse note IDs. Choose the occurrence under the
+      // pointer, even when two copies share the same line of the TAB.
+      const hp = nt.pos.filter(q => q.id === hitId && q.line === ln)
+        .sort((a,b) => Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0] ||
+        nt.pos.find(q => q.id === hitId);
+      const vn = (nt.vnotes || []).find(n => n.id === hitId && n.start === hp?.start) ||
+        (nt.vnotes || []).find(n => n.id === hitId);
+      if (vn && L.showTab && vn.string != null) s.sel.cursorString = vn.string;
       if (hp) s.sel.cursor = hp.start;
       if (vn && vn.voice !== undefined) s.sel.voice = vn.voice || 0;
       s.selectNotes([hitId], e.shiftKey);
@@ -965,6 +1061,7 @@
     const L = nt.L || layout(t);
     const k = e.key;
     if (/^[0-9]$/.test(k) && L.showTab) {
+      holdPage();
       const now = performance.now();
       nt.typed = (now - nt.typedAt < 700 && nt.typed.length === 1) ? nt.typed + k : k;
       nt.typedAt = now;
@@ -1126,6 +1223,11 @@
     box.classList.toggle('hidden', !nt.paletteOpen);
     if (!nt.paletteOpen) return;
     const s = SDAW.store, notes = s.selNotes();
+    if(s.selTrack()?.type==='drums'){
+      box.replaceChildren(el('h3',{},'Percussion'),el('p',{},'Choose a sound, then click the staff to add a hit or click a hit to remove it. Linked patterns update together.'));
+      SDAW.DRUM_ROWS.forEach(r=>box.append(el('button',{class:'btn '+(r.id===pad?'primary':''),style:{display:'block',margin:'4px 0',width:'100%'},onclick:()=>{pad=r.id;renderPalette()}},r.name)));
+      return;
+    }
     const has = (fn) => notes.length > 0 && notes.every(fn);
     const T = (k, v) => has(n => n.tech && (v === undefined ? !!n.tech[k] : n.tech[k] === v));
     const btn = (sym, help, fn, on, cls) => el('button', { class: 'np-btn' + (on ? ' on' : '') + (cls ? ' ' + cls : ''), 'data-help': help, onclick: fn }, sym);
@@ -1213,14 +1315,21 @@
   /* ============================================================ TOOLS == */
   nt.tools = function (box) {
     const s = SDAW.store;
+    box.appendChild(el('button', {id:'scoreFollow', class:'tool-btn labeled on',
+      title:'Volver a seguir la reproducción sin cambiar la nota seleccionada',
+      'data-help':'Follow playback again. You can keep editing while the music plays.',
+      onclick:resumeScore}, '↪ Follow'));
+    followButton();
     box.appendChild(el('button', {
       class: 'tool-btn labeled', 'data-help': 'Change the song title shown on the score and in exports',
       onclick: () => SDAW.app.renameSong()
     }, '✎ Edit title'));
     box.appendChild(el('button', { class: 'tool-btn labeled' + (nt.paletteOpen ? ' on' : ''), 'data-help': 'Show / hide the notation palette', onclick: () => { nt.paletteOpen = !nt.paletteOpen; nt.render(); SDAW.app.renderEditor(); } }, '🎼 Palette'));
-    const pick = el('select', { class: 'track-pick', 'data-help': 'Track shown in the score / tab', onchange: e => s.selectTrack(e.target.value) },
-      s.song.tracks.filter(t => t.type !== 'drums').map(t => el('option', { value: t.id, selected: t.id === s.sel.trackId ? true : null }, (SDAW.TRACK_ICONS[t.type] || '') + ' ' + t.name)));
+    const pick = el('select', { class: 'track-pick', 'data-help': 'Track shown in the score / tab', 'aria-label':'Active track', onchange: e => { s.selectTrack(e.target.value); const t=s.selTrack(); SDAW.app.showView(t.type==='audio'?'wave':['guitar','bass'].includes(t.type)?SDAW.workspaces.notation:'score'); } },
+      s.song.tracks.map(t => el('option', { value: t.id, selected: t.id === s.sel.trackId ? true : null }, (SDAW.TRACK_ICONS[t.type] || '') + ' ' + t.name)));
     box.appendChild(pick);
+    // 0.1.67 · ▶ ❚❚ ■ of this track only: from the playback cursor to the end of the phrase (track-preview.js)
+    if (SDAW.trackPreview) SDAW.trackPreview.tools(box);
     box.appendChild(el('button', { class: 'tool-btn labeled danger', 'data-help': 'Delete selected notes (Delete)', onclick: () => s.deleteSelectedNotes() }, '🗑 Delete'));
   };
 
@@ -1240,6 +1349,12 @@
     const pal = el('div', { class: 'npal', id: 'npal' });
     view.insertBefore(pal, view.firstChild);
     $('#paper').addEventListener('mousedown', onDown);
+    const manual = e => { if (!e.target.closest?.('#npal')) holdPage(); };
+    view.addEventListener('wheel', manual, { passive:true });
+    view.addEventListener('touchstart', manual, { passive:true });
+    view.addEventListener('pointerdown', manual);
+    SDAW.bus.on('transport', e => { if (e?.playing !== undefined || e?.seek) followAgain(); });
+    SDAW.bus.on('songLoaded', followAgain);
     $('#paper').setAttribute('data-help', 'Click = cursor / select a note · drag a box = select several notes · in the tab type fret numbers (0-9) · ←/→ move · palette on the left for durations, techniques and bars.');
     SDAW.makeDropTarget(view, 'progression rhythm finst instrument sample', p => dropOnEditor(p));
     SDAW.bus.on('selection', () => { if (['score', 'tab', 'scoretab'].includes(SDAW.app.view)) SDAW.renderSoon('npal', renderPalette); });

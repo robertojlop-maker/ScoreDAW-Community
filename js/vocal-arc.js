@@ -115,8 +115,10 @@
     const sung=sections.filter(s=>!['intro','solo','outro'].includes(s._kind)&&occurrences.some(n=>n.abs>=s.start*B-.001&&n.abs<(s.start+s.length)*B-.001));
     const cast=D.rockVoices?.current(track),bridge=sung.filter(s=>s._kind==='bridge').at(-1);
     const climax=(cast?.bridge && bridge?.length>=4 && bridge) || sung.filter(s=>s._kind==='chorus').at(-1)||bridge||sung.at(-1);
-    const voice=D.CONFIG_VV.voices.find(v=>v.id===track.params?.vv?.voice), range=cast?.range||voice?.range||[48,78];
-    const lo=range[0], hi=cast?range[1]:Math.min(88,range[1]+(mode==='dramatic'?2:0)), analysis=D.autogen.analyze(song,track.id);
+    const voice=D.CONFIG_VV.voices.find(v=>v.id===track.params?.vv?.voice), range=cast?.range||D.vozViva.writingRange(voice,{
+      genre:song.gen?.opts?.genre||song.style, seed:song.gen?.opts?.seed||song.gen?.seed, vocalArc:mode
+    });
+    const lo=range[0], hi=cast||range[1]<voice?.range?.[1]?range[1]:Math.min(88,range[1]+(mode==='dramatic'?2:0)), analysis=D.autogen.analyze(song,track.id);
     const aligned=new Map((track.lyrics.alignment||[]).map(a=>[a.at,a]));
     const climaxNotes=climax?occurrences.filter(n=>n.abs>=climax.start*B-.001&&n.abs<(climax.start+climax.length)*B-.001):[];
     const climaxLines=[];let line=[];
@@ -156,13 +158,21 @@
         // A long vowel is one note, including across the barline. Keep it inside
         // the clip and leave room for a breath and all the other words.
         const extended = hasPeak && (mode==='dramatic' || Math.abs(Number(song.gen?.seed)||0)%3===0);
-        if((cast || extended) && hasPeak) {
+        let stressed=null;
+        if(hasPeak&&song.gen?.boleroHarmony&&track.styleTrack==='vox'&&D.latin?.esOnly(track.params?.vv?.voice)&&track.lyrics.language==='es-419'&&D.bolero.enabled(song.gen.opts)){
+          const end=Math.min(list.find(n=>n.start>finale.start)?.start??Infinity,pattern.length,offset+clip.len,(section.start+section.length)*B-clip.start+offset);
+          stressed=D.bolero.peakWord(peakLine,n=>aligned.get(clip.id+'|'+n.id+'|0'),extended?(mode==='dramatic'?3.85:2.5):1.38,end,tickSeconds);
+        }
+        if((cast || extended) && hasPeak && !stressed) {
           const after=list.find(n=>n.start>finale.start);
           const end=Math.min(after?.start??Infinity,pattern.length,offset+clip.len,(section.start+section.length)*B-clip.start+offset);
           const dramatic=mode==='dramatic';
           const bar=B*tickSeconds, usual=Math.max((cast?.hold || 1.4)*(dramatic?1.30:1), cast ? bar*(dramatic?ROCK_ARC.dramaticHoldBars:ROCK_ARC.minHoldBars) : 0);
           const sustain=extended?Math.max(usual,Math.min(6,B*tickSeconds*(dramatic?1.5:1.22))):usual;
-          rockEnding(trade ? peakLine : list,peakLine,Math.min(end,release),sustain,tickSeconds,dramatic);
+          // Give the lead-in words space. Keep the occasional multi-bar climax.
+          const length=voice?.id==='arena04f' && !dramatic && !extended ?
+            Math.min(sustain,2.15+.33*(Math.abs(song.gen?.opts?.seed||0)%5)) : sustain;
+          rockEnding(trade ? peakLine : list,peakLine,Math.min(end,release),length,tickSeconds,dramatic);
           apex=rockPitch(finale,clip,offset,analysis,lo,hi);
         }
         const plainMean=cast ? list.reduce((sum,n)=>sum+(n._vocalArcBase?.pitch??n.pitch),0)/list.length : 0;
@@ -199,10 +209,10 @@
           note.tech={...(note.tech||{}),vocalEnergy:energy};
         }
         if(peakLine.length&&clip.id+'|'+peakLine.at(-1).id+'|0'===targetEnd) {
-          const last=peakLine.at(-1), after=list.find(n=>n.start>last.start), localEnd=Math.min(pattern.length,offset+clip.len), limit=after?after.start:localEnd;
-          if(!cast && !extended) holdLine(peakLine,Math.min(limit,release+2),mode==='dramatic'?1.85:1.30,tickSeconds);
+          const last=stressed||peakLine.at(-1), after=list.find(n=>n.start>last.start), localEnd=Math.min(pattern.length,offset+clip.len), limit=after?after.start:localEnd;
+          if(!stressed && !cast && !extended) holdLine(peakLine,Math.min(limit,release+2),mode==='dramatic'?1.85:1.30,tickSeconds);
           const abs=clip.start+last.start-offset, pcs=analysis.chordAt(abs).pcs;
-          last.pitch=(cast||extended)?apex:nearest(mode==='dramatic'?hi:range[1]-1,pcs,lo,hi);
+          last.pitch=!stressed&&(cast||extended)?apex:nearest(mode==='dramatic'?hi:range[1]-1,pcs,lo,hi);
           last.vel=cast?(mode==='dramatic'?126:120):(mode==='dramatic'?118:108);
           last.tech={...(last.tech||{}),vocalEnergy:mode==='dramatic'?1:cast?.96:.88,vocalClimax:true};
           peak={tick:abs,bar:Math.floor(abs/B)+1,midi:last.pitch,seconds:last.dur*tickSeconds,section:section.name};

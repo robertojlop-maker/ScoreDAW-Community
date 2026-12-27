@@ -2,8 +2,8 @@
  'use strict';
  const hosts={
    fl:{name:'FL Studio',ext:'.flp',guide:'Use song.mid or a trusted empty FL 12–20 template. Each nonempty MIDI track uses the next template channel, including drums. Use the same order and a /4 meter. FLP import reads pattern notes in the first playlist.'},
-   cu:{name:'Cubase',guide:'Import song.mid as a new project in Cubase. For a return trip, export a Standard MIDI File. Use the score option for notation. Native .cpr projects are not supported.'},
-   al:{name:'Ableton Live',ext:'.als',guide:'Drag individual MIDI files to separate Arrangement lanes. For ALS export use a trusted template with one placeholder Arrangement MIDI clip per MIDI track. Import reads Arrangement MIDI, not Session View.'}
+   cu:{name:'Cubase',file:'Cubase project (.dawproject)',guide:'Cubase project: opens in Cubase 14 or newer (File › Import › DAWproject) with every track, its notes, tempo, meter and section markers. Older Cubase: import song.mid as a new project. For a return trip, export a Standard MIDI File. Native .cpr projects are not supported.'},
+   al:{name:'Ableton Live',ext:'.als',file:'Ableton Live Set (.als)',guide:'Live Set: opens in Ableton Live 12 or newer with every track and its notes in Arrangement View, tempo, meter and section locators. Or drag individual MIDI files to separate Arrangement lanes, or use your own template (one placeholder Arrangement MIDI clip per MIDI track). Import reads Arrangement MIDI, not Session View.'}
  };
  function safe(name){return String(name||'ScoreDAW').replace(/[^\p{L}\p{N} _-]/gu,'_').trim().slice(0,80)||'ScoreDAW';}
  function save(blob,name){
@@ -62,7 +62,7 @@
    dlg.innerHTML='<style>#sd-exchange{margin:auto;width:min(540px,92vw);max-height:88vh;overflow:auto;color:#f5f4ff;background:#181933;border:1px solid #535280;border-radius:16px;padding:22px;box-shadow:0 18px 60px #0009;font:14px/1.5 system-ui}#sd-exchange::backdrop{background:#030412ab}#sd-exchange div{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#sd-exchange h2{margin:0 auto 0 0;font-size:20px}#sd-exchange h3{font-size:14px;margin:15px 0 7px;color:#6ef0d5}#sd-exchange p{margin:10px 0;color:#cdcee9}#sd-exchange select{margin-top:14px;width:100%;padding:9px;background:#101029;border:1px solid #58578e;color:white;border-radius:7px}#sd-exchange output{display:block;color:#ffdc92;margin-top:12px}#sd-exchange button[hidden]{display:none}</style>'+
     '<div><h2 id="sd-ex-title">Exchange with other DAWs</h2><button class="btn" id="done">Close</button></div>'+
     '<select aria-label="Other DAW"><option value="fl">FL Studio</option><option value="cu">Cubase</option><option value="al">Ableton Live</option></select>'+
-    '<p id="guide"></p><h3>Send from ScoreDAW</h3><div><button class="btn primary" id="pack">MIDI package</button><button class="btn" id="wav">WAV stems</button><button class="btn" id="project"></button><button class="btn" id="xml">MusicXML score</button></div>'+
+    '<p id="guide"></p><h3>Send from ScoreDAW</h3><div><button class="btn primary" id="pack">MIDI package</button><button class="btn" id="wav">WAV stems</button><button class="btn" id="newproj"></button><button class="btn" id="project"></button><button class="btn" id="xml">MusicXML score</button></div>'+
     '<p>Project copies are experimental and transfer notes only. Save a backup first. Use WAV stems for the sound of vocals, instruments and effects. Muted tracks are excluded from WAV.</p>'+
     '<h3>Bring into ScoreDAW</h3><div><button class="btn primary" id="notes"></button><button class="btn" id="audio">Audio files</button></div>'+
     '<p>Adds tracks at bar 1. An empty song adopts the first supported MIDI tempo and meter. Existing music keeps its timing. Plug-ins, automation and tempo changes do not transfer.</p><output role="status"></output>';
@@ -71,6 +71,7 @@
    const refresh=()=>{
      const h=hosts[select.value];q('#guide').textContent=h.guide;q('#xml').hidden=!!h.ext;
      q('#project').hidden=!h.ext;q('#project').textContent='Use '+(h.ext||'')+' template…';
+     q('#newproj').hidden=!(h.file&&D.dawProjects);q('#newproj').textContent=h.file||'';
      q('#notes').textContent=h.ext?'Import MIDI or '+h.ext+'…':'Import MIDI…';status.textContent='';
    };
    select.onchange=refresh;refresh();
@@ -92,6 +93,8 @@
    q('#pack').onclick=()=>run(async(k,n)=>save(await pack(k),n+' - MIDI.zip'));
    q('#wav').onclick=()=>run(async(k,n)=>{await D.guidedExport.run('stems',n,msg=>status.textContent=msg);});
    q('#xml').onclick=()=>run(()=>{D.exporter.exportMusicXml({drums:true});});
+   // 0.1.69 · a project file made by ScoreDAW (no template needed): Cubase .dawproject, Ableton .als
+   q('#newproj').onclick=()=>run(async k=>{const r=await(k==='cu'?D.dawProjects.exportCubase():D.dawProjects.exportAbleton());return r.tracks+' tracks · '+r.notes+' notes · '+r.name+' requested.';});
    q('#project').onclick=()=>choose(hosts[select.value].ext,async(k,n,[file])=>save(await native(k,file),n+' - copy'+hosts[k].ext));
    q('#notes').onclick=()=>choose('.mid,.midi'+(hosts[select.value].ext?','+hosts[select.value].ext:''),(k,n,[file])=>add(file,k));
    q('#audio').onclick=()=>choose('.wav,.mp3,.flac,.ogg,.aiff,.m4a',async(k,n,files)=>{

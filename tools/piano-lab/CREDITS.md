@@ -17,3 +17,14 @@ remove `samples/rhodes.*` and `packs/samples__rhodes.*` (the Rhodes then plays t
 
 ## Demo music
 J. S. Bach — Prelude in C major, BWV 846 (1722): public domain. All other demo phrases are original.
+
+## Concert grand recordings in samples/concert
+
+Yamaha C5, [Salamander Grand Piano V3](https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404)
+by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+The upstream license text is in samples/concert/LICENSE.txt. The concert player uses the natural tuning,
+16 dynamic layers, 88 key noises, two sets of string releases and four pedal recordings.
+ScoreDAW trims silence and late sounds, applies gain and end fades, and stores overlapping
+stereo Ogg Vorbis attacks and sustained sounds separately. The samples are not pitch-corrected.
+Rebuild with Python, numpy and soundfile using
+`python scripts/build_grand.py SalamanderGrandPiano.zip web/tools/piano-lab/samples/concert`.

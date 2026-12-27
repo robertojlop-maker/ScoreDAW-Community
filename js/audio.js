@@ -19,9 +19,9 @@
  *  Engines:
  *    guitar  - Karplus-Strong plucked string ("Guitar Emulator"): bends,
  *              slides, vibrato, palm mute, harmonics, hammer/pull, strums
- *    bass    - plucked string + sub sine
+ *    bass    - recorded upright, finger and picked bass (string model as fallback)
  *    keys    - additive piano / electric piano / organ
- *    strings - detuned saw ensemble with slow attack
+ *    strings - recorded orchestral ensemble or explicit synth pad
  *    synth   - simple subtractive synth
  *    drums   - synthesized kit (kick, snare, hats, toms, clap, perc)
  *    vozviva - OPTIONAL real singers (Voz Viva, js/vozviva.js): a Voz Viva
@@ -204,7 +204,8 @@
       rev: c.createGain(), dly: c.createGain(),
       sig: ''
     };
-    const initiallyAudible = !track.mute && (!SDAW.store.song.tracks.some(t=>t.solo) || track.solo) && !SDAW.liveRecording?.isBackingExcluded(track);
+    // 0.1.67 · during a track preview (Score ▶) only the previewed tracks are heard (A.audition)
+    const initiallyAudible = A.audition ? A.audition.ids.has(track.id) : !track.mute && (!SDAW.store.song.tracks.some(t=>t.solo) || track.solo) && !SDAW.liveRecording?.isBackingExcluded(track);
     ch.vol.gain.value = initiallyAudible ? track.vol * track.vol * 1.2 : 0;
     ch.trim.gain.value = levelGain(track, null);
     ch.rev.gain.value = SDAW.d26?.dry(track) ? 0 : track.sendRev || 0; ch.dly.gain.value = SDAW.d26?.dry(track) ? 0 : track.sendDly || 0;
@@ -226,7 +227,7 @@
     ch.track = track;
     const dryD26=SDAW.d26?.dry(track);
     const anySolo = SDAW.store.song.tracks.some(t => t.solo);
-    const audible = !track.mute && (!anySolo || track.solo) && !SDAW.liveRecording?.isBackingExcluded(track);
+    const audible = A.audition ? A.audition.ids.has(track.id) : !track.mute && (!anySolo || track.solo) && !SDAW.liveRecording?.isBackingExcluded(track);
     if (track.plugin && SDAW.desktop && SDAW.desktop.on && !A.offline && !(A.playing && track.auto)) SDAW.desktop.trackParams(track);
     const autoOn = A.playing && !A.patternMode && track.auto;
     if (!(autoOn && track.auto.vol && track.auto.vol.length)) ch.vol.gain.setTargetAtTime(audible ? track.vol * track.vol * 1.2 : 0, now, 0.02);
@@ -561,6 +562,7 @@
       engine = 'synth';                                    // engine files missing → the basic synth plays
     }
 
+    if (engine === 'bass' && SDAW.bass?.play(c,track,pitch,time,dur,opts,ch.input,keep,pitchTech)) return;
     if (engine === 'guitar' || engine === 'bass') {
       // strum: delay each string a little (down = low to high)
       if (tech.strum && opts.strumIndex !== undefined) time += opts.strumIndex * 0.012;
@@ -629,6 +631,7 @@
       return;
     }
 
+    if (engine === 'strings' && SDAW.ensemble.play(c,track,pitch,time,dur,opts,ch.input,keep,pitchTech)) return;
     if (engine === 'strings') {
       const lpf = c.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = params.cutoff || 2200;
       const out = env(ch.input, time, 0.16 * vel, 0.25, Math.max(0, dur - 0.25), 0.6);
@@ -692,9 +695,9 @@
   }
 
   /* ========================================================= PREVIEW == */
-  function previewWhenReady(track, action) {
+  function previewWhenReady(track, action, pitches) {
     const context = A.ctx;
-    const ready = track.engine === 'harp' ? SDAW.harp.whenReady(track, context) : SDAW.bowed.whenReady(track, context);
+    const ready = SDAW.ensemble.active(track) ? SDAW.ensemble.whenReady(track,pitches) : track.engine === 'bass' ? SDAW.bass?.whenReady(track) : track.engine === 'harp' ? SDAW.harp.whenReady(track, context) : SDAW.bowed.whenReady(track, context);
     if (!ready) { action(); return; }
     ready.catch(() => {}).then(() => { if (A.ctx === context && !A.offline) action(); });
   }
@@ -723,16 +726,47 @@
     });
   };
 
+  let ensemblePreview = 0;
+  A.previewEnsemble = function(track) {
+    A.init();
+    const id=++ensemblePreview;
+    const chords=[[48,55,64,71],[45,57,64,72],[41,57,64,69]];
+    previewWhenReady(track,()=>{
+      if(id!==ensemblePreview||A.playing||A.preparing||A.offline)return;
+      A.updateTrack(track);
+      const start=A.ctx.currentTime+.025;
+      chords.forEach((notes,i)=>notes.forEach((pitch,rank)=>
+        playMelodic(track,pitch,start+i*.95,i===2?1.6:.95,{vel:[64,88,74][i],strings:{
+          rank,count:notes.length,join:i>0,link:i<2,common:chords[i-1]?.[rank]===pitch,rr:i
+        }})));
+    },chords.flat());
+  };
+  let bassPreview = 0;
+  A.previewBass = function(track) {
+    A.init(); A.updateTrack(track);
+    const id=++bassPreview;
+    previewWhenReady(track,()=>{
+      if(id!==bassPreview||A.playing||A.offline)return;
+      const start=A.ctx.currentTime+.025;
+      let prevPitch;
+      for(const [pitch,at,dur,vel,tech={}] of [
+        [33,0,.45,98],[40,.5,.27,77],[42,.8,.17,74,{h:true}],[43,1,.42,100],
+        [40,1.5,.22,80],[35,1.81,.10,71,{mute:true}],[33,2,.91,101]
+      ]){
+        playMelodic(track,pitch,start+at,dur,{vel,tech,prevPitch});prevPitch=pitch;
+      }
+    });
+  };
   A.previewNote = function (track, pitch, opts) {
     if (!CONFIG.audio.previewOnClick) return;
     A.init();
     if (!track) return;
     if (track.type === 'drums') return A.previewDrum(track, 'snare');
-    if (track.engine === 'bowed' || track.engine === 'harp') {
+    if (SDAW.ensemble.active(track) || track.engine === 'bowed' || track.engine === 'harp' || track.engine === 'bass') {
       previewWhenReady(track, () => {
         A.updateTrack(track);
         playMelodic(track, pitch, A.ctx.currentTime + .01, opts?.dur || .6, { vel: 96, ...opts });
-      });
+      },[{pitch,seconds:opts?.dur??.6,tech:opts?.tech}]);
       return;
     }
     A.updateTrack(track);
@@ -744,7 +778,7 @@
     A.init(); if (!track) return;
     A.updateTrack(track);
     const play = () => pitches.forEach((p, i) => playMelodic(track, p, A.ctx.currentTime + 0.01, 1.2, { vel: 92, tech: strum ? { strum: 'down' } : {}, strumIndex: i }));
-    if (track.engine === 'harp') previewWhenReady(track, play);
+    if (SDAW.ensemble.active(track) || track.engine === 'harp' || track.engine === 'bass') previewWhenReady(track, play, pitches);
     else play();
   };
   A.previewDrum = function (track, row) { A.init(); A.updateTrack(track); playDrum(track, row, A.ctx.currentTime + 0.005, 0.9); };
@@ -752,7 +786,9 @@
   /** Preview a library instrument without a track (temporary track object) */
   A.previewInstrument = function (inst) {
     const tmp = SDAW.makeTrack(inst); tmp.id = '__preview';
-    harpPreview++;
+    harpPreview++;bassPreview++;ensemblePreview++;
+    if(SDAW.ensemble.is(tmp)){bowedPreview++;A.previewEnsemble(tmp);return}
+    if(tmp.engine==='bass'){bowedPreview++;A.previewBass(tmp);return}
     if (tmp.engine === 'bowed') { A.previewBowed(tmp); return; }
     if (tmp.engine === 'harp') { A.previewHarp(tmp); return; }
     bowedPreview++;
@@ -870,6 +906,8 @@
         });
       });
     }
+    SDAW.bass?.phraseIndex(idx);
+    SDAW.ensemble.phraseIndex(idx);
     A.index = idx;
   };
   SDAW.bus.on('change', () => { if (A.ctx && !A.offline) { A.pruneChains(); A.rebuildIndex(); A.updateDelayTime(); SDAW.store.song.tracks.forEach(t => A.updateTrack(t)); } });
@@ -1004,13 +1042,19 @@
       A.pos++;
       A.nextTime += td;
       if (A.pos >= A.seq.end) {
-        if (A.loop.on || A.patternMode) A.pos = A.seq.start;
+        if ((A.loop.on || A.patternMode) && !A.audition) A.pos = A.seq.start;
         else {
           // natural end: stop when the last tick has sounded (only THIS run: a new ▶ cancels the timer)
           A.endAt = A.nextTime;
           const run = A.runId;
           clearTimeout(A.endTimer);
-          A.endTimer = setTimeout(() => { A.endTimer = null; if (A.runId === run && A.playing) { A.stop(); A.stopTick = A.seq.start || 0; } }, (A.nextTime - c.currentTime) * 1000);
+          A.endTimer = setTimeout(() => {
+            A.endTimer = null;
+            if (A.runId !== run || !A.playing) return;
+            // 0.1.67 · the end of a track preview: the cursor goes back to where the preview started
+            if (A.audition) A.stop({ naturalEnd: true, returnTo: A.audition.from });
+            else { A.stop({ naturalEnd: true }); A.stopTick = A.seq.start || 0; }
+          }, (A.nextTime - c.currentTime) * 1000);
           A.pos = A.seq.end; break;
         }
       }
@@ -1032,8 +1076,22 @@
     return pts[pts.length - 1].v;
   };
   const hasAuto = (t, k) => !!(t.auto && t.auto[k] && t.auto[k].length);
-  const audibleTrack = (t, anySolo) => !t.mute && (!anySolo || t.solo) && !SDAW.liveRecording?.isBackingExcluded(t);
+  const audibleTrack = (t, anySolo) => A.audition ? A.audition.ids.has(t.id) : !t.mute && (!anySolo || t.solo) && !SDAW.liveRecording?.isBackingExcluded(t);
   const volGain = v => v * v * 1.2;
+  // A generated vocal fade follows the live fader. Keep custom automation
+  // absolute, including edits to any one of the generated fade points.
+  const fadeShape = Array.from({length:17},(_,i)=>Math.cos(i*Math.PI/32));
+  function automatedVolume(t,tick) {
+    const pts=t.auto.vol, v=SDAW.autoValue(pts,tick);
+    if (t.engine!=='vozviva'||pts.length!==17||pts[16].v!==0||!pts[0].v) return v;
+    const start=pts[0].t, span=pts[16].t-start, peak=pts[0].v;
+    if(span<=0)return v;
+    for(let i=1;i<16;i++){
+      if(Math.abs(pts[i].v-peak*fadeShape[i])>.00051 ||
+         pts[i].t!==start+Math.floor(span*i/16))return v;
+    }
+    return Math.min(1,Math.max(0,v/peak*t.vol));
+  }
   /** Ramp the volume / pan of automated tracks to their value at `tick` */
   function applyAutomation(tick, at, anySolo, jump) {
     if (A.patternMode) return;
@@ -1048,7 +1106,7 @@
       if (t.plugin && SDAW.desktop && SDAW.desktop.on && !A.offline)
         SDAW.desktop.trackParams(t, hasAuto(t, 'vol') ? SDAW.autoValue(t.auto.vol, tick) : t.vol, hasAuto(t, 'pan') ? SDAW.autoValue(t.auto.pan, tick) : t.pan);
       if (hasAuto(t, 'vol')) {
-        const v = audibleTrack(t, anySolo) ? volGain(SDAW.autoValue(t.auto.vol, tick)) : 0;
+        const v = audibleTrack(t, anySolo) ? volGain(automatedVolume(t,tick)) : 0;
         if (jump) { ch.vol.gain.cancelScheduledValues(at); ch.vol.gain.setValueAtTime(v, at); } else ch.vol.gain.linearRampToValueAtTime(v, at);
       }
       if (hasAuto(t, 'pan') && ch.pan.pan) {
@@ -1083,7 +1141,7 @@
           if (tech.trem) {                      // tremolo picking: repeated 32nd notes
             const step = td / 2;
             for (let x = 0; x < dur - step * 0.5; x += step) playMelodic(t, n.pitch, time + x, step * 0.9, { vel: vel * (x ? 0.85 : 1), tech: {}, strumIndex: ev.strumIndex, string: n.string, fret: n.fret, tick: tick + (ev.frac || 0) });
-          } else playMelodic(t, n.pitch, time + Math.max(0, hum), dur, { vel, tech, prevPitch: A.lastPitch[t.id], strumIndex: ev.strumIndex, string: n.string, fret: n.fret, tick: tick + (ev.frac || 0), heldBow: ev.heldBow });
+          } else playMelodic(t, n.pitch, time + Math.max(0, hum), dur, { vel, tech, prevPitch: A.lastPitch[t.id], strumIndex: ev.strumIndex, string: n.string, fret: n.fret, tick: tick + (ev.frac || 0), heldBow: ev.heldBow, pianoAge: ev.pianoAge, bass: ev.bass, strings: ev.strings });
           A.lastPitch[t.id] = n.pitch;
         }
       } catch (err) { A.eventError(err, ev); } });
@@ -1120,7 +1178,7 @@
       if (!evs) continue;
       evs.forEach(ev => {
         const t = ev.track;
-        if (!t.plugin || t.mute || (anySolo && !t.solo)) return;
+        if (!t.plugin || (A.audition ? !A.audition.ids.has(t.id) : (t.mute || (anySolo && !t.solo)))) return;
         const at = (i + (ev.frac || 0) + swingShift(tick, ev.frac || 0)) * td;
         const list = out[t.id] = out[t.id] || [];
         if (ev.drum) {
@@ -1148,7 +1206,8 @@
     if (SDAW.liveRecording?.session) throw new Error('Stop live recording before exporting audio.');
     opts = opts || {};
     A.init();
-    if (A.playing) A.stop();
+    if (A.playing || A.preparing) A.stop();
+    if (A.audition) A.endAudition();        // 0.1.67 · an export always renders the whole mix
     if (SDAW.d26) await SDAW.d26.beforeExport(opts);
     await preloadSamples();
     const keep = ['ctx', 'master', 'masterAnalyser', 'reverbBus', 'delayBus', 'sendNodes', 'noise', 'chains', 'active', 'lastPitch', 'seq', 'pos', 'nextTime', 'tl', 'loop', 'patternMode', 'index', 'audioClips'];
@@ -1181,7 +1240,7 @@
       // pedalboards with real models (Airwindows ports, NAM captures + cabinet IRs) finish loading first
       if (SDAW.pedalsReady) await SDAW.pedalsReady(oc);
       await Promise.allSettled(SDAW.store.song.tracks.flatMap(t =>
-        [SDAW.bowed.whenReady(t, oc), SDAW.harp.whenReady(t, oc)]));
+        [SDAW.bowed.whenReady(t, oc), SDAW.harp.whenReady(t, oc), !t.mute&&t.clips?.length?SDAW.ensemble.whenReady(t):null, !t.mute&&t.clips?.length?SDAW.bass?.whenReady(t):null]));
       const anySolo = SDAW.store.song.tracks.some(x => x.solo);
       // mix-balance.js: taps (K-weighting + analysers) on the chains to measure each track
       if (opts.onGraph) opts.onGraph(oc, A.chains);
@@ -1213,11 +1272,13 @@
       };
       const WIN = 3;
       scheduleUntil(WIN + 1);
+      await window.PL?.concert?.ready(oc);
       for (let t = WIN; t < seconds - 0.2; t += WIN) {
-        oc.suspend(t).then(() => {
+        oc.suspend(t).then(async () => {
           // whatever happens in this window, the render must go on (a stuck suspend would hang the export)
           try {
             scheduleUntil(t + WIN + 1);
+            await window.PL?.concert?.ready(oc);
             A.active = A.active.filter(a => a.end > t);
             if (opts.onProgress) opts.onProgress(t / seconds);
           } catch (err) { console.warn('render window', t, err); A.renderErrors = (A.renderErrors || 0) + 1; }
@@ -1240,9 +1301,9 @@
   /** fromTick: where ▶ starts (Voz Viva renders and waits only for the phrases from there) */
   A.prepareTracks = function (fromTick = A.stopTick || 0) {
     const all = SDAW.store.song.tracks, solo = all.some(t => t.solo);
-    const tracks = all.filter(t => !t.mute && (!solo || t.solo) && (A.patternMode || t.clips?.length));
+    const tracks = all.filter(t => (A.audition ? A.audition.ids.has(t.id) : !t.mute && (!solo || t.solo)) && (A.patternMode || t.clips?.length));
     const waits = tracks.flatMap(t =>
-      [SDAW.bowed.whenReady(t, A.ctx), SDAW.harp.whenReady(t, A.ctx)]).filter(Boolean);
+      [SDAW.bowed.whenReady(t, A.ctx), SDAW.harp.whenReady(t, A.ctx), SDAW.ensemble.whenReady(t), SDAW.bass?.whenReady(t)]).filter(Boolean);
     tracks.forEach(t => [SDAW.guitarRig, SDAW.pianoRig, SDAW.windRig].forEach(rig => {
       const ready = rig?.whenReady?.(t); if (ready) waits.push(ready);
     }));
@@ -1263,9 +1324,27 @@
     return waits;
   };
 
+  /**
+   * 0.1.67 · TRACK PREVIEW (Score ▶ ❚❚ ■, track-preview.js). popts.audition = { trackIds, from, endTick }:
+   * only those tracks are heard (their own mute / solo buttons are not changed), the song plays straight
+   * from the cursor (no loop, no PAT, no repeat jumps) and stops at endTick, then the cursor returns to
+   * `from`. Any other ▶ (or a stop / an export) ends the preview and the normal mix is back.
+   */
+  A.audition = null;
+  A.endAudition = function () {
+    if (!A.audition) return;
+    A.audition = null;
+    if (A.ctx && !A.offline) SDAW.store.song.tracks.forEach(t => { if (A.chains[t.id]) A.updateTrack(t); });
+  };
   A.play = function (fromTick, popts) {
     A.init();
     if (A.playing || A.preparing) return;
+    const audition = popts && popts.audition;
+    if (!audition && A.audition) A.endAudition();
+    if (audition && !A.offline) {
+      A.audition = { ids: new Set(audition.trackIds), from: audition.from, end: audition.endTick };
+      SDAW.store.song.tracks.forEach(t => { if (A.chains[t.id]) A.updateTrack(t); });
+    }
     if (SDAW.d26?.deferPlay(fromTick,popts)) return;
     // real instruments (Guitar / Piano / Wind Rig) still loading their recordings, amp captures or
     // IRs: wait for them, so the first notes already have the real sound (Stop cancels the wait)
@@ -1296,6 +1375,7 @@
     A.rebuildIndex();
     buildSequence();
     if (popts?.onePass) A.seq = { linear: true, start: 0, end: Math.min(SDAW.store.songTicks(), popts.endTick || SDAW.store.songTicks()) };
+    if (A.audition) A.seq = { linear: true, start: 0, end: Math.max(1, Math.min(SDAW.store.songTicks(), Math.ceil(A.audition.end))) };
     A.playing = true;
     A.startTick = fromTick || 0;
     if (A.patternMode) A.startTick = A.startTick % (A.patternLen || 16);
@@ -1313,13 +1393,21 @@
     });
     const anySolo = SDAW.store.song.tracks.some(x => x.solo);
     applyAutomation(A.startTick, A.startTime, anySolo, true);
-    // A seek or resume inside a merged bow tie starts its remaining sustain at the playhead.
+    // Restore sustained bows and resume a grand-piano take at its current age.
     if (!A.patternMode && A.startTick > 0) {
       const held = [];
       for (const tick of Object.keys(A.index)) {
         if (Number(tick) >= A.startTick) break;
         A.index[tick].forEach(ev => {
-          if (!ev.tied || ev.track.engine !== 'bowed' || ev.note.tech?.pizz || ev.note.tech?.stacc) return;
+          if (!ev.note || ev.note.tech?.pizz || ev.note.tech?.stacc) return;
+          const heldEnsemble = SDAW.ensemble.active(ev.track) && !ev.track.midiOut && !ev.note.tech?.marcato && !ev.note.tech?.trem;
+          const age=A.startTick-Number(tick)-ev.frac;
+          if (ev.track.engine==='pianorig' && !ev.track.midiOut && age>0 && ev.dur-age>.01 &&
+              SDAW.pianoRig.rigOf(ev.track.id)?.eng?.sampler.concert) {
+            held.push({...ev,frac:0,dur:ev.dur-age,pianoAge:age*tickDur()});
+            return;
+          }
+          if (!heldEnsemble && !(ev.tied && ev.track.engine === 'bowed')) return;
           const left = Number(tick) + ev.frac + ev.dur - A.startTick;
           if (left > .001) held.push({ ...ev, frac: 0, dur: left, heldBow: true });
         });
@@ -1334,22 +1422,23 @@
   };
 
   A.stop = function (options) {
+    ensemblePreview++;
     SDAW.d26?.stopWaiting();
     const flush = !!(options && options.flush);
-    if (A.preparing) { clearTimeout(A.prepTimer); A.preparing = false; A.prepId = (A.prepId || 0) + 1; if (flush) A.flushEffectTails(); SDAW.bus.emit('transport', { playing: false }); return; }
-    if (!A.playing) { if (flush) A.flushEffectTails(); return; }
+    if (A.preparing) { clearTimeout(A.prepTimer); A.preparing = false; A.prepId = (A.prepId || 0) + 1; A.endAudition(); if (flush) A.flushEffectTails(); SDAW.bus.emit('transport', { playing: false }); return; }
+    if (!A.playing) { A.endAudition(); if (flush) A.flushEffectTails(); return; }
     // the position must be read while the transport still runs (getTick returns stopTick once stopped)
-    A.stopTick = A.getTick();
+    A.stopTick = options && options.returnTo !== undefined ? options.returnTo : A.getTick();
     A.playing = false;
     clearInterval(A.timer);
     clearTimeout(A.endTimer); A.endTimer = null;
     // silence everything that is still sounding
     const now = A.ctx.currentTime;
-    A.active.forEach(a => { try { a.src.stop(now + 0.03); } catch (e) { /* already stopped */ } });
+    A.active.forEach(a => { try { if (options?.naturalEnd && a.src.finishFlute) a.src.finishFlute(now); else a.src.stop(now + 0.03); } catch (e) { /* already stopped */ } });
     A.active = [];
     if (SDAW.guitarRig) SDAW.guitarRig.stopAll();
     if (SDAW.pianoRig) SDAW.pianoRig.stopAll();
-    if (SDAW.windRig) SDAW.windRig.stopAll();
+    if (SDAW.windRig) options?.naturalEnd ? SDAW.windRig.finishSong() : SDAW.windRig.stopAll();
     if (SDAW.vozViva) SDAW.vozViva.stopAll();
     if (SDAW.midiOut) SDAW.midiOut.panic();
     if (SDAW.desktop && SDAW.desktop.on) { SDAW.desktop.allOff(); SDAW.desktop.transport(false); }
@@ -1359,6 +1448,7 @@
       const ch = A.chains[t.id]; ch.vol.gain.cancelScheduledValues(now); ch.trim.gain.cancelScheduledValues(now); if (ch.pan.pan) ch.pan.pan.cancelScheduledValues(now);
       A.updateTrack(t);
     });
+    A.endAudition();                         // 0.1.67 · the normal mix is back after a track preview
     if (flush) A.flushEffectTails();
     SDAW.bus.emit('transport', { playing: false });
   };
@@ -1372,6 +1462,24 @@
     let lo = 0, hi = tl.length - 1;
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (tl[mid][0] <= now) lo = mid; else hi = mid - 1; }
     return tl[lo][1] + Math.min(0.999, (now - tl[lo][0]) / tickDur());
+  };
+  /**
+   * 0.1.65 · Position that is HEARD now: the scheduled position minus the delay between the audio
+   * engine and the speakers (AudioContext baseLatency + outputLatency, as reported by the browser).
+   * For the playheads and the clock only; playback, recording and stop keep using getTick().
+   */
+  A.outputDelay = function () {
+    if (!A.ctx) return 0;
+    const d = (Number(A.ctx.baseLatency) || 0) + (Number(A.ctx.outputLatency) || 0);
+    return Number.isFinite(d) ? Math.max(0, Math.min(0.5, d)) : 0;
+  };
+  A.heardTick = function () {
+    if (!A.playing || !A.ctx || A.offline) return A.getTick();
+    const tl = A.tl, at = A.ctx.currentTime - A.outputDelay();
+    if (!tl || !tl.length || at < tl[0][0]) return A.startTick;
+    let lo = 0, hi = tl.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (tl[mid][0] <= at) lo = mid; else hi = mid - 1; }
+    return tl[lo][1] + Math.min(0.999, (at - tl[lo][0]) / tickDur());
   };
   /** Song tick that was (or will be) heard at a given AudioContext time */
   A.tickAtTime = function (time) {
