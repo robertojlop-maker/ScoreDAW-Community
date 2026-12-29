@@ -317,6 +317,8 @@
       rig ? el('div', { class: 'model-desc' }, '🎸 This track has its own amp, cabinet and effects in the Guitar Rig. Pedals switched on here are added after it.') : null,
       prig ? el('div', { class: 'model-desc' }, '🎹 This track has its own effects in the Piano Rig. Pedals switched on here are added after it.') : null,
       wrig ? el('div', { class: 'model-desc' }, '🎷 This track has its own microphone, room and effects in the Wind Rig. Pedals switched on here are added after it.') : null,
+      // 0.1.83 · the realistic pedalboard window (fx-studio-panel.js)
+      SDAW.fxPanel ? el('button', { class: 'btn small primary', style: { width: '100%', margin: '2px 0 6px' }, 'data-help': 'Open this track\'s pedalboard in the FX Studio window: real-looking pedals, footswitches, presets, live meters', onclick: () => SDAW.fxPanel.open(t.id, ins.pedal) }, '🎛 Open FX Studio (pedalboard window)') : null,
       pedals,
       el('div', { class: 'chain-label', 'data-help': 'Signal order of this track: the Guitar Rig (when the track has one) first, then the pedals that are on' },
         (rigFx && rigFx.parts.length ? '🎸 Guitar Rig (' + rigFx.parts.join(' · ') + ') → ' : '') + chain),

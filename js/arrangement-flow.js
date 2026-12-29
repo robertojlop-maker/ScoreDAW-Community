@@ -299,6 +299,8 @@
        record.bridges.push({bar:sec.start+1,kind:'original'});continue;
      }
      let kind=choose('passage',['original','thin','lift','answer',...(bass&&dr?['pulse']:[])]);
+     // Automated salsa bridges keep the full rhythm section under the sonero.
+     if(genre==='Salsa'&&(!o.passage||o.passage==='auto'))kind='original';
      if(o.lyricSheet&&D.lyricSheet)kind=D.lyricSheet.bridge(o,sec,kind);   // 0.1.65 · a sung bridge keeps its voices
      const a=sec.start*B,b=a+sec.length*B,m=a+Math.max(1,Math.floor(sec.length/2))*B;
      const beds=band.filter(t=>t.type!=='drums'&&t!==bass&&alive(t,a,m));

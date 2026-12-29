@@ -124,6 +124,7 @@
    return n;
  };
  B.rhythm=function(line,span,kind,row,song){
+   const o=song.gen?.opts,caribe=o?.lyricLanguage==='es-419'&&D.latin?.pr10?.(o.realisticSinger,o.esDiction);
    const grid=6,budget=Math.floor(span*grid+1e-6),hz=song.tempo/15*grid;
    const seed=hash(song.gen.seed,kind+'|'+row),hook=kind==='chorus';
    const last=line.length-1;
@@ -141,11 +142,17 @@
      const attack=consonant==='x'||consonant==='r'?.044:consonant==='b'?.022:0;
      const difficult=.030*Math.max(0,onset-1)+.034*close+attack;
      let t=(.218+difficult+(weak?-.017:u.stress?.146:.002))*rubato*beats[i%4];
+     // El acento también se expresa con intensidad. Reservar el sostén para la cadencia.
+     if(caribe){
+       const nextWord=line[i+1]&&!line[i+1].index;
+       const motion=(weak?-.013:u.stress?.041:0)+(nextWord?.024:0);
+       t=(.218+difficult+motion)*rubato*beats[i%4];
+     }
      if(line[i+1]?.breakBefore)t+=.072;
      if(i===heavy){
-       const normal=heavy<last?.46:.71;
+       const normal=caribe?(heavy<last?.36:.45):heavy<last?.46:.71;
        t=Math.max(t,(normal+[.03,.14,.32,.44,.20,.06][(seed>>>5)%6]+(hook?.18:0))*tempo);
-     }else if(i===last)t=Math.max(t,(.32+.075*((seed>>>7)%4))*tempo);
+     }else if(i===last)t=Math.max(t,(caribe?.23+.035*((seed>>>7)%4):.32+.075*((seed>>>7)%4))*tempo);
      low.push(Math.ceil((.165+difficult+Math.min(1,onset)*.019)*hz-1e-6));
      aim.push(t*hz);
    }

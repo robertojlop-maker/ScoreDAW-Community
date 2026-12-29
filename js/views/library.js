@@ -86,7 +86,8 @@
     tabs.innerHTML = '';
     TABS.filter(t => !t.desktop || (SDAW.desktop && SDAW.desktop.on)).forEach(t => tabs.appendChild(el('div', {
       class: 'lib-tab' + (lib.tab === t.id ? ' active' : ''), 'data-help': 'Library: ' + t.label,
-      onclick: () => { lib.tab = t.id; lib.render(); }
+      // 0.1.83 · the Effects tab opens the FX Studio window (the realistic pedalboard of the selected track)
+      onclick: () => { lib.tab = t.id; lib.render(); if (t.id === 'effects' && SDAW.fxPanel) SDAW.fxPanel.open(); }
     }, [el('span', { class: 'ico' }, t.ico), t.label])));
 
     const list = $('#libList');
@@ -163,6 +164,12 @@
     }
 
     if (lib.tab === 'effects') {
+      // 0.1.83 · the effects live in the FX Studio window; the list below stays for drag & drop
+      if (SDAW.fxPanel) list.appendChild(el('div', { class: 'fx-lib-card' }, [
+        el('b', {}, '🎛 FX STUDIO'),
+        el('span', {}, 'The pedalboard of the selected track: real-looking pedals, footswitches, presets and live meters.'),
+        el('button', { class: 'btn primary', 'data-help': 'Open the pedalboard window of the selected track', onclick: () => SDAW.fxPanel.open() }, '🎛 Open the pedalboard')
+      ]));
       const fx = CONFIG.library.effects.filter(f => match(f) && favOk('fx:' + f));
       list.appendChild(group('Effects', '✨', fx.map(f => item({
         key: 'fx:' + f, name: f, source: 'FX',

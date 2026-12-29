@@ -517,6 +517,7 @@
         m.secDb??={};
         m.secDb[id]=(m.secDb[id]??m.roleDb)-(role==='melody'?5:1.5);
       }
+      if(song.gen?.salsaBand)SDAW.salsaBand?.balance(song,t);
       delete t.mixLevel.pts;
     });
   }

@@ -670,6 +670,7 @@
       o.frequency.setValueAtTime(f0, time); o.frequency.exponentialRampToValueAtTime(f1, time + decay * 0.6);
       o.connect(env(ch.input, time, peak * v, 0.001, 0, decay)); o.start(time); o.stop(time + decay + 0.05);
     };
+    if(track.params?.salsaKit&&SDAW.salsaBand?.hit(track.params.salsaKit,row,v,tone,noiseHit))return;
     switch (row) {
       case 'kick':  tone(150, 42, 1.0, 0.45); noiseHit('lowpass', 1200, 1, 0.15, 0.02); break;
       case 'snare': tone(220, 160, 0.35, 0.12, 'triangle'); noiseHit('bandpass', 2200, 0.7, 0.6, 0.18); break;

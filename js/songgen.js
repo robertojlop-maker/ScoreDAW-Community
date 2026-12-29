@@ -342,6 +342,7 @@
       const list = only.length && R.chance(0.6) ? only : intros;
       out.intro = list.length ? R.pick(list).c : out.chorus;
     }
+    if(style.salsaBand)return SDAW.salsaBand.harmony(out,mode,chosen,seed,lens);
     const endings = SG.progsFor(style, 'outro', mode);
     const outro = (style.profile?.romantic||style.balladFamily||style.band==='satriani') && endings.length ? R.pick(endings) : endings[0];
     if ((style.profile?.romantic||style.balladFamily) && chosen?.outro && chosen.outro !== 'auto') out.outro = chosen.outro;
@@ -919,6 +920,8 @@
     let st = SDAW.STYLES[opts.genre] || SDAW.STYLES.Pop;
     if (st.types) st = SG.typedStyle(st, SG.typeOf(st, opts));
     if(st.jazz)st=SDAW.jazzStudio.decorate(st);
+    if(SDAW.soneo.enabled(opts))st={...st,structures:SDAW.soneo.structures};
+    if(opts.genre==='Salsa'&&SDAW.salsaBand.enabled(opts))st=SDAW.salsaBand.style(st,opts);
     const reference = opts.ref || st.reference;
     if (reference && (!st.band || st.reference)) st = SG.applyRef(st, reference, opts.mode, opts.seed || 1);
     return st;
@@ -946,8 +949,8 @@
     return o;
   }
   SG.balladDefaults = balladDefaults;
-  const boleroVoices=['pablo08','jose08','tropical04','tropical06','profunda02'];
-  const spanishInstrumentals=new Set(['Salsa','Merengue','Bachata','Reggaeton','Cumbia']);
+  const boleroVoices=['pablo08','jose08','tropical04','tropical06','profunda02','sonero10'];
+  const spanishInstrumentals=new Set(['Merengue','Bachata','Reggaeton','Cumbia']);
   const balladVoices=['soul01','diva01j','power01c'],rockVoices=['m26','arena04f'];
   // The rock range planner also serves blues and pop performers. Select only
   // the rock arrangements rather than every style that happens to use it.
@@ -994,7 +997,7 @@
       return o;
     }
     if(SDAW.latin){
-      if(o.genre==='Bolero')o.lyricLanguage??='es-419';
+      if(o.genre==='Bolero'||o.genre==='Salsa')o.lyricLanguage??='es-419';
       SDAW.latin.change(o,SDAW.latin.language(o),false);
     }
     if(o.realisticSinger==='off')o.lyricsId='off';
@@ -1100,7 +1103,7 @@
   SG.genrePreset = function (genre, seed, type) { return SG.startDefaults(balladDefaults(genrePresetOf(genre, seed, type))); };
   function genrePresetOf(genre, seed, type) {
     if (SDAW.jazzStudio?.isJazz(genre)) return Object.assign(SG.defaults(genre,seed,type),{extras:[],ending:'auto'});
-    if(genre==='Joe Satriani'||genre==='Bolero')return {...SG.variedDefaults(genre,seed,type),extras:[],ending:'auto'};
+    if(genre==='Joe Satriani'||genre==='Bolero'||genre==='Salsa')return {...SG.variedDefaults(genre,seed,type),extras:[],ending:'auto'};
     const base = SDAW.STYLES[genre];
     if(base.balladFamily && (!type||type==='auto')){
       const v=SG.variedDefaults(genre,seed);
@@ -1167,6 +1170,11 @@
     const guitarGenre = st.tracks.some(t => t.lead && /Guitar|Requinto/i.test(t.inst));
     const offs = guitarGenre ? [0, 0, 5, -5, 7, -2] : [0, 0, 5, -5, 7, 2, -2, 3];
     o.key = ((o.key + R.pick(offs)) % 12 + 12) % 12;
+    if(genre==='Salsa'){
+      o.mode=SDAW.salsaBand.mode(o.seed);
+      o.key=SDAW.salsaBand.key(o.seed,o.mode);
+      if(o.vocals==='singer'&&o.tracks.lead)o.tracks.lead.on=SDAW.salsaBand.flute(o.seed);
+    }
     const [lo, hi, mid] = st.tempo;
     o.tempo = Math.round(Math.max(lo, Math.min(hi, mid + (R.next() * 2 - 1) * Math.min(mid - lo, hi - mid, mid * 0.08))));
     // an engine with its own idea pools (Symphonic: key, mode, tempo and form per character)
@@ -1558,7 +1566,7 @@
     const plan = st.classical ? null : SG.vocalPlan(opts);
     let secs = SG.parseStructure(st.structures[opts.structure] || st.structures.Standard);
     secs=SDAW.balladSolo.form(opts,secs,!!plan);
-    if(!st.classical)secs=SDAW.arrangeFlow.form(secs,opts);
+    if(!st.classical&&!SDAW.soneo.enabled(opts))secs=SDAW.arrangeFlow.form(secs,opts);
     // 0.1.65 · with a Lyric Sheet the form is the list of its parts, exactly in that order
     if(plan&&opts.lyricSheet&&SDAW.lyricSheet){secs=SDAW.lyricSheet.form({...opts,tempo:song.tempo});SDAW.lyricSheet.adjustPlan(plan,opts);}
     song.vocals = plan ? { gender: plan.gender, choir: plan.choirMode, voices: plan.voices } : null;
@@ -1669,10 +1677,11 @@
           melody: leadish ? (sp.lead ? Object.assign({}, opts.melody, SG.planActive(opts.leadPlan) ? { plan: Object.assign({}, opts.leadPlan) } : {}) : Object.assign({}, opts.melody, sp.mel || {})) : null
         });
       });
-      let finale=SDAW.arrangeFlow.finale(opts,st,secs,song.tracks,specs);
+      const salsaEnd=st.salsaBand&&(!opts.closeStyle||opts.closeStyle==='auto')&&(!opts.ending||opts.ending==='auto');
+      let finale=salsaEnd?'original':SDAW.arrangeFlow.finale(opts,st,secs,song.tracks,specs);
       if(opts.lyricSheet&&SDAW.lyricSheet)finale=SDAW.lyricSheet.finale(opts,finale);
       const bluesClose=SDAW.bluesPhrasing.canClose(song, opts, st, secs, finale);
-      if (!song.gen.jazz&&!bluesClose&&!secs.at(-1)?.coda&&!['hit','solo','sing','reply'].includes(finale)) sustainEnding(song, specs);
+      if (!salsaEnd&&!song.gen.jazz&&!bluesClose&&!secs.at(-1)?.coda&&!['hit','solo','sing','reply'].includes(finale)) sustainEnding(song, specs);
       // Part Director cells, expression, resolution, key change (maestro-hooks.js)
       if (SDAW.maestro && SDAW.maestro.afterParts) SDAW.maestro.afterParts(song, opts, st, secs);
       const flow=SDAW.arrangeFlow.prepare(song,opts,st,specs,secs,finale);
@@ -1830,16 +1839,23 @@
       if(vox?.params?.vv?.voice==='m26'&&['balanced','direct'].includes(d26Default))vox.params.vv.d26Mode=d26Default;
       SDAW.balladSolo.arrange(song,opts,secs,vox,specs);
       SDAW.balladSolo.closeSong(song,opts,specs,vox,finale);
-      if(opts.lyricLanguage==='es-419'&&vox)vox.lyricLanguage='es-419';
+      if(opts.lyricLanguage==='es-419'&&vox){
+        vox.lyricLanguage='es-419';
+        if(opts.esDiction&&vox.params?.vv)vox.params.vv.esDiction=opts.esDiction;
+      }
       if(opts.genre==='Bolero')SDAW.bolero.voice(song,opts,secs,vox);
       SDAW.balladDuet.arrange(song,opts,secs,vox,opts.lyricSheet&&SDAW.lyricSheet?SDAW.lyricSheet.duetRole(song,opts):undefined);
       SDAW.balladPrelude(song,opts,secs);
-      if(plan?.voices) SDAW.backingVocals.arrange(song,opts,specs);
+      if(plan?.voices||SDAW.soneo.enabled(opts)) SDAW.backingVocals.arrange(song,opts,specs);
       if(opts.lyricSheet&&SDAW.lyricSheet)SDAW.lyricSheet.finish(song,opts);
       if(song.gen.balladScene) SDAW.balladDynamics.build(song,opts,secs);
       if(jsNew)jsPerformance(song,st,opts);
       if(song.gen.jazz)SDAW.jazzStudio.arrange(song,opts,st,secs,specs);
       SDAW.phrasing.finishLeads(song,opts,st,secs,specs);
+      if(opts.lyricLanguage==='es-419'&&['pr10','pr10q'].includes(opts.esDiction)){
+        for(const t of song.tracks)if(t.engine==='vozviva'&&t.params?.vv&&SDAW.latin.track(t))t.params.vv.esDiction=opts.esDiction;
+      }
+      if(st.salsaBand)SDAW.salsaBand.write(song,opts,st);
       if (SDAW.mixBalance) SDAW.mixBalance.plan(song, specs);
     } finally { s.song = prev; }
     return SDAW.guitarPlay.finish(song);
@@ -1900,7 +1916,7 @@
     let chosenSinger=false;
     function keepSinger(next){
       if(spanishInstrumentals.has(next.genre))return withVocalDefaults(next);
-      if(next.genre==='Bolero'&&o.genre!==next.genre)chosenSinger=false;
+      if((next.genre==='Bolero'||next.genre==='Salsa')&&o.genre!==next.genre)chosenSinger=false;
       const fromBallad=SDAW.balladDuet.supports(o.genre),toBallad=SDAW.balladDuet.supports(next.genre);
       // 0.1.62: entering Ballad / Romantic Soul Ballad from another style → its own defaults (duet, Extended)
       if(toBallad&&!fromBallad){chosenSinger=false;return next;}
@@ -1911,7 +1927,7 @@
         if(o.voice)next.voice=o.voice;
         if(SG.styleOf(next).structures?.[o.structure])next.structure=o.structure;
       }
-      if(o.vocals==='singer'&&next.vocals==='singer'){for(const k of ['backingStyle','backingCast'])if(o[k])next[k]=o[k];
+      if(o.vocals==='singer'&&next.vocals==='singer'&&(next.genre!=='Salsa'||o.genre==='Salsa')){for(const k of ['backingStyle','backingCast'])if(o[k])next[k]=o[k];
         if(next.genre===o.genre||fromBallad&&toBallad){next.lyricLanguage=o.lyricLanguage;next.lyricsId=o.lyricsId;}
       }
       // 0.1.65 · your Lyric Sheet stays chosen when the style, artist or kind of song changes
@@ -2024,7 +2040,7 @@
       c1.appendChild(row('Form', el('select', { 'data-order': 'keep', onchange: e => { o.structure = e.target.value; render(); } }, Object.keys(st.structures).map(k => el('option', { value: k, selected: o.structure === k ? true : null }, k)))));
       const baseForm = SG.parseStructure(st.structures[o.structure]);
       const sheetForm = !st.classical&&!chordSolo&&o.lyricsId==='sheet'&&SDAW.lyricSheet?.active(o);
-      const secs = sheetForm?SDAW.lyricSheet.form(o):st.classical||chordSolo?baseForm:SDAW.arrangeFlow.form(SDAW.balladSolo.form(o,baseForm,!!SG.vocalPlan(o)),o);
+      const secs = sheetForm?SDAW.lyricSheet.form(o):st.classical||chordSolo||SDAW.soneo.enabled(o)?baseForm:SDAW.arrangeFlow.form(SDAW.balladSolo.form(o,baseForm,!!SG.vocalPlan(o)),o);
       if(sheetForm)c1.appendChild(SDAW.lyricSheet.formNote(o));
       if(SDAW.jazzStudio?.eligible(o,st)&&secs.at(-1)?.type==='outro'){
         const n=SG.endingFor(o,st)?.bars.length||1;
@@ -2079,7 +2095,11 @@
               },'Singing sound',automatic,o.lyricLanguage)));
               c1.appendChild(SDAW.vozViva.guide(id));
               if(duet)SDAW.balladDuet.partnerPicker(c1,o,id,row,render);
-              const detail=spanish?(id==='latino06'?'Español latino · Clara ES06. ':SDAW.latin.es09(id)?'Español latino · ES09. ':SDAW.latin.esOnly(id)?'Español latino · ES08. ':'ES06 · Spanish with this voice is experimental. '):o.realisticSinger==='auto'?'':
+              if(spanish&&(SDAW.desktop?.info?.latin10||SDAW.latin.pr10(id,o.esDiction))){
+                c1.appendChild(row('Dicción',SDAW.latin.diction(id,o.esDiction,v=>{o.esDiction=v;render()},false,true)));
+                if(o.esDiction==='pr10q')c1.appendChild(el('div',{class:'st-note'},'Compara hasta tres tomas por frase. La preparación tarda más.'));
+              }
+              const detail=spanish?(SDAW.latin.pr10(id,o.esDiction)?'Español de Puerto Rico · ES10. ':id==='latino06'?'Español latino · Clara ES06. ':SDAW.latin.es09(id)?'Español latino · ES09. ':SDAW.latin.esOnly(id)?'Español latino · ES08. ':'ES06 · Spanish with this voice is experimental. '):o.realisticSinger==='auto'?'':
                 id==='power01c'?'Power · open vowels and expressive highs. ':
                 id==='blues02c'?'Blues · gritty lead and strong highs. ':
                 id==='soul01'?(o.genre==='Blues'?'Soul · full blues highs. ':'Soul · lyrical phrasing. '):

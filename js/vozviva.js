@@ -18,6 +18,7 @@
       {id:'diva01j',name:'Diva Singer · V01 J',role:'English',mode:'female',range:[55,81]},
       {id:'power01c',name:'Power Singer · W01',role:'English',mode:'female',range:[57,78]},
       {id:'blues02c',name:'Blues Singer · B02 C',role:'English',mode:'male',range:[46,69]},
+      {id:'sonero10',name:'Sonero boricua · 10',role:'Español latino',mode:'male',range:[49,66]},
       {id:'tropical04',name:'Tenor tropical · 04',role:'Español latino',mode:'male',range:[50,71]},
       {id:'tropical06',name:'Tenor tropical · 06 seca',role:'Español latino',mode:'male',range:[50,71]},
       {id:'profunda02',name:'Voz profunda · 02',role:'Español latino',mode:'male',range:[46,69]},
@@ -49,6 +50,7 @@
     diva01j:['Diva','Airy entrances and agile, flowing runs'],
     power01c:['Power','Open vowels and powerful, full high notes'],
     blues02c:['Blues','Deep, raspy tone with strong upper notes'],
+    sonero10:['Sonero boricua','Español de Puerto Rico · Voz masculina de centro cálido, ataque rítmico y finales con vibrato ocasional.'],
     tropical04:['Tenor tropical','Español latino · Tenor expresivo, de timbre claro y vibrato discreto. Voz inicial del bolero.'],
     tropical06:['Tenor tropical','Español latino · Voz más seca. Marca las consonantes y separa más las palabras.'],
     profunda02:['Voz profunda','Español latino · Barítono cálido. Deja respirar las vocales y articula los finales con suavidad.'],
@@ -112,7 +114,7 @@
     const seed=Number(options.seed)||1, arc=options.vocalArc||'natural';
     if(arc==='off')return [lo,hi];
     const lift=arc==='dramatic'?2:Math.abs(seed)%3;
-    const top=['tropical04','tropical06'].includes(singer.id)?69+lift:singer.id==='pablo08'?68+lift:['jose08','profunda02'].includes(singer.id)?67+lift:singer.id==='power01c'?76+lift:singer.id==='blues02c'?67+lift:singer.id==='diva01j'?75+lift:singer.id==='arena04f'?71+lift:
+    const top=singer.id==='sonero10'?64+lift:['tropical04','tropical06'].includes(singer.id)?69+lift:singer.id==='pablo08'?68+lift:['jose08','profunda02'].includes(singer.id)?67+lift:singer.id==='power01c'?76+lift:singer.id==='blues02c'?67+lift:singer.id==='diva01j'?75+lift:singer.id==='arena04f'?71+lift:
       singer.id==='soul01'?(/blues/i.test(options.genre||'')?68:67)+lift:hi;
     return [lo,Math.min(hi,top)];
   };
@@ -383,7 +385,7 @@
     const pop=SDAW.latin?.track(track)||['p03b','soul01','arena04f','diva01j','power01c','blues02c'].includes(track.params?.vv?.voice);
     notes.forEach(n => {
       const split=pop&&cur&&(!SDAW.latin?.track(track)||!n.lyricExtend)&&n.lyricIndex===0&&n.start>=curEnd-.005&&
-        (cur.at(-1).lineEnd||boundaries.some(b=>b>cur.at(-1).start+.001&&b<=n.start+.001));
+        (cur.at(-1).lineEnd||(!(track.soneo&&SDAW.store.song.gen?.soneo?.version>=2)&&boundaries.some(b=>b>cur.at(-1).start+.001&&b<=n.start+.001)));
       if (!cur || split || n.start - curEnd >= CONFIG_VV.phraseGapSec || crosses(cur[cur.length - 1].tick, n.tick)) { cur = []; groups.push(cur); curEnd = -Infinity; }
       cur.push(n); curEnd = Math.max(curEnd, n.start + n.dur);
     });

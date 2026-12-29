@@ -7,7 +7,18 @@
  L.fromId=id=>D.spanishLyrics?.some(e=>e.id===id)?ES:'en';
  L.language=o=>L.norm(o?.lyricSheet?.language || L.byId(o?.lyricsId)?.language || o?.lyricLanguage);
  L.es09=id=>id==='tropical04'||id==='tropical06'||id==='profunda02';
- L.esOnly=id=>L.es09(id)||id===singer||id==='pablo08'||id==='jose08';
+ L.pr10=(id,choice)=>id==='sonero10'||choice==='pr10'||choice==='pr10q';
+ L.diction=(id,choice,change,disabled=false,song=false)=>{
+   const active=L.pr10(id,choice)?(choice==='pr10q'?'pr10q':'pr10'):choice==='pr'&&!L.es09(id)?'pr':'mx';
+   const ordinary=song?'Del cantante':({tropical04:'Natural · 04',tropical06:'Seca · 06',profunda02:'Suave · 02'})[id]||'Clara';
+   const options=id==='sonero10'?[]:L.es09(id)||song?[['mx',ordinary]]:[['mx',ordinary],['pr','Ligada']];
+   if(D.desktop?.info?.latin10||active.startsWith('pr10'))options.push(['pr10','Puerto Rico']);
+   if(D.desktop?.info?.latin10Review||active==='pr10q')options.push(['pr10q','Puerto Rico · revisar tomas']);
+   return D.el('select',{'aria-label':song?'Dicción de la canción':'Dicción en español','data-order':'keep',disabled,
+     title:'Revisar tomas compara la claridad de las frases. Puede tardar más.',onchange:ev=>change(ev.target.value)},
+     options.map(([value,label])=>D.el('option',{value,selected:value===active?true:null},label)));
+ };
+ L.esOnly=id=>id==='sonero10'||L.es09(id)||id===singer||id==='pablo08'||id==='jose08';
  L.track=t=>t?.lyrics?.language===ES||(!t?.lyrics?.language&&t?.lyricLanguage===ES)||L.esOnly(t?.params?.vv?.voice);
  L.can=(id,lang)=>lang===ES?id!=='m26':!L.esOnly(id);
  L.bank=lang=>lang===ES?D.spanishLyrics||[]:D.LYRIC_LIBRARY||[];
@@ -17,8 +28,16 @@
  L.doc=entry=>({libraryId:entry.id,title:entry.title,language:L.norm(entry.language),category:L.info(entry.id)?.category,
    sections:D.deepCopy(entry.sections),text:D.lyrics.textOf(entry)});
  L.pick=(seed,genre,hash)=>{
-   const pool=L.bank(ES).filter(e=>L.info(e.id)?.category!=='christmas');
+   const pool=L.bank(ES).filter(e=>!e.montuno&&L.info(e.id)?.category!=='christmas');
    const n=hash(String(seed||1)+'|'+genre+'|es-419');
+   if(genre==='Salsa'){
+     const salsa=L.bank(ES).filter(e=>e.montuno);
+     // Mix neighboring numeric seeds before selecting a book.
+     let x=n;
+     x=Math.imul(x^(x>>>16),0x7feb352d);
+     x=Math.imul(x^(x>>>15),0x846ca68b);
+     if(salsa.length)return salsa[((x^(x>>>16))>>>0)%salsa.length];
+   }
    const romantic=/bolero|ballad|soul/i.test(genre||'');
    const preferred=pool.filter(e=>/bolero/i.test(e.genre||'')||/love|romance|amor|memoria|nostalgia|pareja/i.test(e.theme||''));
    const list=romantic && preferred.length>3 && n%4!==0?preferred:pool;
@@ -37,9 +56,10 @@
      // Keep a deliberate Auto draw or the singer of a saved project. The new
      // Spanish bolero starts with the tropical tenor if the profile is installed.
      const initial=replace||o.realisticSinger!=='auto';
-     o.realisticSinger=o.genre==='Bolero'?(initial&&D.d26?.hasSinger('tropical04')?'tropical04':'auto'):singer;
+     o.realisticSinger=o.genre==='Salsa'&&D.d26?.hasSinger('sonero10')?'sonero10':o.genre==='Bolero'?(initial&&D.d26?.hasSinger('tropical04')?'tropical04':'auto'):singer;
      delete o.autoSinger;
    }
+   if(!es)delete o.esDiction;
    if(!es&&L.esOnly(o.realisticSinger)){delete o.realisticSinger;delete o.autoSinger;}
    if(!L.can(o.duetSinger,o.lyricLanguage)||o.duetSinger===o.realisticSinger)delete o.duetSinger;
    return o;
@@ -112,7 +132,7 @@
           lyric:held?'':n.lyric||u.text,es:{units:[u],stressed:u.stressed,release:true}});
      }
      const last=notes.at(-1);
-     return {start,end:round(start+last.beat+last.length),seed:p.project.seed,notes};
+     return {start,end:round(start+last.beat+last.length),seed:p.project.seed,notes,...(track.soneo?{soneo:true}:{})};
    });
    return {format:'ScoreDAW-ES06-1',language:ES,timeUnit:'seconds',sampleRate:24000,
            title:D.store.song.title,tempo:D.store.song.tempo,track:track.name,lines};

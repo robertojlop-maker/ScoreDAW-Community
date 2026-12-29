@@ -52,20 +52,21 @@
  };
  if(link)api.check().then(()=>{if(S()?.song?.tracks&&D.inspector&&api.is(S()?.selTrack?.()))D.inspector.render()});
  const studio=t=>D.vozViva.studioSinger(t?.params?.vv?.voice);
- const samples={tropical04:'tropical-04',tropical06:'tropical-06',profunda02:'profunda-02',pablo08:'pablo-es08b',jose08:'jose-es08a',latino06:'latino-es06',p03b:'pop-p03b',soul01:'soul-b01',arena04f:'arena-a04f',diva01j:'diva-v01j',power01c:'power-w01c',blues02c:'blues-b02c'};
+ const samples={sonero10:'sonero-10',tropical04:'tropical-04',tropical06:'tropical-06',profunda02:'profunda-02',pablo08:'pablo-es08b',jose08:'jose-es08a',latino06:'latino-es06',p03b:'pop-p03b',soul01:'soul-b01',arena04f:'arena-a04f',diva01j:'diva-v01j',power01c:'power-w01c',blues02c:'blues-b02c'};
  const soul=t=>t?.params?.vv?.voice==='soul01';
  const pop=t=>t?.params?.vv?.voice==='p03b';
  const nameOf=t=>D.vozViva.singer(t?.params?.vv?.voice).name;
  api.is=t=>t?.engine==='vozviva' && (t.params?.vv?.voice===engine||soul(t)||pop(t)||studio(t)||D.latin?.esOnly(t.params?.vv?.voice)||t.params?.vv?.voice==='latino06');
  api.activeSinger=()=>job?nameOf(job.t):'';
  api.stopPreview=()=>stopPreview();
- const capabilities={tropical04:'tropicalSinger',tropical06:'tropicalSinger',profunda02:'deepSinger',pablo08:'pabloSinger',jose08:'joseSinger',latino06:'spanishSinger',soul01:'soulSinger',p03b:'popSinger',arena04f:'arenaSinger',diva01j:'divaSinger',power01c:'powerSinger',blues02c:'bluesSinger'};
+ const capabilities={sonero10:'soneroSinger',tropical04:'tropicalSinger',tropical06:'tropicalSinger',profunda02:'deepSinger',pablo08:'pabloSinger',jose08:'joseSinger',latino06:'spanishSinger',soul01:'soulSinger',p03b:'popSinger',arena04f:'arenaSinger',diva01j:'divaSinger',power01c:'powerSinger',blues02c:'bluesSinger'};
  api.hasSinger=id=>id===engine?api.available():!!(Object.hasOwn(capabilities,id)&&(native()?D.desktop.info[capabilities[id]]:alive&&webSingers[id]));
- api.canRender=t=>api.hasSinger(t.params.vv.voice)&&(!spanish(t)||api.hasSinger('latino06'));
+ api.canRender=t=>api.hasSinger(t.params.vv.voice)&&(!spanish(t)||api.hasSinger('latino06'))&&(!pr10(t)||!!D.desktop?.info?.[t.params.vv.esDiction==='pr10q'?'latin10Review':'latin10']);
  api.dry=t=>api.is(t)&&t.params.vv.d26Fx!==true;
  api.cast=opts=>opts?.vocals!=='instrumental';
  const es09=t=>D.latin?.es09?.(t.params?.vv?.voice);
- const modeOf=t=>es09(t)?'es09:'+t.params.vv.voice:spanish(t)?(t.params.vv.esDiction==='pr'?'es06:pr':'es06:mx'):studio(t)?t.params.vv.voice+':raw':soul(t)?'soul:'+D.vozViva.soulMode(t.params.vv):pop(t)?'pop:'+D.vozViva.popMode(t.params.vv):['studio','rock','quick','direct','balanced'].includes(t.params.vv.d26Mode)?t.params.vv.d26Mode:'studio';
+ const pr10=t=>spanish(t)&&D.latin.pr10(t.params.vv.voice,t.params.vv.esDiction);
+ const modeOf=t=>pr10(t)?(t.params.vv.esDiction==='pr10q'?'es10q:':'es10:')+t.params.vv.voice:es09(t)?'es09:'+t.params.vv.voice:spanish(t)?(t.params.vv.esDiction==='pr'?'es06:pr':'es06:mx'):studio(t)?t.params.vv.voice+':raw':soul(t)?'soul:'+D.vozViva.soulMode(t.params.vv):pop(t)?'pop:'+D.vozViva.popMode(t.params.vv):['studio','rock','quick','direct','balanced'].includes(t.params.vv.d26Mode)?t.params.vv.d26Mode:'studio';
  const tracks=()=>S()?.song?.tracks||[];
  const valid=(t,id)=>!!(id&&t&&(t.d26?.singer||engine)===t.params?.vv?.voice&&t.d26?.sampleId===id&&t.d26?.version===version&&S().song.samples?.some(s=>s.id===id));
  // Compare all phonemes, note values, performance dynamics and absolute times. Ignore mixing controls.
@@ -552,7 +553,10 @@
      });
    };
    const set=(k,v)=>{
-     S().mutate(nameOf(t)+' · settings',()=>{t.params.vv[k]=v});
+     S().mutate(nameOf(t)+' · settings',()=>{
+       t.params.vv[k]=v;
+       if(k==='esDiction'&&t.styleTrack==='vox'&&S().song.gen?.opts)S().song.gen.opts.esDiction=v;
+     });
      document.querySelector('dialog.family-panel[open]')?.dispatchEvent(new Event('d26refresh'));
    };
    const status=busy?job.message:ready?t.d26.phrases+(t.d26.phrases===1?' phrase':' phrases')+' · ready to play'+(t.d26.attempts!=null?' · '+t.d26.attempts+' takes':'')+((t.d26.wallSeconds??t.d26.renderSeconds)!=null?' · rendered in '+clock(t.d26.wallSeconds??t.d26.renderSeconds):''):missing?'Write a melody, then add lyrics below.':!here?'New takes need the local Windows profile. Saved performances play here.':t.d26?'The singer, notes or lyrics changed. Sing again.':'Play prepares your voice locally. Allow a few minutes.';
@@ -564,9 +568,7 @@
        S().mutate('Mute unprepared vocals',()=>{for(const tr of tracks())if(api.is(tr)&&!api.fresh(tr)){tr.mute=true;tr.solo=false}});
        D.toast('Unprepared vocals muted. Press Play for the backing. Undo to restore.');
      }},'Mute unprepared vocals'):null,
-     es09(t)?e('p',{class:'d26-register'},t.params.vv.voice==='tropical06'?'Dicción seca · 06':t.params.vv.voice==='tropical04'?'Dicción natural · 04':'Dicción suave · 02'):
-     spanish(t)?e('select',{'aria-label':'Dicción en español','data-order':'keep',disabled:busy,onchange:ev=>set('esDiction',ev.target.value)},
-       [['mx','Clara'],['pr','Ligada']].map(([v,label])=>e('option',{value:v,selected:mode==='es06:'+v?true:null},label))):
+     spanish(t)?D.latin.diction(t.params.vv.voice,t.params.vv.esDiction,v=>set('esDiction',v),busy):
      t.params.vv.voice==='power01c'?e('select',{'aria-label':'Power Singer performance','data-order':'keep',disabled:busy,onchange:ev=>set('powerTone',ev.target.value)},
        [['plus','C+ · Open vowels / expressive highs'],['original','C · Original open vowels']].map(([v,label])=>e('option',{value:v,selected:v===(t.params.vv.powerTone==='original'?'original':'plus')?true:null},label))):
      studio(t)?e('p',{class:'d26-register'},'Natural · automatic register'):
@@ -589,7 +591,7 @@
      e('small',{},api.dry(t)?'Dry lab sound · no added effects':'Pedals and sends active'),
      ready&&t.d26.review?.length?e('small',{class:'d26-listen-for'},'Check by ear · '+t.d26.review.join(', ')):null,
      e('details',{},[e('summary',{},'How it works'),
-       e('p',{},es09(t)?'Cambia de cantante en el selector de voz para comparar las interpretaciones. Se conservan las notas y la letra. Pulsa Play para escuchar la nueva toma.':spanish(t)?'Español latino · Clara conserva la articulación de la prueba. Ligada suaviza algunos enlaces. Cambiar la dicción conserva la letra y las notas.':t.params.vv.voice==='power01c'?'C+ shapes long high vowels. Choose C to hear the original tone. Both keep your written notes and lyrics.':t.params.vv.voice==='blues02c'?'Blues Singer uses a warm low register and a stronger upper register. Try a new take for a different articulation.':studio(t)?'The register follows each phrase. The dry take keeps the original audition tone without the extra harmonic adjustment.':soul(t)?'Auto · Blues uses firm B02 A highs. Ballads keep one B01 colour per song. Select A–E to lock a colour.':pop(t)?'Automatic follows the register, section and intensity of each phrase. Pick one colour to use it throughout this track. Each new phrase uses one full-quality pass.':'Direct chooses a full-resolution tone for each phrase. Balanced checks pitch and diction and can retry problem phrases once. Studio compares pitch and English diction across several takes. Rock favours grain. Quick uses one pass. New renders may take a few minutes. Only changed phrases are rebuilt.'),
+       e('p',{},pr10(t)?(t.params.vv.esDiction==='pr10q'?'Puerto Rico · La revisión compara hasta tres tomas por frase. Requiere más tiempo de preparación.':'Puerto Rico · Se conserva la melodía y la letra. Puedes cambiar la dicción por pista.'):es09(t)?'Cambia de cantante en el selector de voz para comparar las interpretaciones. Se conservan las notas y la letra. Pulsa Play para escuchar la nueva toma.':spanish(t)?'Español latino · Clara conserva la articulación de la prueba. Ligada suaviza algunos enlaces. Cambiar la dicción conserva la letra y las notas.':t.params.vv.voice==='power01c'?'C+ shapes long high vowels. Choose C to hear the original tone. Both keep your written notes and lyrics.':t.params.vv.voice==='blues02c'?'Blues Singer uses a warm low register and a stronger upper register. Try a new take for a different articulation.':studio(t)?'The register follows each phrase. The dry take keeps the original audition tone without the extra harmonic adjustment.':soul(t)?'Auto · Blues uses firm B02 A highs. Ballads keep one B01 colour per song. Select A–E to lock a colour.':pop(t)?'Automatic follows the register, section and intensity of each phrase. Pick one colour to use it throughout this track. Each new phrase uses one full-quality pass.':'Direct chooses a full-resolution tone for each phrase. Balanced checks pitch and diction and can retry problem phrases once. Studio compares pitch and English diction across several takes. Rock favours grain. Quick uses one pass. New renders may take a few minutes. Only changed phrases are rebuilt.'),
        e('p',{},'Save the project to carry the WAV to any computer. Lyrics and notes stay editable.'),
 
        e('button',{class:'chip-btn',onclick:()=>D.vocalLab.exportPlan(t,D.vozViva.labPhrases(t))},'Export vocal plan')

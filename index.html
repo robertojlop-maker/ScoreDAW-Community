@@ -19,11 +19,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ScoreDAW 0.1.81</title>
+  <title>ScoreDAW 0.1.90</title>
   <link rel="icon" type="image/svg+xml" href="assets/scoredaw-icon.svg">
   <link rel="stylesheet" href="css/styles.css?v=df068947be3e">
   <link rel="stylesheet" href="css/live-recording.css?v=12f7ce3460c6">
   <link rel="stylesheet" href="css/guitarrig.css?v=9d8a6ec8e95a">
+  <link rel="stylesheet" href="css/fx-studio.css?v=623e1a30848c">
   <link rel="stylesheet" href="css/pianorig.css?v=86ee683fad62">
   <link rel="stylesheet" href="css/windrig.css?v=f2394e525684">
   <link rel="stylesheet" href="css/recstudio.css?v=aef2f825ef10">
@@ -267,8 +268,8 @@
 <script src="js/bass.js?v=ae3f58f10267"></script>
 <script src="js/string-profiles.js?v=c6344ed37fac"></script>
 <script src="js/ensemble.js?v=6e0c44c747ac"></script>
-<script src="js/audio.js?v=e596bee9c90f"></script>
-<script src="js/mix-balance.js?v=bff65d59622b"></script>
+<script src="js/audio.js?v=17626ff497b0"></script>
+<script src="js/mix-balance.js?v=ca4afc9aa834"></script>
 <!-- Guitar Rig: the Guitar Lab engine (tools/guitar-lab) — gl-base.js tells it where its files are -->
 <script src="js/gl-base.js?v=610fdec45b89"></script>
 <script src="tools/guitar-lab/presets.js?v=ce7f77d942f2"></script>
@@ -277,6 +278,8 @@
 <script src="js/rig-power.js?v=c2fc8c75cb08"></script>
 <script src="tools/guitar-lab/engine.js?v=1de24b5f4da2"></script>
 <script src="js/guitarrig.js?v=3a61115bd4b6"></script>
+<!-- 0.1.83 · FX Studio: studio engine of the pedalboard (auto level, soft switching, new circuits) -->
+<script src="js/fx-studio.js?v=a8344ea46f11"></script>
 <!-- Piano Rig: the Piano Lab engine (tools/piano-lab) — pl-base.js tells it where its files are -->
 <script src="js/pl-base.js?v=b9e08905d9b9"></script>
 <script src="tools/piano-lab/presets.js?v=34f2e328cb2c"></script>
@@ -292,26 +295,27 @@
 <script src="js/samples.js?v=c6e40732e44f"></script>
 <script src="js/factory.js?v=37765f2a77ee"></script>
 <script src="js/views/families.js?v=0056f987752f"></script>
-<script src="js/views/library.js?v=92b8dd1f1912"></script>
+<script src="js/views/library.js?v=6f51d5c2af0e"></script>
 <script src="js/views/arrange.js?v=491b862a18f3"></script>
 <script src="js/views/input.js?v=7c24ce06093b"></script>
 <script src="js/views/pattern.js?v=db19092a55c3"></script>
 <script src="js/views/pianoroll.js?v=5f12a1037eac"></script>
 <script src="js/views/notation.js?v=407cbd3a47e7"></script>
 <script src="js/views/mixer.js?v=426ddff094d7"></script>
-<script src="js/views/inspector.js?v=6ba80031b6ed"></script>
+<script src="js/views/inspector.js?v=7bad5cb8b7ba"></script>
 <!-- Voz Viva real singers, English diction and editable lyric underlay. -->
 <script src="js/spanish-phones.js?v=91dc06f84a75"></script>
-<script src="js/latin-singing.js?v=45040bcfe93a"></script>
+<script src="js/latin-singing.js?v=f695c08c5647"></script>
 <script src="js/vocal-lab.js?v=dedd0008dc89"></script>
-<script src="js/rock-d26.js?v=68a3acd03fb8"></script>
-<script src="js/vozviva.js?v=53af3080c333"></script>
+<script src="js/rock-d26.js?v=309a4e41f205"></script>
+<script src="js/vozviva.js?v=cf3bae5da67a"></script>
 <script src="js/english-words.js?v=5040eff4d954"></script>
 <script src="js/lyric-library.js?v=515ba6307fed"></script>
 <script src="js/lyric-alternates.js?v=3554818d8fd3"></script>
 <script src="js/lyric-catalog-data.js?v=269ff9af8381"></script>
 <script src="js/letras-es.js?v=8129903caa8e"></script>
-<script src="js/lyric-catalog.js?v=eb555fb30e40"></script>
+<script src="js/salsa-letras.js?v=fedb9f2508b1"></script>
+<script src="js/lyric-catalog.js?v=65d6a25fea1f"></script>
 <script src="js/lyrics.js?v=d628dfd6494d"></script>
 <script src="js/settings.js?v=c018e3fe0635"></script>
 <script src="js/generators.js?v=2a1c38228eae"></script>
@@ -335,23 +339,25 @@
 <script src="js/expression18.js?v=d655aad21744"></script>
 <script src="js/blues-phrasing.js?v=ab5129fd9816"></script>
 <script src="js/blues-song.js?v=4597714900aa"></script>
-<script src="js/arrangement-flow.js?v=34397dd87f44"></script>
+<script src="js/arrangement-flow.js?v=a6ad837c9b2d"></script>
 <script src="js/phrasing.js?v=c3d0db72f74e"></script>
 <script src="js/delivery.js?v=9932eb2cc22e"></script>
 <script src="js/ballad-dynamics.js?v=0099542068c9"></script>
 <script src="js/ballad-prelude.js?v=0d4b99cb6b61"></script>
-<script src="js/bolero.js?v=863cc2d27f91"></script>
+<script src="js/bolero.js?v=f300b4723b54"></script>
 <script src="js/ballad-theme.js?v=699902fa851b"></script>
 <script src="js/melody-parts.js?v=39445ef790ca"></script>
 <script src="js/ballad-solo.js?v=6f8dece5f62d"></script>
 <script src="js/ballad-duet.js?v=cd3eabaf4bc0"></script>
-<script src="js/backing-vocals.js?v=4c764d30a612"></script>
+<script src="js/soneo.js?v=1864f6ab7f8b"></script>
+<script src="js/backing-vocals.js?v=8853961ab9f0"></script>
 <!-- 0.1.65 · Lyric Sheet: your own lyrics, parts and singers, My Library -->
 <script src="js/lyric-sheet.js?v=741f55af42c0"></script>
 <!-- 0.1.67 · Score: ▶ ❚❚ ■ of one track, from the playback cursor to the end of the phrase -->
 <script src="js/track-preview.js?v=13099d4a0e71"></script>
 <script src="js/satriani.js?v=9082bdad3f07"></script>
-<script src="js/songgen.js?v=37854e51ab72"></script>
+<script src="js/salsa-band.js?v=2d549efce611"></script>
+<script src="js/songgen.js?v=6915551cad79"></script>
 <script src="js/concert-styles.js?v=6386d5a50033"></script>
 <script src="js/melody-flow.js?v=50794ee159c2"></script>
 <script src="js/hendrix.js?v=1accdc554cec"></script>
@@ -391,6 +397,7 @@
 <script src="js/views/rig-art.js?v=97c31b43a64d"></script>
 <script src="js/views/guitarrig-panel.js?v=4bab8dbb6280"></script>
 <script src="js/views/rig-ui.js?v=6e0226e3f205"></script>
+<script src="js/views/fx-studio-panel.js?v=7942c575bb83"></script>
 <script src="js/views/pianorig-panel.js?v=d5091e801d59"></script>
 <script src="js/views/windrig-panel.js?v=69bb25774393"></script>
 <script src="js/layout.js?v=67e040381198"></script>

@@ -75,7 +75,7 @@
  }
  function casting(o,mode){
    if(['men','women','mixed'].includes(o.backingCast))return o.backingCast;
-   if(o.genre==='Bolero')return 'men';
+   if(o.genre==='Bolero'||D.soneo.enabled(o))return 'men';
    const f=family(o.genre),r=random('voices/'+o.genre+'/'+o.seed);
    if(mode==='gospel')return r.pick(['mixed','mixed','women','mixed','mixed']);
    if(mode==='close'&&['soul','ballad','west','pop'].includes(f))return r.pick(['men','mixed','men','women','mixed']);
@@ -89,10 +89,10 @@
      if(o.choir==='none'&&B.isOpening(o.entrance))o.entrance='auto';
      if(refresh)render();
    }},items.map(([value,label])=>D.el('option',{value,selected:String(o[key]??'auto')===value?true:null},label))));
-   const rows=[select('Backing','choir',[['auto',o.genre==='Bolero'?'Auto · 2 coristas':'Auto · match the style'],['1','1 singer'],['2','2 singers'],['3','3 singers'],['4','4 singers'],['none','No backing vocals']],true)];
+   const rows=[select('Backing','choir',[['auto',o.genre==='Bolero'?'Auto · 2 coristas':D.soneo.enabled(o)?'Auto · 3 coristas':'Auto · match the style'],['1','1 singer'],['2','2 singers'],['3','3 singers'],['4','4 singers'],['none','No backing vocals']],true)];
    if(o.choir!=='none'){
      const count=+o.choir;
-     rows.push(select('Choir part','backingStyle',modes,true),select('Voices','backingCast',casts.filter(([k])=>count!==1||k!=='mixed').map(v=>o.genre==='Bolero'&&v[0]==='auto'?['auto','Auto · Voces masculinas']:v),true),
+     rows.push(select('Choir part','backingStyle',modes.map(v=>D.soneo.enabled(o)&&v[0]==='auto'?['auto','Auto · Coro y pregón']:v),true),select('Voices','backingCast',casts.filter(([k])=>count!==1||k!=='mixed').map(v=>(o.genre==='Bolero'||D.soneo.enabled(o))&&v[0]==='auto'?['auto','Auto · Voces masculinas']:v),true),
        D.el('div',{class:'st-note'},o.lyricsId==='off'?'Each backing singer has an editable vowel part.':
        (o.backingCast==='women'&&count>2?'Two female timbres share the harmony parts. ':'Each singer has an editable track. ')+'More voices take longer to render. Choose vocal openings in Arrangement.'));
    }
@@ -102,6 +102,7 @@
    if(o.choir==='none'||o.vocals!=='singer')return 0;
    if([1,2,3,4].includes(+o.choir))return +o.choir;
    if(o.genre==='Bolero')return 2;
+   if(D.soneo.enabled(o))return 3;
    const f=family(o.genre),r=random('count/'+o.genre+'/'+o.seed);
    const mode=character(o),cast=casting(o,mode);
    let count=original||2;
@@ -118,6 +119,7 @@
  B.openings=o=>o.vocals==='singer'&&o.choir!=='none'&&D.songgen.vocalPlan(o)?
    {choirOnly:'Choir alone · a cappella',leadChoir:'Lead and choir · a cappella',choirBand:'Choir with instruments'}:{};
  B.opening=(o,entrance,n)=>{
+   if(D.soneo.enabled(o))return entrance;
    if(!n)return B.isOpening(entrance)?'original':entrance;
    if(o.entrance&&o.entrance!=='auto'||o.ref||o.director?.enabled||['trio','voice'].includes(entrance))return entrance;
    const f=family(o.genre),mode=character(o),r=random('first/'+o.genre+'/'+o.seed);
@@ -129,14 +131,14 @@
    const ids=leads.map(voice);
    const preferred=ctx.profile[1];
    const fav=[...r.shuffle(preferred.slice(0,2)),...r.shuffle(preferred.slice(2))];
-   const newLead=ids.some(id=>D.latin?.es09?.(id));
-   const trio=ctx.trio&&ctx.language==='es-419'?(newLead?
+   const newLead=ids.some(id=>id==='sonero10'||D.latin?.es09?.(id));
+   const trio=ctx.soneo?['profunda02','tropical04','sonero10','pablo08','latino06']:ctx.trio&&ctx.language==='es-419'?(newLead?
      (ids.includes('profunda02')?['pablo08','latino06','tropical04']:['profunda02','pablo08','latino06']):['jose08','pablo08','latino06']):[];
    const all=[...new Set([...trio,...fav,'p03b','soul01','arena04f','power01c','diva01j','blues02c',ctx.language==='es-419'?'latino06':'m26'])];
    if(ctx.language==='es-419'&&all.includes('m26'))all.splice(all.indexOf('m26'),1);
    const ready=all.filter(id=>D.d26.hasSinger(id));
    const pool=ready.length?ready:all;
-   const picks=pool.filter(id=>!ids.includes(id)).concat(pool.filter(id=>ids.includes(id)));
+   const picks=ctx.soneo?pool:pool.filter(id=>!ids.includes(id)).concat(pool.filter(id=>ids.includes(id)));
    const women=id=>D.vozViva.singer(id).mode==='female';
    const f=picks.filter(women),m=picks.filter(id=>!women(id)),total=tracks.length;
    let use=ctx.cast==='women'?f:ctx.cast==='men'?m:picks;
@@ -147,7 +149,7 @@
    if(!use.length)use=pool;
    const assign=tracks.map((t,i)=>{
      const id=preserve?voice(t):use[i%use.length];
-     const center=({profunda02:54,tropical04:61,tropical06:61,jose08:54,pablo08:61,latino06:57,soul01:54,blues02c:53,m26:57,p03b:59,arena04f:62,power01c:65,diva01j:68})[id]||61;
+     const center=({sonero10:58,profunda02:54,tropical04:61,tropical06:61,jose08:54,pablo08:61,latino06:57,soul01:54,blues02c:53,m26:57,p03b:59,arena04f:62,power01c:65,diva01j:68})[id]||61;
      return {t,id,center,events:[],priority:i};
    });
    assign.sort((a,b)=>a.center-b.center);
@@ -720,7 +722,15 @@
  B.arrange=(song,opts,specs=[])=>{
    const tracks=song.tracks.filter(isBacking);
    const leads=song.tracks.filter(t=>['vox','vox2'].includes(t.styleTrack)&&D.d26.is(t)).sort((a,b)=>a.styleTrack.localeCompare(b.styleTrack));
-   if(opts.vocals!=='singer'||!tracks.length||!leads.length||!song.vocals)return;
+   if(!leads.length||!song.vocals||opts.vocals!=='singer')return;
+   if(D.soneo.enabled(opts)&&leads[0].lyrics?.enabled){
+     const secs=D.maestro.sectionsOf(song),ctx=context(song,opts,secs,leads,specs);
+     ctx.soneo=true;
+     const r=random('sonero/'+ctx.seed);
+     const cast=ensemble(tracks,leads,ctx,r);
+     if(D.soneo.arrange(song,opts,leads[0],cast,ctx,secs,r,write))return;
+   }
+   if(!tracks.length)return;
    const secs=D.maestro.sectionsOf(song),ctx=context(song,opts,secs,leads,specs);
    ctx.theme=themeOf(ctx);
    const r=random('casting/'+ctx.seed),cast=ensemble(tracks,leads,ctx,r);

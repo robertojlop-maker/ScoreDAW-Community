@@ -2,6 +2,12 @@
 
 Compose, arrange, record, edit notation and mix in one web application. ScoreDAW combines a multitrack arrangement, drum patterns, piano roll, music score and guitar/bass tablature. A Windows host is also included.
 
+## ScoreDAW 0.1.90
+
+**ES** · Salsa incluye 100 letras originales en español, soneos y respuestas de coro, ocho tipos de entrada, seis finales y solos de timbal, piano, trompeta o flauta. En el puente automático se mantiene la base rítmica y los metales responden entre frases. Esta versión también incluye los cambios del estudio de efectos. El navegador reproduce muestras y tomas guardadas. Crear nuevas tomas de estudio requiere el motor y los perfiles locales.
+
+**EN** · Salsa adds 100 original Spanish lyrics, call and response, eight opening styles, six endings and solos for timbales, piano, trumpet or flute. Automatic bridges keep the rhythm section playing and place horn answers between sung phrases. This release also updates the effects studio. Browsers play previews and saved takes. New studio vocals require the local engine and voice profiles.
+
 ## ScoreDAW 0.1.81
 
 **ES** · Abre **Mano** en una pista de guitarra para ver la digitación en 3D. Arrastra el mástil para girarlo. Para adaptar una pista existente usa **Revisar TAB**. Puedes cancelar, aplicar la propuesta o deshacerla con Ctrl+Z. La generación nueva comprueba las posiciones de guitarra automáticamente. La edición incluye letras en inglés y español, mejoras para Jazz, Bolero y Ballad, piano de concierto, exportación y medición de sonoridad. Las tomas vocales guardadas y las muestras se pueden reproducir en la web. Crear nuevas tomas de los cantantes de estudio requiere el motor y los perfiles locales correspondientes.

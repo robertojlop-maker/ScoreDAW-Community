@@ -7,7 +7,7 @@
  const rows=all.map(song=>{
    const info=data.assignments[song.id],cat=get(data.categories,info.category);
    const tags=[cat,get(cat.subtopics,info.subtopic),get(data.emotions,info.emotion),get(data.recipients,info.recipient),...info.related.map(id=>get(data.categories,id))];
-   const search=clean([song.title,song.id,song.theme,song.genre,...tags.flatMap(t=>[t.es,t.en]),...Object.values(song.sections).flat()].join(' '));
+   const search=clean([song.title,song.id,song.theme,song.genre,...tags.flatMap(t=>[t.es,t.en]),...(song.montuno?.calls||[]),...Object.values(song.sections).flat()].join(' '));
    return {song,info,tags,search};
  }).sort((a,b)=>a.song.title.localeCompare(b.song.title,'es'));
  function filter({lang,topic,sub,emotion,recipient,q}={}){
@@ -74,6 +74,11 @@
     add('small',tags.map(x=>x[locale]).join(' · '));
     const es=song.language!=='en',names=es?{verse:'Verso 1',verse2:'Verso 2',chorus:'Coro',bridge:'Puente'}:{verse:'Verse 1',verse2:'Verse 2',chorus:'Chorus',bridge:'Bridge'};
     text=Object.keys(song.sections).map(k=>'['+(names[k]||k)+']\n'+song.sections[k].join('\n')).join('\n\n');
+    if(song.montuno){
+      const m=song.montuno;
+      const exchange=(lines,hook)=>lines.flatMap((line,i)=>[hook(i),line]).join('\n');
+      text+='\n\n[Montuno]\n'+exchange(m.calls,()=>m.hook)+'\n\n[Relevos]\n'+exchange(m.answers,i=>m.short[i%2]);
+    }
     add('pre',text);view.scrollTop=0;
     if(es)note.textContent=tr('Using these words selects Latin American Spanish.','Al usar esta letra se elige la pronunciación en español latino.');
    }
