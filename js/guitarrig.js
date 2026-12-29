@@ -103,6 +103,7 @@
   R.setDiff = function (t, diff, model) {
     const m = model || R.model(t);
     diffOf(t, m);
+    if(t.params.artistTone){delete t.params.artistReference;delete t.params.artistTone;delete t.rigFx;}
     t.params.rigS[m] = diff ? R.toDiff(m, GL.sanitize(m, diff)) : {};
   };
   R.reset = (t, model) => R.setDiff(t, null, model);
@@ -211,6 +212,7 @@
   };
   R.presets = function (model) {
     const T = GL.TYPES[model], list = [{ id: 'factory', name: 'Factory sound', group: 'Factory', diff: {} }];
+    if(SDAW.artistTones)list.push(...SDAW.artistTones.list.filter(p=>p.model===model).map(p=>({...p,group:'Artist tones'})));
     const ref = R.labReference(model);
     if (ref) list.push({ id: 'labref', name: '★ My Guitar Lab reference', group: 'Factory', diff: ref });
     if(model==='hollow'&&SDAW.jazzStudio?.tones)list.push(...SDAW.jazzStudio.tones());
@@ -399,7 +401,7 @@
     };
     r.out.gain.value = RC().outputTrim;
     for (let i = 0; i < 6; i++) r.last.push({ t: -9, end: -9, midi: 0, fret: null, id: 0, bent: 0 });
-    r.creating = GL.Engine.create(ctx, { params: GL.workletParams(model, s), destination: r.out }).then(eng => {
+    r.creating = Promise.all([SDAW.artistTones.prepare(ctx),GL.Engine.create(ctx, { params: GL.workletParams(model, s), destination: r.out })]).then(([,eng]) => {
       if (r.dead) { eng.dispose(); return; }
       r.eng = eng;
       SDAW.rigPower.attach(r,'guitar');
@@ -421,6 +423,7 @@
     } else if (!r.sig) r.sig = r.model + '|' + JSON.stringify(r.s);
     if (!r.eng) return;
     r.eng.apply(r.model, r.s, { immediate: force || r.offline, noWorklet: r.offline });
+    SDAW.artistTones.attach(r.eng,r.s._artist);
     ensureLib(r);
   }
   /** a file of yours (amp / pedal capture, cabinet IR) was loaded: every engine reloads it */
@@ -478,7 +481,7 @@
     const m = ctx && perCtx.get(ctx), r = m && m.get(id);
     if (!r) return;
     m.delete(id); live.delete(r); r.dead = true;
-    if (r.eng) r.eng.dispose();
+    if (r.eng) { SDAW.artistTones.attach(r.eng,null); r.eng.dispose(); }
     try { r.out.disconnect(); } catch (e) { /* not connected */ }
     emit(id);
   };
@@ -556,6 +559,7 @@
     const before = due.slice(), after = [];
     const slideT = clamp(tech.slideTime || T.slideTime || 0.12, 0.03, 0.4);
     if (legato && ringing) on.legato = true;
+    if(s._artist && !tech.pm && !tech.mute && !tech.stacc && !harm)on.heldSeconds=dur;
     if (s.singingLead && tech.pm && pitch < 61) on.vel *= .78;
     if (s.singingLead && !tech.pm && !tech.mute && !tech.stacc && !harm) {
       on.heldSeconds = dur;

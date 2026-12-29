@@ -187,7 +187,8 @@
    *  Pedal stages and their models are defined in pedals.js. A pedal that is
    *  OFF is taken out of the chain (true bypass).
    * ------------------------------------------------------------------- */
-  const PEDAL_ORDER = ['comp', 'drive', 'dist', 'amp', 'eq', 'chorus', 'delay', 'reverb'];
+  // 0.1.91 · the wah is the first pedal (its stage is the studio wah of fx-studio.js)
+  const PEDAL_ORDER = ['wah', 'comp', 'drive', 'dist', 'amp', 'eq', 'chorus', 'delay', 'reverb'];
   // LEVEL TRIM of a track (mix-balance.js): gain 1 when the track has none (old projects sound as before)
   const levelGain = (t, tick) => SDAW.mixBalance ? SDAW.mixBalance.gainAt(t, tick) : 1;
   const levelMoves = t => !!(SDAW.mixBalance && SDAW.mixBalance.moving(t));

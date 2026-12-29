@@ -26,14 +26,14 @@
 
   /* ================================================================== CONFIG == */
   const CONFIG_FXP = {
-    width: 1520, height: 860,         // window size at zoom 100 %
+    width: 1700, height: 900,         // window size at zoom 100 % (0.1.91: + the wah pedal and the preset row)
     zoom: [0.7, 1.4], zoomStep: 0.1,  // zoom range of the window (− / + buttons)
     knobDragPx: 160,                  // pixels of vertical drag for the whole knob range
     meterFloorDb: -60,                // meters: bottom of the scale
     lsKey: 'scoredaw.fxStudio',       // window position / zoom
     lsPresets: 'scoredaw.fxUserPresets',
-    labels: { comp: 'COMP', drive: 'OVERDRIVE', dist: 'DISTORTION', amp: 'AMP', eq: 'EQ', chorus: 'MODULATION', delay: 'DELAY', reverb: 'REVERB' },
-    lcdShort: { comp: 'CMP', drive: 'OD', dist: 'DST', amp: 'AMP', eq: 'EQ', chorus: 'MOD', delay: 'DLY', reverb: 'REV' }
+    labels: { wah: 'WAH', comp: 'COMP', drive: 'OVERDRIVE', dist: 'DISTORTION', amp: 'AMP', eq: 'EQ', chorus: 'MODULATION', delay: 'DELAY', reverb: 'REVERB' },
+    lcdShort: { wah: 'WAH', comp: 'CMP', drive: 'OD', dist: 'DST', amp: 'AMP', eq: 'EQ', chorus: 'MOD', delay: 'DLY', reverb: 'REV' }
   };
   const W = { trackId: null, win: null, sel: 'drive', raf: 0, editing: false, pos: null, zoom: 1, lcdText: '', lcdTimer: 0, menu: null };
   SDAW.fxPanel = W;
@@ -227,6 +227,22 @@
       ])
     ]), { '--pc': color, '--ink': print });
   }
+  /** 0.1.91 · the cabinet of the amp: its own real IR, or any cabinet of the Guitar Rig (the same list) */
+  function cabList() {
+    const GLC = window.GL && GL.CABS ? GL.CABS : {};
+    return (window.GL && GL.CAB_IRS ? Object.keys(GL.CAB_IRS) : []).concat(Object.keys(GLC).filter(k => !GLC[k].ir));
+  }
+  function cabSelect(p, m) {
+    if (isReal(m) && m.nam) return el('span', { class: 'amp-cab' }, p.on ? 'REAL AMP + CABINET' : 'STANDBY');
+    const own = (FX() && FX().CONFIG && FX().CONFIG.cabIR && FX().CONFIG.cabIR[m.id]) || 'celestion.wav';
+    const cur = p.cab || 'auto';
+    return el('label', { class: 'amp-cabsel', 'data-help': 'Cabinet of this amp: its own real cabinet (IR), or any cabinet of the Guitar Rig — the same list. The level stays the same (auto level).', onclick: e => e.stopPropagation() }, [
+      el('span', {}, 'CAB'),
+      el('select', { onchange: e => once('Cabinet', () => { fxOf(track()).amp.cab = e.target.value; }) },
+        [el('option', { value: 'auto', selected: cur === 'auto' ? true : null }, 'Own (' + own.replace('.wav', '') + ' IR)')].concat(
+          cabList().map(c => el('option', { value: c, selected: cur === c ? true : null }, c))))
+    ]);
+  }
   function ampHead() {
     const type = 'amp', t = track(), p = fxOf(t).amp, m = SDAW.pedalModel('amp', p.model);
     const color = m.color || '#c8a55a';
@@ -243,7 +259,7 @@
         el('div', { class: 'amp-face' }, [el('div', { class: 'amp-knobs' }, knobs)]),
         el('div', { class: 'amp-bottom' }, [
           el('i', { class: 'amp-jewel' + (p.on ? ' on' : '') }),
-          el('span', { class: 'amp-cab' }, p.on ? (studio(t) && !isReal(m) ? 'REAL CABINET IR' : 'ON') : 'STANDBY'),
+          cabSelect(p, m),
           el('button', { class: 'amp-power' + (p.on ? ' on' : ''), 'data-help': 'Power: switch the amplifier on / off', onclick: e => { e.stopPropagation(); toggle('amp'); } }, [el('span')])
         ])
       ])
@@ -252,13 +268,17 @@
 
   /* ========================================================= PRESETS == */
   const factoryPresets = () => (CONFIG.library && CONFIG.library.presets) || [];
-  function userPresets() { try { return JSON.parse(localStorage.getItem(CONFIG_FXP.lsPresets) || '[]'); } catch (e) { return []; } }
-  function allPresets() { return factoryPresets().map(p => ({ kind: 'factory', name: p.name, p })).concat(userPresets().map(p => ({ kind: 'user', name: p.name, p }))); }
+  // 0.1.91 · one store for the presets of FX Studio, the Inspector and the Library (fx-unify.js)
+  function userPresets() { if (SDAW.fxPresets) return SDAW.fxPresets.list(); try { return JSON.parse(localStorage.getItem(CONFIG_FXP.lsPresets) || '[]'); } catch (e) { return []; } }
+  function allPresets() { const artists=SDAW.artistTones?.eligible(track())?SDAW.artistTones.list.map(p=>({kind:'artist',name:p.name,p})):[];return artists.concat(factoryPresets().map(p => ({ kind: 'factory', name: p.name, p })).concat(userPresets().map(p => ({ kind: 'user', name: p.name, p })))); }
   /** the preset that matches the board now (pedals on + models), or null */
   function currentPreset(t) {
     const fx = fxOf(t), on = ORDER().filter(k => fx[k].on);
+    const match=SDAW.artistTones?.current(t);
+    if(match&&!on.length)return {kind:'artist',p:match,name:match.name};
     return allPresets().find(x => {
-      if (x.kind === 'user') return ORDER().every(k => JSON.stringify(x.p.fx[k]) === JSON.stringify(fx[k]));
+      if(x.kind==='artist')return false;
+      if (x.kind === 'user') return SDAW.fxPresets ? SDAW.fxPresets.matches(t, x.p) : ORDER().every(k => JSON.stringify(x.p.fx[k]) === JSON.stringify(fx[k]));
       const want = x.p.fx.map(n => SDAW.fxKey(n)).filter(Boolean);
       return want.length === on.length && want.every(k => on.includes(k)) && Object.keys(x.p.models || {}).every(k => fx[k] && fx[k].model === x.p.models[k]);
     }) || null;
@@ -267,7 +287,12 @@
     const t = track(); if (!t || !x) return;
     once('Preset ' + x.name, () => {
       const fx = fxOf(t);
-      if (x.kind === 'user') ORDER().forEach(k => { Object.assign(fx[k], JSON.parse(JSON.stringify(x.p.fx[k]))); });
+      if(x.kind==='artist'){
+        if(SDAW.artistTones.apply(t,x.p)){
+          ORDER().forEach(k=>{fx[k].on=false});
+          SDAW.guitarRig.applyNow(t);
+        }
+      } else if (x.kind === 'user') ORDER().forEach(k => { if (x.p.fx[k]) Object.assign(fx[k], JSON.parse(JSON.stringify(x.p.fx[k]))); else fx[k].on = false; });
       else {
         ORDER().forEach(k => { fx[k].on = false; });
         x.p.fx.forEach(n => { const k = SDAW.fxKey(n); if (k) fx[k].on = true; });
@@ -283,15 +308,30 @@
   }
   function savePreset() {
     const t = track(); if (!t) return;
-    const name = (window.prompt('Name of your preset:', 'My sound') || '').trim(); if (!name) return;
-    const list = userPresets().filter(p => p.name !== name);
-    list.push({ name, fx: JSON.parse(JSON.stringify(fxOf(t))) });
-    try { localStorage.setItem(CONFIG_FXP.lsPresets, JSON.stringify(list)); } catch (e) { SDAW.toast('⚠ Could not save the preset'); return; }
-    SDAW.toast('💾 Preset "' + name + '" saved'); render();
+    const ask = SDAW.ask || ((q, d, cb) => { const v = window.prompt(q, d); if (v) cb(v); });
+    ask('Name of your preset', 'My sound', name => {
+      name = String(name || '').trim(); if (!name) return;
+      const ok = SDAW.fxPresets ? SDAW.fxPresets.save(name, fxOf(t)) : (() => { try { const list = userPresets().filter(p => p.name !== name); list.push({ name, fx: JSON.parse(JSON.stringify(fxOf(t))) }); localStorage.setItem(CONFIG_FXP.lsPresets, JSON.stringify(list)); return true; } catch (e) { return false; } })();
+      if (!ok) { SDAW.toast('⚠ Could not save the preset'); return; }
+      SDAW.toast('💾 Preset "' + name + '" saved — it stays in MY PRESETS (also in the Inspector and the Library)'); render();
+    });
   }
   function deletePreset(name) {
-    try { localStorage.setItem(CONFIG_FXP.lsPresets, JSON.stringify(userPresets().filter(p => p.name !== name))); } catch (e) { /* */ }
+    if (!window.confirm('Delete your preset "' + name + '"?')) return;
+    if (SDAW.fxPresets) SDAW.fxPresets.remove(name);
+    else try { localStorage.setItem(CONFIG_FXP.lsPresets, JSON.stringify(userPresets().filter(p => p.name !== name))); } catch (e) { /* */ }
     render();
+  }
+  /** 0.1.91 · MY PRESETS: your presets always in sight, one button each (click = load, × = delete) */
+  function myPresetsRow(t, cur) {
+    const mine = userPresets();
+    return el('div', { class: 'fxs-mine' }, [
+      el('span', { class: 'fxs-mine-t' }, 'MY PRESETS'),
+      mine.length ? el('div', { class: 'fxs-mine-list' }, mine.map(p => el('span', { class: 'fxs-mine-chip' + (cur && cur.kind === 'user' && cur.name === p.name ? ' on' : '') }, [
+        el('button', { class: 'n', 'data-help': 'Load your preset "' + p.name + '" on this track', onclick: () => applyPreset({ kind: 'user', name: p.name, p }) }, p.name),
+        el('button', { class: 'x', 'data-help': 'Delete your preset "' + p.name + '"', onclick: e => { e.stopPropagation(); deletePreset(p.name); } }, '×')
+      ]))) : el('span', { class: 'fxs-mine-empty' }, 'Your presets appear here: set the pedals and press 💾 SAVE. They are kept when you close the program.')
+    ]);
   }
 
   /* ========================================================== METERS == */
@@ -432,6 +472,7 @@
     }));
     const presetSel = el('select', { class: 'fxs-preset', 'data-help': 'Effect chains: the factory chains and your own presets', onchange: e => applyPreset(presets[+e.target.value]) },
       [cur ? null : el('option', { value: '', selected: true }, '— custom —')].concat(
+        presets.some(x=>x.kind==='artist')?el('optgroup',{label:'Guitar Rig · Artist tones'},presets.map((x,i)=>x.kind==='artist'?el('option',{value:i,selected:cur?.kind==='artist'&&cur.name===x.name?true:null},x.name):null).filter(Boolean)):null,
         el('optgroup', { label: 'Factory chains' }, presets.map((x, i) => x.kind === 'factory' ? el('option', { value: i, selected: cur && cur.name === x.name && cur.kind === x.kind ? true : null }, x.name) : null).filter(Boolean)),
         userPresets().length ? el('optgroup', { label: 'My presets' }, presets.map((x, i) => x.kind === 'user' ? el('option', { value: i, selected: cur && cur.name === x.name && cur.kind === x.kind ? true : null }, x.name) : null).filter(Boolean)) : null
       ).filter(Boolean));
@@ -480,7 +521,7 @@
       el('div', { class: 'fxs-desc' }, descNodes()),
       el('div', { class: 'fxs-tips' }, 'Footswitch = on / off · drag a knob (Shift = fine) · wheel · double-click = factory · click the name plate = model · Ctrl+Z undoes')
     ]);
-    W.win.append(head, unit, board, rigBar || el('div', { class: 'fxs-rig empty' }), foot);
+    W.win.append(head, unit, myPresetsRow(t, cur), board, rigBar || el('div', { class: 'fxs-rig empty' }), foot);
     requestAnimationFrame(drawCables);
     if (reopen) { const anchor = W.win.querySelector('.fxp[data-type="' + reopen + '"] .fxp-plate, .fxp[data-type="' + reopen + '"] .amp-logo'); if (anchor) modelMenu(reopen, anchor); }
   }
@@ -495,6 +536,7 @@
       if (t && t.id !== W.trackId) { W.trackId = t.id; render(); }
     });
     SDAW.bus.on('transport', () => { if (W.isOpen()) render(); });
+    SDAW.bus.on('fxPresets', () => { if (W.isOpen() && !W.editing) render(); });          // 0.1.91 · a preset saved / deleted anywhere
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && W.isOpen() && !(document.getElementById('modalRoot') || { children: [] }).children.length) { if (W.menu) closeMenu(); else W.close(); }
     });

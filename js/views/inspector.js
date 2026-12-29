@@ -130,6 +130,31 @@
     ]);
   }
 
+  /* 0.1.91 · the presets of the board (factory chains + YOUR presets, the same list as FX Studio and the Library) */
+  function presetRow(t) {
+    const mine = SDAW.fxPresets ? SDAW.fxPresets.list() : [], fact = (CONFIG.library && CONFIG.library.presets) || [];
+    const curMine = mine.find(p => SDAW.fxPresets.matches(t, p));
+    return el('div', { class: 'insp-row' }, [el('span', {}, 'Preset'),
+      el('select', { 'data-help': 'Effect chains: the factory chains and YOUR presets (saved in FX Studio, here or in the Library)', onchange: e => {
+        const v = e.target.value; if (!v) return;
+        if (v.startsWith('m:')) { const p = mine.find(x => x.name === v.slice(2)); if (p) SDAW.applyPreset(t, Object.assign({ mine: true }, p)); }
+        else { const p = fact.find(x => x.name === v.slice(2)); if (p) SDAW.applyPreset(t, p); }
+      } }, [el('option', { value: '', selected: curMine ? null : true }, curMine ? '—' : '— choose —')].concat(
+        mine.length ? [el('optgroup', { label: 'My presets' }, mine.map(p => el('option', { value: 'm:' + p.name, selected: curMine && curMine.name === p.name ? true : null }, '⭐ ' + p.name)))] : [],
+        [el('optgroup', { label: 'Factory chains' }, fact.map(p => el('option', { value: 'f:' + p.name }, p.name)))])),
+      el('button', { class: 'chip-btn', 'data-help': 'Save every pedal and knob of this track as your preset', onclick: () => SDAW.fxPresets && SDAW.fxPresets.saveFrom(t) }, '💾')
+    ]);
+  }
+  /* 0.1.91 · the cabinet of the amp pedal: its own IR or any cabinet of the Guitar Rig */
+  function ampCabRow(cf, cm) {
+    if (cm.nam) return el('div', { class: 'model-desc' }, 'Real amp capture with its own real cabinet.');
+    const GL = window.GL, cabs = GL && GL.CAB_IRS ? Object.keys(GL.CAB_IRS).concat(Object.keys(GL.CABS).filter(k => !GL.CABS[k].ir)) : [];
+    const cur = cf.cab || 'auto';
+    return el('div', { class: 'insp-row' }, [el('span', {}, 'Cabinet'),
+      el('select', { 'data-help': 'The cabinet of this amp: its own real cabinet or any cabinet of the Guitar Rig (same list). The level stays the same.', onchange: e => SDAW.store.mutate('Cabinet', () => { cf.cab = e.target.value; }) },
+        [el('option', { value: 'auto', selected: cur === 'auto' ? true : null }, 'Own real cabinet')].concat(cabs.map(c => el('option', { value: c, selected: cur === c ? true : null }, c))))]);
+  }
+
   ins.render = function () {
     if (SDAW.cancelRender) SDAW.cancelRender('inspector');   // drawn now: no second redraw on the next frame
     const body = $('#inspBody');
@@ -319,6 +344,7 @@
       wrig ? el('div', { class: 'model-desc' }, '🎷 This track has its own microphone, room and effects in the Wind Rig. Pedals switched on here are added after it.') : null,
       // 0.1.83 · the realistic pedalboard window (fx-studio-panel.js)
       SDAW.fxPanel ? el('button', { class: 'btn small primary', style: { width: '100%', margin: '2px 0 6px' }, 'data-help': 'Open this track\'s pedalboard in the FX Studio window: real-looking pedals, footswitches, presets, live meters', onclick: () => SDAW.fxPanel.open(t.id, ins.pedal) }, '🎛 Open FX Studio (pedalboard window)') : null,
+      presetRow(t),
       pedals,
       el('div', { class: 'chain-label', 'data-help': 'Signal order of this track: the Guitar Rig (when the track has one) first, then the pedals that are on' },
         (rigFx && rigFx.parts.length ? '🎸 Guitar Rig (' + rigFx.parts.join(' · ') + ') → ' : '') + chain),
@@ -331,7 +357,8 @@
         el('div', { class: 'insp-row' }, [el('span', {}, 'Model'),
           el('select', { 'data-help': 'Which classic unit this pedal simulates', onchange: e => s.mutate('Pedal model', () => { cf.model = e.target.value; cf.on = true; }) },
             SDAW.PEDAL_MODELS[cur.key].map(m => el('option', { value: m.id, selected: m.id === cm.id ? true : null }, m.name)))]),
-        el('div', { class: 'model-desc' }, cm.desc)
+        el('div', { class: 'model-desc' }, cm.desc),
+        cur.key === 'amp' ? ampCabRow(cf, cm) : null
       ].concat(knobs))
     ], '🎛️');
     SDAW.makeDropTarget(pb, 'effect preset', p => p.kind === 'effect' ? SDAW.applyEffect(t, p.effect, true) : SDAW.applyPreset(t, p.preset));
@@ -382,6 +409,7 @@
     });
     // redraw once per screen frame, however many events one gesture sends (renderSoon, util.js)
     SDAW.bus.on('change', () => SDAW.renderSoon('inspector', ins.render));
+    SDAW.bus.on('fxPresets', () => SDAW.renderSoon('inspector', ins.render));      // 0.1.91
     SDAW.bus.on('selection', e => { if (!e || e.type !== 'cursor') SDAW.renderSoon('inspector', ins.render); });
   };
 

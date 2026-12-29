@@ -60,7 +60,7 @@
     },
     levelDbPerUnit: 30,        // LEVEL knob: (knob − factory position) × this = dB over the dry level
     levelFloorDb: -40,         // LEVEL at 0 → this
-    factoryLevel: { comp: 0.6, drive: 0.6, dist: 0.5, amp: 0.6 },   // = pedals.js defaultPedals
+    factoryLevel: { wah: 0.6, comp: 0.6, drive: 0.6, dist: 0.5, amp: 0.6 },   // = pedals.js defaultPedals (+ the wah of 0.1.91)
     cabIR: { twin: 'eminence.wav', jc120: 'eminence.wav', ac30: 'celestion.wav', plexi: 'celestion.wav', rect: 'mesa.wav' },
     voicingIR: 'celestion.wav',          // a drive / distortion with no amplifier after it (a Guitar Rig track gets only the speaker high cut)
     reverbIR: { 'ir-spring': 'spring.wav', 'ir-plate': 'plate.wav' },
@@ -69,11 +69,15 @@
     // studio engine: level trims (dB) of the models that have no level matcher (modulation, delay, reverb), factory knobs.
     // Measured on two guitars (Pop acoustic, Rock rhythm through its Guitar Rig): the trim centres both within about ±1.7 dB.
     realTrimDb: { 'aw-ensemble': -1.4, 'aw-tremolo': 1.8, 'bf-wah': 3.2, 'aw-chorus': 1.1, 'aw-vibrato': 0.7 },
-    studioTrimDb: { 'st-vibe': -1.0, 'st-flanger': 0.8, 'ir-plate': -1.2 }
+    studioTrimDb: { 'st-vibe': -1.0, 'st-flanger': 0.8, 'ir-plate': -1.2 },
+    // 0.1.91 · the Guitar Rig models inside FX Studio: reverb sizes (s) of its synthetic rooms (GL.makeIR)
+    rigReverb: { 'rig-room': ['Room', 1.2], 'rig-studio': ['Studio', 0.9], 'rig-hall': ['Hall', 2.6], 'rig-plate': ['Plate', 1.8], 'rig-spring': ['Spring', 1.6] },
+    // 0.1.91 · the cabinet of the amp pedal: 'auto' = the IR of its model (cabIR above), or any cabinet of the Guitar Rig
+    ampCabDefault: 'auto'
   };
   const FX = SDAW.fxStudio = { CONFIG: CONFIG_FX, current: null, version: 1 };
-  const MATCHED = new Set(['comp', 'drive', 'dist', 'amp']);
-  const ORDER = ['comp', 'drive', 'dist', 'amp', 'eq', 'chorus', 'delay', 'reverb'];
+  const MATCHED = new Set(['wah', 'comp', 'drive', 'dist', 'amp']);
+  const ORDER = ['wah', 'comp', 'drive', 'dist', 'amp', 'eq', 'chorus', 'delay', 'reverb'];
   const dbg = d => Math.pow(10, d / 20);
   const lin = (a, b, t) => a + (b - a) * t;
   const logR = (a, b, t) => a * Math.pow(b / a, t);
@@ -87,12 +91,46 @@
       { id: 'st-phaser', studio: true, name: 'Purple Phaser (6-stage)', short: 'PHASE', color: '#8f4dff', stages: 6, f: [300, 3200], desc: 'Six-stage phaser: the swirling, vocal sweep of 70s funk and rock. Rate = speed, Depth = sweep, Mix = intensity.' },
       { id: 'st-flanger', studio: true, name: 'Jet Flanger', short: 'JET', color: '#5fb8ff', desc: 'Through-zero style jet flanger with feedback: from subtle metallic shimmer to the jet-plane whoosh.' },
       { id: 'st-tremolo', studio: true, name: 'Tube Tremolo', short: 'TREM', color: '#ff9f2e', desc: 'Amp-style tremolo: the volume pulses. Rate = speed, Depth = how deep, Mix = from round (sine) to choppy (square).' },
-      { id: 'st-vibe', studio: true, name: 'Rotary Vibe', short: 'VIBE', color: '#3dd6a0', f: [180, 2400], desc: 'Photocell vibe: four staggered phase stages that throb and swirl — the 60s psychedelic lead sound.' }
+      { id: 'st-vibe', studio: true, name: 'Rotary Vibe', short: 'VIBE', color: '#3dd6a0', f: [180, 2400], desc: 'Photocell vibe: four staggered phase stages that throb and swirl — the 60s psychedelic lead sound.' },
+      { id: 'rig-chorus', studio: true, name: 'Classic Chorus · Guitar Rig', short: 'R·CH', color: '#7fc8ff', desc: 'The built-in two-voice chorus of the Guitar Rig, panned left and right.' }
+    ],
+    // 0.1.91 · the Guitar Rig's own effects, so FX Studio has every effect of the program
+    delay: [
+      { id: 'rig-digital', studio: true, name: 'Rig Digital Delay (Guitar Rig)', short: 'RIG·DL', color: '#e8ecf2', desc: 'The digital delay of the Guitar Rig: clean repeats darkened a little in the loop.' }
+    ],
+    amp: [
+      { id: 'rig-di', studio: true, rig: 'Direct (DI)', name: 'Direct (DI) · Guitar Rig', short: 'DI', color: '#8a8f99', desc: 'No amp: the guitar straight to the cabinet (or to the mix with the DI cabinet).' },
+      { id: 'rig-twin', studio: true, rig: 'Clean (Twin)', name: 'Clean (Twin) · Guitar Rig', short: 'R·TWIN', color: '#26262c', desc: 'The clean Twin of the Guitar Rig: sparkle and headroom.' },
+      { id: 'rig-jc', studio: true, rig: 'Jazz (JC)', name: 'Jazz (JC) · Guitar Rig', short: 'R·JC', color: '#3a3a40', desc: 'The solid-state jazz clean of the Guitar Rig.' },
+      { id: 'rig-tweed', studio: true, rig: 'Tweed (Bluesy)', name: 'Tweed (Bluesy) · Guitar Rig', short: 'TWEED', color: '#c9a86a', desc: 'The Tweed of the Guitar Rig: warm, bluesy break-up.' },
+      { id: 'rig-crunch', studio: true, rig: 'British Crunch', name: 'British Crunch · Guitar Rig', short: 'R·BRIT', color: '#b8954e', desc: 'The British crunch of the Guitar Rig.' },
+      { id: 'rig-higain', studio: true, rig: 'Hi-Gain', name: 'Hi-Gain · Guitar Rig', short: 'R·HI', color: '#4a4a52', desc: 'The high-gain amp of the Guitar Rig.' }
+    ],
+    wah: [
+      { id: 'st-wah-cry', studio: true, auto: true, voice: 'cry', name: 'Crying Wah · Auto (Cry Baby style)', short: 'CRY', color: '#1c1c20', f: [350, 2200], q: [3, 9], desc: 'Auto-wah with the classic crying voice: the harder you pick, the more it opens. Range = how far it opens, Speed = how fast it follows you, Q = how vocal, Sens = how easily it opens.' },
+      { id: 'st-wah-vox', studio: true, auto: true, voice: 'vox', name: 'Vox Wah · Auto (V847 style)', short: 'V847', color: '#3b3b42', f: [450, 1750], q: [2.2, 6], desc: 'Auto-wah with the smoother, more vocal Vox voice. Range, Speed, Q and Sens as on the Crying Wah.' },
+      { id: 'st-wah-lfo', studio: true, lfo: true, voice: 'cry', name: 'Rhythm Wah · LFO (synced)', short: 'LFO', color: '#c8102e', f: [350, 2200], q: [3, 9], desc: 'The wah rocks by itself in time with the song. Speed = 1 bar · 1/2 · 1/4 · 1/8 · 1/16, Range = how far it opens, Q = how vocal, Sens = the swing (smooth ↔ sharp).' },
+      { id: 'st-wah-funk', studio: true, lfo: true, voice: 'vox', name: 'Funk Wah · LFO (Vox voice)', short: 'FUNK', color: '#6a2bd9', f: [450, 1750], q: [2.2, 6], desc: 'Synced wah with the Vox voice: the 70s funk rhythm guitar. Speed in note values, Range, Q, Sens = swing.' }
     ],
     reverb: [
+      { id: 'rig-room', studio: true, name: 'Room · Guitar Rig', short: 'R·ROOM', color: '#3fd0a0', desc: 'The room reverb of the Guitar Rig.' },
+      { id: 'rig-studio', studio: true, name: 'Studio · Guitar Rig', short: 'R·STU', color: '#58c9b0', desc: 'The small studio room of the Guitar Rig.' },
+      { id: 'rig-hall', studio: true, name: 'Hall · Guitar Rig', short: 'R·HALL', color: '#6b7bff', desc: 'The hall of the Guitar Rig.' },
+      { id: 'rig-plate', studio: true, name: 'Plate · Guitar Rig', short: 'R·PLT', color: '#c0c6d0', desc: 'The plate of the Guitar Rig.' },
+      { id: 'rig-spring', studio: true, name: 'Spring · Guitar Rig', short: 'R·SPR', color: '#18b7e0', desc: 'The spring of the Guitar Rig.' },
       { id: 'ir-spring', studio: true, name: 'Spring Tank (real IR)', short: 'TANK', color: '#18b7e0', desc: 'The impulse response of a real amp spring tank: drippy, bouncy surf and blues reverb.' },
       { id: 'ir-plate', studio: true, name: 'Studio Plate (real IR)', short: 'PLATE·R', color: '#d8dde6', desc: 'The impulse response of a real studio plate: dense, bright and smooth.' }
     ]
+  };
+  /* 0.1.91 · the WAH pedal: a new first pedal of the board (wah → comp → OD → DIST → AMP → EQ → MOD → DELAY → REVERB) */
+  if (!SDAW.PEDAL_TYPES.some(p => p.key === 'wah'))
+    SDAW.PEDAL_TYPES.unshift({ key: 'wah', label: 'WAH', name: 'Wah', knobs: [['range', 'Range', 0, 1, 0.01, '%'], ['rate', 'Speed', 0, 1, 0.01, '%'], ['reso', 'Q', 0, 1, 0.01, '%'], ['sens', 'Sens', 0, 1, 0.01, '%']] });
+  if (!SDAW.PEDAL_MODELS.wah) SDAW.PEDAL_MODELS.wah = [];
+  const prevDefaults = SDAW.defaultPedals;
+  SDAW.defaultPedals = function () {
+    const d = Object.assign({ wah: { on: false, model: 'st-wah-cry', range: 0.75, rate: 0.5, reso: 0.55, sens: 0.6, level: 0.6 } }, prevDefaults());
+    d.amp.cab = CONFIG_FX.ampCabDefault;                      // the cabinet of the amp pedal ('auto' = by model)
+    return d;
   };
   Object.keys(NEW_MODELS).forEach(type => NEW_MODELS[type].forEach(m => {
     const list = SDAW.PEDAL_MODELS[type];
@@ -125,12 +163,14 @@
     chorus: {
       ce2:       { voices: 1, delay: 0.0075, depth: 0.0026, rate: [0.25, 3.2], lp: 6500, wide: 0.7 },
       clone:     { voices: 1, delay: 0.0060, depth: 0.0032, rate: [0.35, 4.5], lp: 7000, wide: 0.6 },
-      dimension: { voices: 2, delay: 0.0110, depth: 0.0012, rate: [0.2, 1.0], lp: 11000, wide: 1 }
+      dimension: { voices: 2, delay: 0.0110, depth: 0.0012, rate: [0.2, 1.0], lp: 11000, wide: 1 },
+      'rig-chorus': { voices: 1, delay: 0.0120, depth: 0.0024, rate: [0.1, 5], lp: 16000, wide: 0.7 }
     },
     delay: {
       digital: { lp: 12000, hp: 60, sat: 0.2, wow: 0, flutter: 0 },
       analog:  { lp: 2600, hp: 120, sat: 0.7, wow: 0.0005, flutter: 0 },
-      tape:    { lp: 4200, hp: 140, sat: 1, wow: 0.0012, flutter: 0.00018 }
+      tape:    { lp: 4200, hp: 140, sat: 1, wow: 0.0012, flutter: 0.00018 },
+      'rig-digital': { lp: 4500, hp: 20, sat: 0, wow: 0, flutter: 0 }
     },
     reverb: {
       spring: { seconds: 2.2, rt: 1.8, early: 0.010, damp: 0.75, spring: true, pre: 0.004 },
@@ -188,6 +228,20 @@
    * its ends — and the steep middle part stays finely resolved even at ×1000 (60 dB).
    */
   const split = g => { const a = Math.max(1, g / 4); return { pre: a, k: quant(g / a, 0.25) || 0.25 }; };
+  const shapeCache = {};
+  /** control curves of the wah: 'abs' |x| · 'lim' a soft limit to 0…1 · 'log' 1e-4…1 → 0…1 (80 dB) · 'swing' an LFO 0…1 from smooth (0) to sharp (1) */
+  function shapeCurve(kind, v) {
+    const key = kind + (v === undefined ? '' : v);
+    if (shapeCache[key]) return shapeCache[key];
+    const n = kind === 'log' ? 16385 : 2049, cv = new Float32Array(n);          // the log curve needs the fine steps near 0
+    for (let i = 0; i < n; i++) {
+      const x = i * 2 / (n - 1) - 1;
+      cv[i] = kind === 'abs' ? Math.abs(x) : kind === 'lim' ? (x <= 0 ? 0 : Math.tanh(2.5 * x) / Math.tanh(2.5))
+        : kind === 'log' ? Math.max(0, (Math.log10(Math.max(Math.abs(x), 1e-4)) + 4) / 4)
+        : 0.5 + 0.5 * Math.sign(x) * Math.pow(Math.abs(x), 1 - 0.75 * v);
+    }
+    return (shapeCache[key] = cv);
+  }
 
   /* ================================================== LEVEL MATCHER == */
   const WORKLET = `
@@ -398,34 +452,133 @@
       const sag = ctx.createDynamicsCompressor(); sag.ratio.value = 3; sag.attack.value = 0.006; sag.release.value = 0.14; sag.knee.value = 10;
       const pwr = ctx.createWaveShaper(); pwr.curve = curve('tube', 1.6); pwr.oversample = '2x';
       const pres = biquad(ctx, 'highshelf', 3600, undefined, 0);
-      // cabinet: real IR (by model) — a filter cabinet plays until it is decoded
+      // 0.1.91 · the amps of the Guitar Rig (its built-in amp, ported: two shapers + its tone stack)
+      const rIn = ctx.createGain(), rHp = biquad(ctx, 'highpass', 60, 0.7), rMid = biquad(ctx, 'peaking', 800, 0.7, 0);
+      const rSh1 = ctx.createWaveShaper(), rInter = ctx.createGain(), rSh2 = ctx.createWaveShaper(); rSh1.oversample = '4x'; rSh2.oversample = '4x';
+      const rLow = biquad(ctx, 'lowshelf', 110, 0.7, 0), rTMid = biquad(ctx, 'peaking', 650, 0.8, 0), rHigh = biquad(ctx, 'highshelf', 3200, 0.7, 0), rPres = biquad(ctx, 'peaking', 4500, 1, 0), rOut = ctx.createGain();
+      chainNodes([rIn, rHp, rMid, rSh1, rInter, rSh2, rLow, rTMid, rHigh, rPres, rOut]);
+      const studioIn = ctx.createGain(), amped = ctx.createGain();   // amped = the amp before its cabinet
+      // cabinet: a real IR (by model, or the one you choose) or a filter cabinet of the Guitar Rig, or none
       const conv = ctx.createConvolver(); conv.normalize = true;
-      const cabF = [biquad(ctx, 'highpass', 80, 0.7), biquad(ctx, 'peaking', 105, 1.2, 3), biquad(ctx, 'peaking', 2400, 1.4, 3), biquad(ctx, 'lowpass', 5000, 0.8)];
-      const irG = ctx.createGain(), fG = ctx.createGain(); irG.gain.value = 0;
-      chainNodes([c.in, inHp, pre1, sh1, coup, bright, pre2, sh2, bass, mid, treb, sag, pwr, pres]);
-      pres.connect(conv); conv.connect(irG); irG.connect(c.out);
-      pres.connect(cabF[0]); chainNodes(cabF); cabF[3].connect(fG); fG.connect(c.out);
-      let last = '', irFile = '';
-      c.set = (s, m) => {
-        const k = CIRCUIT.amp[m.id] || CIRCUIT.amp.twin;
-        const g1 = dbg(lin(k.pre[0], k.pre[1], s.gain)), g2 = dbg(k.stage2 * s.gain);
-        const key = m.id + quant(s.gain, 0.02), s1 = split(g1), s2 = split(Math.max(1, g2));
-        if (key !== last) { last = key; sh1.curve = curve(k.curve, s1.k); sh2.curve = curve(k.curve, s2.k); P(pre1.gain, s1.pre, ctx); P(pre2.gain, s2.pre, ctx); }
-        coup.frequency.value = k.coup;
-        bright.gain.value = k.bright * (1 - s.gain * 0.7);
-        bass.frequency.value = k.bassF; bass.gain.value = lin(-12, 10, s.bass);
-        mid.frequency.value = k.midF; mid.gain.value = k.mid0 + lin(-10, 10, s.mid);
-        treb.frequency.value = k.trebleF; treb.gain.value = lin(-12, 10, s.treble);
-        pres.gain.value = lin(-6, 8, s.presence);
-        sag.threshold.value = k.sag - s.level * 8;                         // a louder master pushes the power stage
-        const file = CONFIG_FX.cabIR[m.id] || 'celestion.wav';
-        if (file !== irFile) {
-          irFile = file;
-          const job = loadIR(ctx, file);
-          if (job) job.then(buf => { if (!buf || irFile !== file) return; conv.buffer = buf; P(irG.gain, 1.6, ctx); P(fG.gain, 0, ctx); }).catch(() => {});
+      const cabF = [biquad(ctx, 'highpass', 80, 0.7), biquad(ctx, 'peaking', 105, 1.2, 3), biquad(ctx, 'peaking', 2400, 1.4, 3), biquad(ctx, 'lowpass', 5000, 0.8), biquad(ctx, 'peaking', 3200, 1.2, 0)];
+      const irG = ctx.createGain(), fG = ctx.createGain(), diG = ctx.createGain(); irG.gain.value = 0; diG.gain.value = 0;
+      chainNodes([studioIn, inHp, pre1, sh1, coup, bright, pre2, sh2, bass, mid, treb, sag, pwr, pres, amped]);
+      rOut.connect(amped);
+      amped.connect(conv); conv.connect(irG); irG.connect(c.out);
+      amped.connect(cabF[0]); chainNodes(cabF); cabF[4].connect(fG); fG.connect(c.out);
+      amped.connect(diG); diG.connect(c.out);
+      let last = '', irFile = '', path = '';
+      c.set = (s, m, info) => {
+        const rigAmp = m.rig && window.GL && GL.AMPS && GL.AMPS[m.rig];
+        const want = rigAmp ? 'rig' : 'studio';
+        if (want !== path) {                       // studio circuit ↔ Guitar Rig circuit
+          path = want; last = '';
+          try { c.in.disconnect(); } catch (e) { /* */ }
+          c.in.connect(rigAmp ? rIn : studioIn);
+        }
+        if (rigAmp) {
+          // the Guitar Rig amp (engine.js apply): knobs 0…1 here = 0…10 there, Master fixed (the LEVEL knob does the level)
+          const A = rigAmp, drive = s.gain, k1 = A.k + A.kr * drive * drive, k2 = A.k2 + A.k2r * drive * drive;
+          const key = m.id + quant(s.gain, 0.02);
+          if (key !== last) { last = key; rSh1.curve = k1 > 0.02 ? GL.curve(k1, A.bias) : null; rSh2.curve = k2 > 0.02 ? GL.curve(k2, A.bias * 0.5) : null; }
+          rHp.frequency.value = A.hp; rMid.frequency.value = A.mid; rMid.gain.value = k1 > 1 ? 3 : 0;
+          rInter.gain.value = k2 > 0.02 ? 0.7 : 1;
+          rLow.gain.value = (s.bass * 10 - 5) * 2.4; rTMid.frequency.value = A.mid; rTMid.Q.value = A.midQ; rTMid.gain.value = (s.mid * 10 - 5) * 2.4;
+          rHigh.gain.value = (s.treble * 10 - 5) * 2.4 + A.bright; rPres.gain.value = (s.presence * 10 - 5) * 2;
+          P(rOut.gain, A.level / (1 + 0.035 * (k1 + k2)), ctx);
+        } else {
+          const k = CIRCUIT.amp[m.id] || CIRCUIT.amp.twin;
+          const g1 = dbg(lin(k.pre[0], k.pre[1], s.gain)), g2 = dbg(k.stage2 * s.gain);
+          const key = m.id + quant(s.gain, 0.02), s1 = split(g1), s2 = split(Math.max(1, g2));
+          if (key !== last) { last = key; sh1.curve = curve(k.curve, s1.k); sh2.curve = curve(k.curve, s2.k); P(pre1.gain, s1.pre, ctx); P(pre2.gain, s2.pre, ctx); }
+          coup.frequency.value = k.coup;
+          bright.gain.value = k.bright * (1 - s.gain * 0.7);
+          bass.frequency.value = k.bassF; bass.gain.value = lin(-12, 10, s.bass);
+          mid.frequency.value = k.midF; mid.gain.value = k.mid0 + lin(-10, 10, s.mid);
+          treb.frequency.value = k.trebleF; treb.gain.value = lin(-12, 10, s.treble);
+          pres.gain.value = lin(-6, 8, s.presence);
+          sag.threshold.value = k.sag - s.level * 8;                         // a louder master pushes the power stage
+        }
+        // ---- the cabinet
+        const GLC = window.GL && GL.CABS ? GL.CABS : {};
+        const choice = info && info.noCab ? 'none' : s.cab && s.cab !== 'auto' && GLC[s.cab] ? s.cab : 'auto';
+        let file = null, filt = null;
+        if (choice === 'auto') file = CONFIG_FX.cabIR[m.id] || 'celestion.wav';
+        else if (choice !== 'none' && choice !== 'None (DI)') {
+          if (GLC[choice].ir) file = GLC[choice].ir; else filt = GLC[choice];
+        }
+        if (filt) {                                     // a filter cabinet of the Guitar Rig (its on-axis microphone)
+          const CM = (GL.CAB_MICS && GL.CAB_MICS['On-axis']) || { f: 3200, q: 1.2, db: 3, lpMul: 1.15 };
+          cabF[0].frequency.value = filt.hp; cabF[0].Q.value = 0.7;
+          cabF[1].frequency.value = filt.p1[0]; cabF[1].Q.value = filt.p1[1]; cabF[1].gain.value = filt.p1[2];
+          cabF[2].frequency.value = filt.p2[0]; cabF[2].Q.value = filt.p2[1]; cabF[2].gain.value = filt.p2[2];
+          cabF[3].frequency.value = Math.min(20000, filt.lp * CM.lpMul); cabF[4].frequency.value = CM.f; cabF[4].Q.value = CM.q; cabF[4].gain.value = CM.db;
+          P(irG.gain, 0, ctx); P(fG.gain, 1, ctx); P(diG.gain, 0, ctx); irFile = '';
+        } else if (!file) {                             // no cabinet (inside the Guitar Rig: its own cabinet follows)
+          P(irG.gain, 0, ctx); P(fG.gain, 0, ctx); P(diG.gain, 1, ctx); irFile = '';
+        } else {
+          // the filter cabinet stands in until the IR is decoded
+          cabF[0].frequency.value = 80; cabF[1].frequency.value = 105; cabF[1].Q.value = 1.2; cabF[1].gain.value = 3;
+          cabF[2].frequency.value = 2400; cabF[2].Q.value = 1.4; cabF[2].gain.value = 3; cabF[3].frequency.value = 5000; cabF[4].gain.value = 0;
+          P(diG.gain, 0, ctx);
+          if (file !== irFile) {
+            irFile = file; P(irG.gain, 0, ctx); P(fG.gain, 1, ctx);
+            const job = loadIR(ctx, file);
+            if (job) job.then(buf => { if (!buf || irFile !== file) return; conv.buffer = buf; P(irG.gain, 1.6, ctx); P(fG.gain, 0, ctx); }).catch(() => {});
+          }
         }
       };
       c.est = s => dbg(-(2 + s.gain * 14));
+      return c;
+    },
+
+    /**
+     * 0.1.91 · WAH: a resonant low-pass + a band-pass (the "voice") swept in cents (detune = exponential in Hz).
+     * Auto models: an envelope follower opens it as you pick harder. It compares the fast envelope with the
+     * slow average of your playing in dB (log curves), so it works the same on a quiet or a loud track:
+     * a note opens it, its decay closes it, and a steady sound or silence leaves it at rest (about ⅓ open).
+     * LFO models: an oscillator in time with the song (1 bar … 1/16). Native nodes only: it renders offline too.
+     */
+    wah(ctx) {
+      const c = { in: ctx.createGain(), out: ctx.createGain() };
+      const hp = biquad(ctx, 'highpass', 70, 0.7), lp = biquad(ctx, 'lowpass', 400, 8), bp = biquad(ctx, 'bandpass', 400, 4);
+      const lpG = ctx.createGain(), bpG = ctx.createGain();
+      chainNodes([c.in, hp]); hp.connect(lp); hp.connect(bp); lp.connect(lpG); bp.connect(bpG); lpG.connect(c.out); bpG.connect(c.out);
+      const ctl = ctx.createGain(); ctl.connect(lp.detune); ctl.connect(bp.detune);
+      // envelope follower: (log fast envelope − log slow average) × sensitivity + rest position → soft limit
+      const rect = ctx.createWaveShaper(), envLp = biquad(ctx, 'lowpass', 8, 0.5), avgLp = biquad(ctx, 'lowpass', 0.6, 0.5);
+      const logF = ctx.createWaveShaper(), logS = ctx.createWaveShaper(), gF = ctx.createGain(), gS = ctx.createGain(), sum = ctx.createGain();
+      const rest = ctx.createConstantSource(), lim = ctx.createWaveShaper(), envOut = ctx.createGain();
+      rect.curve = shapeCurve('abs'); logF.curve = shapeCurve('log'); logS.curve = shapeCurve('log'); lim.curve = shapeCurve('lim');
+      chainNodes([c.in, rect, envLp, logF, gF, sum]); rect.connect(avgLp); chainNodes([avgLp, logS, gS, sum]);
+      rest.offset.value = 0.12; rest.start(); rest.connect(sum);                        // a steady note: the pedal about ⅓ open
+      chainNodes([sum, lim, envOut, ctl]);
+      // tempo LFO
+      const osc = ctx.createOscillator(), lfoShape = ctx.createWaveShaper(), lfoOut = ctx.createGain();
+      osc.type = 'sine'; osc.start(); chainNodes([osc, lfoShape, lfoOut, ctl]);
+      envOut.gain.value = 0; lfoOut.gain.value = 0;
+      let lastSwing = -1;
+      c.set = (s, m, info, tempo) => {
+        const f = m.f || [350, 2200], q = m.q || [3, 9], vox = m.voice === 'vox';
+        const cents = 1200 * Math.log2(f[1] / f[0]) * (0.3 + 0.7 * clamp(s.range, 0, 1));
+        lp.frequency.value = f[0]; bp.frequency.value = f[0];
+        bp.Q.value = lin(q[0], q[1], s.reso); lp.Q.value = lin(4, 14, s.reso);           // band-pass Q · low-pass resonance (dB)
+        P(lpG.gain, vox ? 0.55 : 0.32, ctx); P(bpG.gain, vox ? 0.75 : 1, ctx);
+        if (m.lfo) {
+          const notes = [4, 2, 1, 0.5, 0.25], beats = notes[Math.min(4, Math.round(clamp(s.rate, 0, 1) * 4))];
+          osc.frequency.setTargetAtTime((tempo || 120) / 60 / beats, ctx.currentTime, 0.05);
+          const sw = quant(s.sens, 0.05);
+          if (sw !== lastSwing) { lastSwing = sw; lfoShape.curve = shapeCurve('swing', sw); }
+          P(lfoOut.gain, cents, ctx); P(envOut.gain, 0, ctx);
+        } else {
+          envLp.frequency.value = logR(3, 30, clamp(s.rate, 0, 1));                      // how fast it follows the picking
+          const g = lin(6, 40, clamp(s.sens, 0, 1));                                     // 1 unit of the log curves = 80 dB
+          P(gF.gain, g, ctx); P(gS.gain, -g, ctx);
+          P(envOut.gain, cents, ctx); P(lfoOut.gain, 0, ctx);
+        }
+      };
+      c.est = () => dbg(3);
+      c.dispose = () => { [osc, rest].forEach(o => { try { o.stop(); o.disconnect(); } catch (e) { /* */ } }); };
       return c;
     },
 
@@ -534,7 +687,7 @@
         if (k.sat !== lastSat) { lastSat = k.sat; const n = 2049, cv = new Float32Array(n), dr = 1 + k.sat * 1.5; for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1; cv[i] = Math.tanh(x * dr) / dr; } sat.curve = cv; }
         P(wowG.gain, k.wow, ctx); P(flutG.gain, k.flutter, ctx);
         P(fb.gain, Math.min(0.92, s.feedback), ctx);
-        P(wet.gain, s.mix * 1.1, ctx); P(dry.gain, 1, ctx);
+        P(wet.gain, s.mix * 1.1, ctx); P(dry.gain, info && info.wetOnly ? 0 : 1, ctx);
       };
       c.dispose = () => { [wow, flut].forEach(o => { try { o.stop(); o.disconnect(); } catch (e) { /* */ } }); };
       return c;
@@ -547,18 +700,19 @@
       c.in.connect(dry); dry.connect(c.out);
       c.in.connect(lowCut); lowCut.connect(conv); conv.connect(tone); tone.connect(wet); wet.connect(c.out);
       let model = '';
-      c.set = (s, m) => {
+      c.set = (s, m, info) => {
         if (m.id !== model) {
           model = m.id;
-          const file = CONFIG_FX.reverbIR[m.id];
-          if (file) {
+          const file = CONFIG_FX.reverbIR[m.id], rig = CONFIG_FX.rigReverb[m.id];
+          if (rig && window.GL && GL.makeIR) conv.buffer = normalizeIR(ctx, GL.makeIR(ctx, rig[0], rig[1], 12));   // the Guitar Rig rooms
+          else if (file) {
             conv.buffer = studioIR(ctx, m.id === 'ir-spring' ? 'spring' : 'plate');          // meanwhile
             const job = loadIR(ctx, file);
             if (job) job.then(buf => { if (buf && model === m.id) conv.buffer = normalizeIR(ctx, buf); }).catch(() => {});
-          } else conv.buffer = studioIR(ctx, m.id);
+          } else conv.buffer = studioIR(ctx, CIRCUIT.reverb[m.id] ? m.id : 'room');
         }
         P(tone.frequency, logR(1800, 15000, s.tone), ctx);
-        P(wet.gain, s.mix * 1.25, ctx); P(dry.gain, 1, ctx);
+        P(wet.gain, s.mix * 1.25, ctx); P(dry.gain, info && info.wetOnly ? 0 : 1, ctx);
       };
       return c;
     }

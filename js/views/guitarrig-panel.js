@@ -323,7 +323,7 @@
   }
   function applyPreset(pr) {
     const t = track(); if (!t || !pr) return;
-    begin(); RG().setDiff(t, pr.diff); RG().applyNow(t); end('preset ' + pr.name);
+    begin(); if(pr.group==="Artist tones")SDAW.artistTones.apply(t,pr);else RG().setDiff(t, pr.diff); RG().applyNow(t); end('preset ' + pr.name);
     SDAW.toast('🎸 ' + pr.name);
   }
   function savePreset() {
@@ -701,7 +701,9 @@
   }
   function tabAmp(body, t) {
     userNames();
-    const s = S(), A = GL.AMPS[s.ampModel] || {}, look = AMP_LOOK[s.ampModel] || AMP_LOOK['Clean (Twin)'];
+    const s = S(), A = GL.AMPS[s.ampModel] || {}, look = AMP_LOOK[s.ampModel] || (A.studio && AMP_LOOK[A.studio.base]) || AMP_LOOK['Clean (Twin)'];
+    // 0.1.91 · a pedal of FX Studio in front of the amp (fx-unify.js): its kind and model
+    const PS = GL.PEDALS && GL.PEDALS[s.pedalType] && GL.PEDALS[s.pedalType].studio, PK = PS ? PS.type : null, PM = PS ? SDAW.pedalModel(PS.type, PS.model) : null;
     const nam = !!A.nam && GL.namAvailable();
     const ampNames = Object.keys(GL.AMPS);
     const cycle = d => { const i = ampNames.indexOf(s.ampModel); setOnce('ampModel', ampNames[(i + d + ampNames.length) % ampNames.length], 'amp model'); };
@@ -765,11 +767,11 @@
     body.append(
       el('div', { class: 'rig-col amp-col' }, [stage]),
       el('div', { class: 'rig-col rig-cards amp-side' }, [
-        card('DRIVE PEDAL', '#ffd23f', [choice('pedalType', { label: 'Pedal' }),
-          s.pedalType !== 'Off' ? el('div', { class: 'rig-knobs' }, [knob('pedalGain', { label: 'Drive', color: '#ffd23f' }), knob('pedalTone', { label: 'Tone', color: '#ffd23f' }), knob('pedalLevel', { label: 'Level', color: '#ffd23f' })]) : null,
+        card('PEDAL (BEFORE THE AMP)', '#ffd23f', [choice('pedalType', { label: 'Pedal' }),
+          s.pedalType !== 'Off' ? el('div', { class: 'rig-knobs' }, [knob('pedalGain', { label: PK === 'wah' ? 'Sens' : PK === 'comp' ? 'Sustain' : 'Drive', color: '#ffd23f' }), PK === 'comp' ? null : knob('pedalTone', { label: PK === 'wah' ? 'Speed' : 'Tone', color: '#ffd23f' }), knob('pedalLevel', { label: 'Level', color: '#ffd23f' })]) : null,
           el('div', { class: 'rig-row' }, [el('button', { class: 'btn small', 'data-help': 'Load a NAM capture of a REAL pedal (.nam, e.g. from tone3000.com) — Tube Screamer, Klon, Big Muff…', onclick: () => loadUserFile('pedal', '.nam', 'pedalType', 'NAM · My pedal capture (.nam)') }, '📂 Load pedal .nam…'),
             el('span', { class: 'rig-hint' }, 'Your pedal capture: ' + userName('pedal'))]),
-          el('div', { class: 'rig-hint' }, s.pedalType === 'NAM · My pedal capture (.nam)' ? 'A neural capture of a real pedal, at the knob settings it was captured with (Drive does nothing; Tone + Level do). Choose captures made WITHOUT an amp ("pedal only").'
+          el('div', { class: 'rig-hint' }, PK ? (PM ? PM.desc + ' — the same pedal as in FX Studio (auto level: Level 0 dB = as loud as without it).' : '') : s.pedalType === 'NAM · My pedal capture (.nam)' ? 'A neural capture of a real pedal, at the knob settings it was captured with (Drive does nothing; Tone + Level do). Choose captures made WITHOUT an amp ("pedal only").'
             : s.pedalType === 'Off' ? 'A stomp box in front of the amp: overdrive, fuzz, or a capture of a real pedal you downloaded.' : 'Airwindows port: Drive = how hard it clips, Level above 0 dB pushes the amp into break-up.')], 'wide'),
         card('AMPLIFIER', '#ff4fd8', [choice('ampModel', { label: 'Model' }),
           el('div', { class: 'rig-row' }, [el('button', { class: 'btn small', 'data-help': 'Load a NAM capture of a real AMP (.nam, e.g. tone3000.com) — it becomes "NAM · My amp capture"', onclick: () => loadUserFile('amp', '.nam', 'ampModel', 'NAM · My amp capture (.nam)') }, '📂 Load amp .nam…'),

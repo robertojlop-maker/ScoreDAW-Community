@@ -155,6 +155,17 @@
     }
 
     if (lib.tab === 'presets') {
+      // 0.1.91 · your presets (saved in FX Studio, the Inspector or here): the same list everywhere
+      const mine = SDAW.fxPresets ? SDAW.fxPresets.list().filter(p => match(p.name) && favOk('my:' + p.name)) : [];
+      list.appendChild(el('div', { class: 'lib-actions' }, [
+        el('button', { class: 'btn small primary', 'data-help': 'Save every pedal and knob of the selected track as your preset (FX Studio, the Inspector and the Library show it)', onclick: () => SDAW.fxPresets && SDAW.fxPresets.saveFrom(SDAW.store.selTrack()) }, '💾 Save my preset'),
+        SDAW.fxPanel ? el('button', { class: 'btn small', 'data-help': 'Open the pedalboard of the selected track', onclick: () => SDAW.fxPanel.open() }, '🎛 FX Studio') : null
+      ]));
+      list.appendChild(group('My presets', '⭐', mine.length ? mine.map(p => item({
+        key: 'my:' + p.name, name: p.name, source: 'Mine',
+        help: 'Your preset: ' + SDAW.PEDAL_TYPES.filter(pt => p.fx[pt.key] && p.fx[pt.key].on).map(pt => SDAW.pedalModel(pt.key, p.fx[pt.key].model).short).join(' → ') + '. Double-click = selected track.',
+        payload: { kind: 'preset', preset: Object.assign({ mine: true }, p) }, apply: () => SDAW.applyPreset(SDAW.store.selTrack(), Object.assign({ mine: true }, p))
+      })) : [el('div', { class: 'empty-msg' }, 'Your presets appear here (💾 Save in FX Studio, the Inspector or above).')]));
       const ps = CONFIG.library.presets.filter(p => match(p.name) && favOk('pre:' + p.name));
       list.appendChild(group('Guitar / Track FX Chains', '🎛️', ps.map(p => item({
         key: 'pre:' + p.name, name: p.name, source: 'FX',
@@ -170,7 +181,7 @@
         el('span', {}, 'The pedalboard of the selected track: real-looking pedals, footswitches, presets and live meters.'),
         el('button', { class: 'btn primary', 'data-help': 'Open the pedalboard window of the selected track', onclick: () => SDAW.fxPanel.open() }, '🎛 Open the pedalboard')
       ]));
-      const fx = CONFIG.library.effects.filter(f => match(f) && favOk('fx:' + f));
+      const fx = (CONFIG.library.effects.includes('Wah') ? CONFIG.library.effects : ['Wah'].concat(CONFIG.library.effects)).filter(f => match(f) && favOk('fx:' + f));
       list.appendChild(group('Effects', '✨', fx.map(f => item({
         key: 'fx:' + f, name: f, source: 'FX',
         help: f + ' — double-click to switch it on for the selected track, or drag to a mixer strip / the pedalboard.',
@@ -694,6 +705,7 @@
 
   SDAW.applyPreset = function (t, preset) {
     if (!t) return SDAW.toast('Select a track first');
+    if (preset && preset.mine && SDAW.fxPresets) { SDAW.fxPresets.apply(t, preset); SDAW.toast('Preset "' + preset.name + '" applied to ' + t.name); return; }   // 0.1.91 · a preset of yours (the whole board)
     SDAW.store.mutate('Preset ' + preset.name, () => {
       t.fx = SDAW.normalizePedals(t.fx);
       Object.keys(t.fx).forEach(k => { t.fx[k].on = false; });
@@ -702,7 +714,7 @@
     });
     SDAW.toast('Preset "' + preset.name + '" applied to ' + t.name);
   };
-  SDAW.fxKey = (name) => ({ Compressor: 'comp', Overdrive: 'drive', Distortion: 'dist', Amp: 'amp', EQ: 'eq', Chorus: 'chorus', Delay: 'delay', Reverb: 'reverb' }[name]);
+  SDAW.fxKey = (name) => ({ Wah: 'wah', Compressor: 'comp', Overdrive: 'drive', Distortion: 'dist', Amp: 'amp', EQ: 'eq', Chorus: 'chorus', Delay: 'delay', Reverb: 'reverb' }[name]);
   SDAW.applyEffect = function (t, name, on) {
     if (!t) return SDAW.toast('Select a track first');
     const k = SDAW.fxKey(name); if (!k) return;
@@ -717,6 +729,7 @@
     SDAW.bus.on('libraryIndex', SDAW.debounce(() => { if (lib.tab === 'samples') lib.render(); }, 250));
     SDAW.bus.on('factoryIndex', () => { if (lib.tab === 'sounds') lib.render(); });
     SDAW.bus.on('change', () => { if (lib.tab === 'patterns' || lib.tab === 'samples') lib.render(); });
+    SDAW.bus.on('fxPresets', () => { if (lib.tab === 'presets') lib.render(); });          // 0.1.91 · a preset saved / deleted anywhere
     // only move the highlight (a full redraw would break double-click rename)
     SDAW.bus.on('selection', () => {
       if (lib.tab !== 'patterns') return;

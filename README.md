@@ -2,6 +2,12 @@
 
 Compose, arrange, record, edit notation and mix in one web application. ScoreDAW combines a multitrack arrangement, drum patterns, piano roll, music score and guitar/bass tablature. A Windows host is also included.
 
+## ScoreDAW 0.1.93
+
+**ES** · 27 presets en Guitar Rig y la pedalera. Los perfiles de guitarrista, rock y blues eligen sonidos por pista. En bolero, la idea elige uno de dos requintos y conserva la guitarra de acompañamiento. Las selecciones manuales tienen prioridad.
+
+**EN** · Guitar Rig and FX Studio share 27 presets. Artist, rock and blues arrangements choose tones by track. Bolero alternates two requinto tones by song seed while preserving the rhythm guitar. Manual selections take priority.
+
 ## ScoreDAW 0.1.90
 
 **ES** · Salsa incluye 100 letras originales en español, soneos y respuestas de coro, ocho tipos de entrada, seis finales y solos de timbal, piano, trompeta o flauta. En el puente automático se mantiene la base rítmica y los metales responden entre frases. Esta versión también incluye los cambios del estudio de efectos. El navegador reproduce muestras y tomas guardadas. Crear nuevas tomas de estudio requiere el motor y los perfiles locales.

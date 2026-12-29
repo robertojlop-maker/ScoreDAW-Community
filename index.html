@@ -19,12 +19,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ScoreDAW 0.1.90</title>
+  <title>ScoreDAW 0.1.93</title>
   <link rel="icon" type="image/svg+xml" href="assets/scoredaw-icon.svg">
   <link rel="stylesheet" href="css/styles.css?v=df068947be3e">
   <link rel="stylesheet" href="css/live-recording.css?v=12f7ce3460c6">
   <link rel="stylesheet" href="css/guitarrig.css?v=9d8a6ec8e95a">
-  <link rel="stylesheet" href="css/fx-studio.css?v=623e1a30848c">
+  <link rel="stylesheet" href="css/fx-studio.css?v=6196f0cf8067">
   <link rel="stylesheet" href="css/pianorig.css?v=86ee683fad62">
   <link rel="stylesheet" href="css/windrig.css?v=f2394e525684">
   <link rel="stylesheet" href="css/recstudio.css?v=aef2f825ef10">
@@ -268,7 +268,7 @@
 <script src="js/bass.js?v=ae3f58f10267"></script>
 <script src="js/string-profiles.js?v=c6344ed37fac"></script>
 <script src="js/ensemble.js?v=6e0c44c747ac"></script>
-<script src="js/audio.js?v=17626ff497b0"></script>
+<script src="js/audio.js?v=19470d61708d"></script>
 <script src="js/mix-balance.js?v=ca4afc9aa834"></script>
 <!-- Guitar Rig: the Guitar Lab engine (tools/guitar-lab) — gl-base.js tells it where its files are -->
 <script src="js/gl-base.js?v=610fdec45b89"></script>
@@ -277,9 +277,11 @@
 <script src="tools/guitar-lab/sampler.js?v=b6cb5409b363"></script>
 <script src="js/rig-power.js?v=c2fc8c75cb08"></script>
 <script src="tools/guitar-lab/engine.js?v=1de24b5f4da2"></script>
-<script src="js/guitarrig.js?v=3a61115bd4b6"></script>
+<script src="js/guitarrig.js?v=6b13a706c6b5"></script>
 <!-- 0.1.83 · FX Studio: studio engine of the pedalboard (auto level, soft switching, new circuits) -->
-<script src="js/fx-studio.js?v=a8344ea46f11"></script>
+<script src="js/fx-studio.js?v=b4e61d5d4bd0"></script>
+<!-- 0.1.91 · the same pedals, amps, cabinets and presets everywhere (Guitar Rig ↔ FX Studio), cabinets levelled -->
+<script src="js/fx-unify.js?v=310dc883ce9e"></script>
 <!-- Piano Rig: the Piano Lab engine (tools/piano-lab) — pl-base.js tells it where its files are -->
 <script src="js/pl-base.js?v=b9e08905d9b9"></script>
 <script src="tools/piano-lab/presets.js?v=34f2e328cb2c"></script>
@@ -295,14 +297,14 @@
 <script src="js/samples.js?v=c6e40732e44f"></script>
 <script src="js/factory.js?v=37765f2a77ee"></script>
 <script src="js/views/families.js?v=0056f987752f"></script>
-<script src="js/views/library.js?v=6f51d5c2af0e"></script>
+<script src="js/views/library.js?v=eb1ffe994010"></script>
 <script src="js/views/arrange.js?v=491b862a18f3"></script>
 <script src="js/views/input.js?v=7c24ce06093b"></script>
 <script src="js/views/pattern.js?v=db19092a55c3"></script>
 <script src="js/views/pianoroll.js?v=5f12a1037eac"></script>
 <script src="js/views/notation.js?v=407cbd3a47e7"></script>
 <script src="js/views/mixer.js?v=426ddff094d7"></script>
-<script src="js/views/inspector.js?v=7bad5cb8b7ba"></script>
+<script src="js/views/inspector.js?v=a1e65bd4d7a9"></script>
 <!-- Voz Viva real singers, English diction and editable lyric underlay. -->
 <script src="js/spanish-phones.js?v=91dc06f84a75"></script>
 <script src="js/latin-singing.js?v=f695c08c5647"></script>
@@ -357,7 +359,7 @@
 <script src="js/track-preview.js?v=13099d4a0e71"></script>
 <script src="js/satriani.js?v=9082bdad3f07"></script>
 <script src="js/salsa-band.js?v=2d549efce611"></script>
-<script src="js/songgen.js?v=6915551cad79"></script>
+<script src="js/songgen.js?v=37ce8c33f136"></script>
 <script src="js/concert-styles.js?v=6386d5a50033"></script>
 <script src="js/melody-flow.js?v=50794ee159c2"></script>
 <script src="js/hendrix.js?v=1accdc554cec"></script>
@@ -395,9 +397,9 @@
 <script src="js/desktop.js?v=6023d906ce5a"></script>
 <script src="js/views/instrument.js?v=133fdf25fe1e"></script>
 <script src="js/views/rig-art.js?v=97c31b43a64d"></script>
-<script src="js/views/guitarrig-panel.js?v=4bab8dbb6280"></script>
+<script src="js/views/guitarrig-panel.js?v=27008a8d9010"></script>
 <script src="js/views/rig-ui.js?v=6e0226e3f205"></script>
-<script src="js/views/fx-studio-panel.js?v=7942c575bb83"></script>
+<script src="js/views/fx-studio-panel.js?v=fd0a1f773dc8"></script>
 <script src="js/views/pianorig-panel.js?v=d5091e801d59"></script>
 <script src="js/views/windrig-panel.js?v=69bb25774393"></script>
 <script src="js/layout.js?v=67e040381198"></script>
@@ -412,6 +414,7 @@
 <script src="js/jazz-guitar.js?v=d20b7cf35292"></script>
 <script src="js/jazz-lines.js?v=61cba132efa7"></script>
 <script src="js/jazz-band.js?v=4a8a4eaca367"></script>
+<script src="js/artist-tones.js?v=fef640fd5453"></script>
 <script src="js/app.js?v=7325d6cef831"></script>
 <script src="js/auto-rewind.js?v=55b36bf121d4"></script>
 <!-- Clean UI: regroups the toolbars (one-row Song toolbar, More menu, foldable palette) -->

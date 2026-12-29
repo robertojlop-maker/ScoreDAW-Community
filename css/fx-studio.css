@@ -225,3 +225,23 @@
   background: linear-gradient(135deg, rgba(34, 224, 255, .14), rgba(143, 77, 255, .14)); border: 1px solid rgba(34, 224, 255, .35); }
 .fx-lib-card b { font-family: var(--font-display, sans-serif); letter-spacing: .1em; color: #fff; }
 .fx-lib-card span { font-size: 11.5px; color: var(--text-dim, #98a); }
+
+/* ---------------------------------------------------------------- 0.1.91 --- */
+/* MY PRESETS: your presets always in sight under the head unit */
+.fxs-mine {
+  margin: 8px 16px 0; padding: 7px 12px; border-radius: 10px; display: flex; align-items: center; gap: 10px; min-height: 36px;
+  background: linear-gradient(180deg, rgba(34, 224, 255, .08), rgba(34, 224, 255, .02)); border: 1px solid rgba(34, 224, 255, .28);
+}
+.fxs-mine-t { font: 800 11px/1 'Segoe UI', system-ui, sans-serif; letter-spacing: .18em; color: #7cf7ff; white-space: nowrap; text-shadow: 0 0 8px rgba(34, 224, 255, .5); }
+.fxs-mine-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.fxs-mine-empty { font-size: 12px; color: #9fb0c4; }
+.fxs-mine-chip { display: inline-flex; align-items: stretch; border-radius: 16px; overflow: hidden; border: 1px solid #3b6b7a; background: #132029; }
+.fxs-mine-chip.on { border-color: #22e0ff; box-shadow: 0 0 10px rgba(34, 224, 255, .45); background: #10303a; }
+.fxs-mine-chip button { border: 0; background: transparent; color: #dff8ff; cursor: pointer; font: 700 12px/1 'Segoe UI', system-ui, sans-serif; }
+.fxs-mine-chip .n { padding: 6px 4px 6px 12px; }
+.fxs-mine-chip .x { padding: 6px 10px 6px 6px; color: #8aa6b4; }
+.fxs-mine-chip .x:hover { color: #ff6a7a; }
+.fxs-mine-chip .n:hover { color: #fff; text-shadow: 0 0 6px rgba(34, 224, 255, .8); }
+/* the cabinet of the amp head */
+.amp-cabsel { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; letter-spacing: .14em; color: #d8c79c; }
+.amp-cabsel select { max-width: 150px; font-size: 10px; background: #1a1712; color: #f1e3bd; border: 1px solid #6b5a33; border-radius: 5px; padding: 2px 3px; }

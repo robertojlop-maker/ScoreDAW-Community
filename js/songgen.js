@@ -1850,6 +1850,7 @@
       if(opts.lyricSheet&&SDAW.lyricSheet)SDAW.lyricSheet.finish(song,opts);
       if(song.gen.balladScene) SDAW.balladDynamics.build(song,opts,secs);
       if(jsNew)jsPerformance(song,st,opts);
+      SDAW.artistTones?.defaults(song,opts,st);
       if(song.gen.jazz)SDAW.jazzStudio.arrange(song,opts,st,secs,specs);
       SDAW.phrasing.finishLeads(song,opts,st,secs,specs);
       if(opts.lyricLanguage==='es-419'&&['pr10','pr10q'].includes(opts.esDiction)){
