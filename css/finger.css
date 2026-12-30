@@ -1,0 +1,21 @@
+/* Fingerstyle Guitar */
+.wcard.style{min-width:0}
+.wcard .w-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:14px;width:100%;box-sizing:border-box}
+.wcard .w-kind{padding:5px 3px}
+.wcard .w-kind:last-child{grid-column:1/-1}
+.wcard.style select{width:100%;max-width:100%;min-width:0}
+.wcard .fp-welcome{margin-top:5px}
+.wcard .fp-welcome[hidden]{display:none}
+.sg-kinds{flex-wrap:wrap;border-radius:16px}
+.sg-step-body .fp-select,.sg-step-body .fp-text{max-width:100%;min-width:0}
+.sg-step-body .fp-text{line-height:1.55;overflow-wrap:anywhere}
+.fp-plot{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg-2)}
+.fp-info,.fp-arc,.fp-map{display:flex;gap:2px}
+.fp-info{justify-content:space-between;font-size:13px;flex-wrap:wrap}
+.fp-info span{color:#f7c26a}
+.fp-arc{height:44px;align-items:end;margin:10px 0 4px;gap:1px}
+.fp-arc i{flex:1;background:linear-gradient(to top,#553ca4,#9784f8);border-radius:3px 3px 0 0}
+.fp-arc i.fp-high{background:#ffbf59}
+.fp-map>div{border-top:3px solid var(--section);text-align:center;min-width:12px;font-size:11px;padding-top:3px}
+.fp-map small{display:block;color:var(--text-dim)}
+.fp-caption{margin-top:7px;line-height:1.5;color:var(--text-dim);font-size:12px}

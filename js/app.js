@@ -527,6 +527,7 @@
 
   app.loadNewSong = function (song, keepUndo) {
     app.loadSong(song, keepUndo);
+    SDAW.fingerstyle?.remember(song);
     app.selectDefaultTrack();
   };
   /**
@@ -756,23 +757,30 @@
     const close = () => back.remove();
     /* "Start with a style": three small tabs (Genre · Band · Guitarist) fill one short dropdown,
      * alphabetical (genres grouped by family). It always opens on the tab and style of
-     * CONFIG.ui.welcomeDefault (Band · Van Halen). */
+     * CONFIG.ui.welcomeDefault. */
     const SG = SDAW.songgen, groups = SG.styleGroups();
-    const KINDS = [['genre', 'Genre'], ['band', 'Band'], ['guitarist', 'Guitarist']];
+    const KINDS = [['genre', 'Genre'], ['band', 'Band'], ['guitarist', 'Guitarist'], ['fingerstyle', 'Fingerstyle Guitar']];
     const W = CONFIG.ui.welcomeDefault || {};
     let kind = SDAW.STYLES[W.style] ? SG.groupOfStyle(W.style) : 'genre';
     const genreSel = el('select', { onclick: e => e.stopPropagation(), 'aria-label': 'Style' });
+    const fp = el('select', { class:'fp-welcome', 'data-order':'keep', 'aria-label':'Fingerstyle subgenre', onclick:e=>e.stopPropagation() });
+    function fillFP(){
+      fp.hidden=kind!=='fingerstyle';
+      fp.replaceChildren(...(fp.hidden?[]:SDAW.fingerstyle.profileOptions(genreSel.value,'auto',true)));
+    }
+    genreSel.addEventListener('change',fillFP);
     const fillStyles = () => {
       genreSel.innerHTML = '';
       if (kind === 'genre') groups.genre.forEach(([fam, names]) => genreSel.appendChild(el('optgroup', { label: fam }, names.map(g => el('option', { value: g, selected: g === W.style ? true : null }, g)))));
-      else groups[kind].forEach(g => genreSel.appendChild(el('option', { value: g, selected: g === W.style ? true : null }, g)));
+      else groups[kind].forEach(g => genreSel.appendChild(el('option', { value: g, selected: g === W.style ? true : null }, SDAW.STYLES[g].fpLabel || g)));
+      fillFP();
     };
     const kindTabs = el('div', { class: 'w-kinds', role: 'tablist', onclick: e => e.stopPropagation() });
     const drawTabs = () => {
       kindTabs.innerHTML = '';
       KINDS.forEach(([k, label]) => kindTabs.appendChild(el('button', {
         class: 'w-kind' + (k === kind ? ' active' : ''), role: 'tab', 'aria-selected': k === kind ? 'true' : 'false',
-        'data-help': { genre: 'Musical genres (Pop, Salsa, Blues, Classical…)', band: 'Songs in the style of a band', guitarist: 'Songs in the style of a great guitarist' }[k],
+        'data-help': { genre: 'Musical genres (Pop, Salsa, Blues, Classical…)', band: 'Songs in the style of a band', guitarist: 'Songs in the style of a great guitarist', fingerstyle:'Solo guitar · melody, harmony and bass in one part' }[k],
         onclick: e => {
           e.stopPropagation(); kind = k;
           drawTabs(); fillStyles();
@@ -788,13 +796,13 @@
           el('div', {}, [el('h1', { html: 'Welcome to<br>Score<span>DAW</span>' }), el('p', {}, 'Compose, arrange and write music easily — DAW, score and guitar tab in one place.')])
         ]),
         el('div', { class: 'wcards' }, [
-          el('div', { class: 'wcard style', 'data-help': 'Creates drums, bass, piano, guitar strums and a melody in the chosen style. Everything stays editable.', onclick: () => {
+          el('div', { class: 'wcard style', 'data-help': 'Creates a full band or a solo guitar in the chosen style. Everything stays editable.', onclick: () => {
             // the welcome style starts with its own options (e.g. Van Halen: the lead as soloist, fast runs)
-            const sg = genreSel.value === W.style ? SG.createSong(SG.startDefaults(SG.variedDefaults(genreSel.value))) : SDAW.buildSong(genreSel.value); close(); app.loadNewSong(sg); SDAW.d26?.afterGeneration(sg); SDAW.toast(genreSel.value + ' song ready (' + SDAW.songIdeaText(sg) + ') — press Space to play');
-          } }, [el('div', { class: 'wico' }, '🎵'), el('h3', {}, 'Start with a style'), el('p', {}, 'Choose a genre, a band or a guitarist and get a ready-to-edit song.'), kindTabs, genreSel,
+            const sg = kind==='fingerstyle'? SG.createSong(SG.genrePreset(genreSel.value,undefined,fp.value)) : genreSel.value === W.style ? SG.createSong(SG.startDefaults(SG.variedDefaults(genreSel.value))) : SDAW.buildSong(genreSel.value); close(); app.loadNewSong(sg); SDAW.d26?.afterGeneration(sg); SDAW.toast(genreSel.value + ' song ready (' + SDAW.songIdeaText(sg) + ') — press Space to play');
+          } }, [el('div', { class: 'wico' }, '🎵'), el('h3', {}, 'Start with a style'), el('p', {}, 'Choose a genre, band, guitarist or solo fingerstyle piece.'), kindTabs, genreSel, fp,
             // every option of the Full Song panel: instruments, key, form, progressions, the lead in each section, ending…
             el('button', { class: 'btn small w-custom', 'data-help': 'Choose everything: instruments (add any), singer, key, tempo, form, progressions, complexity, the guitarist style, what the lead plays in each section and the ending',
-              onclick: e => { e.stopPropagation(); SDAW.songgen.open({ genre: genreSel.value, onDone: close }); } }, '⚙ Choose everything…')]),
+              onclick: e => { e.stopPropagation(); SDAW.songgen.open({ genre: genreSel.value, songType:fp.value||undefined, onDone: close }); } }, '⚙ Choose everything…')]),
           el('div', { class: 'wcard guitar', onclick: () => {
             app.loadSong(SDAW.emptySong(meterSel.value.split('/').map(Number), 'guitar')); close(); app.showView('scoretab'); SDAW.input.setMode('fretboard');
             SDAW.toast('Click the fretboard or type fret numbers in the tab to start writing');
@@ -995,7 +1003,11 @@
     try { song = JSON.parse(localStorage.getItem(CONFIG.app.storageKey) || 'null'); } catch (e) { song = null; }
     const bigAutosave = localStorage.getItem(CONFIG.app.storageKey + '.idb') === '1';
     const needsDemo = !song?.tracks;
-    if (needsDemo) song = SDAW.buildSong('Pop');
+    if (needsDemo) {
+      const style = CONFIG.ui.welcomeDefault?.style;
+      const sg = SDAW.songgen;
+      song = SDAW.STYLES[style] ? sg.createSong(sg.startDefaults(sg.variedDefaults(style))) : SDAW.buildSong('Pop');
+    }
     SDAW.audio.loop = { on: false, start: 0, end: null };
     SDAW.store.load(song);
     // 0.1.66 · an autosaved song that had unsaved changes keeps the mark after a restart

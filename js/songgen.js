@@ -960,11 +960,12 @@
     'ledzeppelin','metallica','eagles','journey','acdc','defleppard','toto','police','hendrix',
     'knopfler','gilmour','moore','beck','rhoads','blackmore','petrucci','zakk'
   ]);
+  SG.rockStyle=(g,style=SDAW.STYLES[g])=>['Rock','Metal','Latin Rock'].includes(g)||rockBands.has(style?.band);
   function singersFor(g,lang) {
     if(lang==='es-419')return g==='Bolero'?boleroVoices:null;
     if(spanishInstrumentals.has(g))return null;
     if(g==='Ballad'||g==='Romantic Soul Ballad')return balladVoices;
-    if(['Rock','Metal','Latin Rock'].includes(g)||rockBands.has(SDAW.STYLES[g]?.band))return rockVoices;
+    if(SG.rockStyle(g))return rockVoices;
     return null;
   }
   function defaultSinger(g,lang) {
@@ -1017,6 +1018,7 @@
   }
   SG.withVocalDefaults = withVocalDefaults;
   SG.defaults = function (genre, seed, songType) {
+    if(SDAW.STYLES[genre]?.fingerstyle)return SDAW.fingerstyle.defaults(genre,seed,songType);
     seed = seed || SG.newSeed();
     const base = SDAW.STYLES[genre] || SDAW.STYLES.Pop;
     const st = base.types ? SG.typedStyle(base, SG.typeOf(base, { seed, songType })) : base;
@@ -1100,7 +1102,9 @@
     o.ending = 'auto';
     return o;
   };
-  SG.genrePreset = function (genre, seed, type) { return SG.startDefaults(balladDefaults(genrePresetOf(genre, seed, type))); };
+  SG.genrePreset = function (genre, seed, type) {
+    if(SDAW.STYLES[genre]?.fingerstyle)return SDAW.fingerstyle.defaults(genre,seed,type);
+    return SG.startDefaults(balladDefaults(genrePresetOf(genre, seed, type))); };
   function genrePresetOf(genre, seed, type) {
     if (SDAW.jazzStudio?.isJazz(genre)) return Object.assign(SG.defaults(genre,seed,type),{extras:[],ending:'auto'});
     if(genre==='Joe Satriani'||genre==='Bolero'||genre==='Salsa')return {...SG.variedDefaults(genre,seed,type),extras:[],ending:'auto'};
@@ -1153,6 +1157,7 @@
   };
 
   SG.variedDefaults = function (genre, seed, songType) {
+    if(SDAW.STYLES[genre]?.fingerstyle)return SDAW.fingerstyle.defaults(genre,seed,songType);
     const o = SG.defaults(genre, seed, songType), st = SG.styleOf(o);
     if(st.jazz)return o;
     const R = U().makeRand(o.seed ^ 0x6B3D);
@@ -1337,21 +1342,23 @@
   /** 'genre' | 'band' | 'guitarist' */
   SG.groupOfStyle = function (name) {
     const st = SDAW.STYLES[name];
+    if(st?.fingerstyle)return 'fingerstyle';
     if (!st || st.family !== SG.BAND_FAMILY) return 'genre';
     return SG.GUITARISTS.includes(name) ? 'guitarist' : 'band';
   };
   /** { genre: [[family, [names…]], …], band: [names…], guitarist: [names…] } — all alphabetical */
   SG.styleGroups = function () {
-    const fams = {}, band = [], guitarist = [];
+    const fams = {}, band = [], guitarist = [], fingerstyle=[];
     Object.keys(SDAW.STYLES).forEach(name => {
       const g = SG.groupOfStyle(name);
       if (g === 'band') band.push(name);
       else if (g === 'guitarist') guitarist.push(name);
+      else if(g==='fingerstyle')fingerstyle.push(name);
       else (fams[SDAW.STYLES[name].family || 'Other'] = fams[SDAW.STYLES[name].family || 'Other'] || []).push(name);
     });
     return {
       genre: Object.keys(fams).sort(SDAW.byName).map(f => [f, fams[f].sort(SDAW.byName)]),
-      band: band.sort(SDAW.byName), guitarist: guitarist.sort(SDAW.byName)
+      band: band.sort(SDAW.byName), guitarist: guitarist.sort(SDAW.byName), fingerstyle:fingerstyle.sort(SDAW.byName)
     };
   };
 
@@ -1507,10 +1514,11 @@
   }
   function leadTone(st,opts) {
     if(opts.genre==='Blues'||['bbking','srv','albertking','bonamassa','mayer'].includes(st.band))return 'blues';
-    if(['Rock','Metal','Latin Rock'].includes(opts.genre)||rockBands.has(st.band))return 'rock';
+    if(SG.rockStyle(opts.genre,st))return 'rock';
     return '';
   }
   SG.createSong = function (opts) {
+    if(SDAW.STYLES[opts.genre]?.fingerstyle)return SDAW.fingerstyle.song(opts);
     if(SDAW.jazzStudio?.isJazz(opts.genre)&&!opts.jazzFormat){
       const base=SDAW.STYLES[opts.genre];
       const kind=SG.typeOf(base,opts);
@@ -1869,6 +1877,7 @@
     s.beginEdit();
     // Use the same transport reset as opening a project (loop, pattern mode and pending playback).
     if (SDAW.app?.loadSong) SDAW.app.loadSong(song, true); else s.load(song, true);
+    SDAW.fingerstyle?.remember(song);
     SDAW.d26?.afterGeneration(song);
     // the new song opens on its Lead Guitar (or melody / piano / drums) with the matching editor tab
     if (SDAW.app?.selectDefaultTrack) SDAW.app.selectDefaultTrack();
@@ -1895,9 +1904,11 @@
     init = init || {};
     // the last options of the dialog, but always a NEW idea (seed); the buttons next to "Idea" bring back
     // the last idea or the recipe saved in the current song. From the welcome screen: the chosen genre.
-    let o = init.genre && SDAW.STYLES[init.genre] ? SG.genrePreset(init.genre)
+    let o = init.genre && SDAW.STYLES[init.genre] ? SG.genrePreset(init.genre,undefined,init.songType)
       : SG.last && SDAW.STYLES[SG.last.genre] ? SDAW.deepCopy(SG.last) : SG.genrePreset(SDAW.store.song.style && SDAW.STYLES[SDAW.store.song.style] ? SDAW.store.song.style : 'Salsa');
-    o.seed = SG.newSeed();
+    const current=SDAW.store.song.gen?.opts;
+    if(!init.genre&&current&&SDAW.STYLES[current.genre]?.fingerstyle&&(!SG.last||SG.last.genre!==current.genre))o=SDAW.deepCopy(current);
+    if(SDAW.STYLES[o.genre]?.fingerstyle)o=SDAW.fingerstyle.fresh(o.genre,o.songType,o);else o.seed = SG.newSeed();
     if(SDAW.jazzStudio?.isJazz(o.genre)&&o.songType==='auto')o=SDAW.jazzStudio.nextIdea(o);
     if (init.genre) o = SG.startDefaults(o);   // the welcome style: its start options with this new idea
     if (!o.leadPlan) o.leadPlan = {};
@@ -1908,7 +1919,7 @@
     const close = () => back.remove();
     // style picker (like the Welcome screen): Genre · Band · Guitarist tabs + one alphabetical dropdown
     const styleGroups = SG.styleGroups();
-    const PICK_KINDS = [['genre', 'Genre'], ['band', 'Band'], ['guitarist', 'Guitarist']];
+    const PICK_KINDS = [['genre', 'Genre'], ['band', 'Band'], ['guitarist', 'Guitarist'], ['fingerstyle', 'Fingerstyle Guitar']];
     let pickKind = SG.groupOfStyle(o.genre);
     // 0.1.61 · the dialog is organised in steps (see SG.STEPS). The step shown survives every redraw.
     let step = 'style';
@@ -1916,6 +1927,7 @@
     // singer when switching styles and artists inside this dialog.
     let chosenSinger=false;
     function keepSinger(next){
+      if(SDAW.STYLES[next.genre]?.fingerstyle||SDAW.STYLES[o.genre]?.fingerstyle)return next;
       if(spanishInstrumentals.has(next.genre))return withVocalDefaults(next);
       if((next.genre==='Bolero'||next.genre==='Salsa')&&o.genre!==next.genre)chosenSinger=false;
       const fromBallad=SDAW.balladDuet.supports(o.genre),toBallad=SDAW.balladDuet.supports(next.genre);
@@ -1964,19 +1976,31 @@
       const inGroup = SG.groupOfStyle(o.genre) === pickKind;
       const styleSel = el('select', { class: 'sg-style', 'aria-label': 'Style', onchange: e => {
         if (!e.target.value) return;
-        o = keepSinger(SG.genrePreset(e.target.value, o.seed));
+        o = keepSinger(SG.genrePreset(e.target.value, SDAW.STYLES[e.target.value]?.fingerstyle?undefined:o.seed));
         render(); } },
-        (inGroup ? [] : [el('option', { value: '', selected: true }, { genre: 'Choose a genre…', band: 'Choose a band…', guitarist: 'Choose a guitarist…' }[pickKind])])
+        (inGroup ? [] : [el('option', { value: '', selected: true }, { genre: 'Choose a genre…', band: 'Choose a band…', guitarist: 'Choose a guitarist…', fingerstyle:'Choose a fingerstyle genre…' }[pickKind])])
           .concat(pickKind === 'genre'
             ? styleGroups.genre.map(([fam, names]) => el('optgroup', { label: fam }, names.map(g => el('option', { value: g, selected: g === o.genre ? true : null }, g))))
-            : styleGroups[pickKind].map(g => el('option', { value: g, selected: g === o.genre ? true : null }, g))));
+            : styleGroups[pickKind].map(g => el('option', { value: g, selected: g === o.genre ? true : null }, SDAW.STYLES[g].fpLabel || g))));
       c1.appendChild(el('div', { class: 'ag-sub' }, 'Style'));
       c1.appendChild(el('div', { class: 'sg-pick' }, [
         el('div', { class: 'sg-kinds', role: 'tablist' }, PICK_KINDS.map(([k, l]) => el('button', {
           class: 'sg-kind' + (k === pickKind ? ' active' : ''), role: 'tab', 'aria-selected': k === pickKind ? 'true' : 'false',
-          onclick: () => { pickKind = k; render(); } }, l))),
+          onclick: () => {
+            pickKind = k;
+            if(k==='fingerstyle'&&!st.fingerstyle)o=SG.genrePreset(styleGroups.fingerstyle[0]);
+            render(); } }, l))),
         styleSel
       ]));
+      if(st.fingerstyle){
+        const recall=[];
+        if(SG.last?.seed)recall.push(['↺ Last #'+SG.last.seed,{...o,seed:SG.last.seed}]);
+        if(songGen)recall.push(['This song #'+songGen.seed,songGen.opts]);
+        SDAW.fingerstyle.controls(S,o,row,slider,next=>{
+          o=next;pickKind=SG.groupOfStyle(o.genre);render()
+        },recall);
+        layout(S,st,false,true,lastScroll);return;
+      }
       const chordSolo=!!st.jazz?.solo||o.songType==='classicSolo'||o.jazzFormat==='chordMelody';
       c1.appendChild(el('div', {class:'sg-desc'},st.jazz?st.jazz.name:st.desc));
       // reference artist: the band of the genre plays like a band of the reference library (styledata.js)
@@ -2115,7 +2139,9 @@
               if(cast&&!automaticLabel)c1.appendChild(el('div',{class:'st-note'},SDAW.rockVoices.describe(cast)));
               else if(cast)c1.appendChild(el('div',{class:'st-note'},'Vocal range · '+cast.range.map(n=>SDAW.NOTE_NAMES[n%12]+(Math.floor(n/12)-1)).join('–')));
 
-                const choices = SDAW.latin.bank(o.lyricLanguage).slice().sort((a,b) => a.title.localeCompare(b.title,o.lyricLanguage));
+                const choices = (spanish&&o.genre==='Bolero'
+                  ? SDAW.latin.boleros().concat(SDAW.latin.bank(o.lyricLanguage).filter(e=>e.id===o.lyricsId&&e.genre?.toLowerCase()!=='bolero'))
+                  : SDAW.latin.bank(o.lyricLanguage)).slice().sort((a,b) => a.title.localeCompare(b.title,o.lyricLanguage));
                 c1.appendChild(el('div',{class:'ag-sub'},'Lyrics & interpretation'));
                 c1.appendChild(row(spanish?'Letra en español':'English lyrics', el('select', { 'aria-label': spanish?'Generated Spanish lyrics':'Generated English lyrics', 'data-order': 'keep', onchange: e => {
                     // 0.1.65 · "My own lyrics" opens the Lyric Sheet; any other choice stops using it
@@ -2290,8 +2316,8 @@
     function layout(S, st, vocalStep, chordSolo, lastScroll) {
       const visible = SG.STEPS.filter(([k]) => S[k].childNodes.length && (k !== 'vocals' || vocalStep));
       if (!visible.some(([k]) => k === step)) step = 'style';
-      const title = k => k === 'lead' && st.classical ? 'Arrangement' : SG.STEPS.find(x => x[0] === k)[1];
-      const hint = k => k === 'lead' && st.classical ? 'Lead instrument, interaction, meter and the role of each instrument' : SG.STEPS.find(x => x[0] === k)[2];
+      const title = k => st.fingerstyle?SDAW.fingerstyle.titles[k]:k === 'lead' && st.classical ? 'Arrangement' : SG.STEPS.find(x => x[0] === k)[1];
+      const hint = k => st.fingerstyle?SDAW.fingerstyle.hints[k]:k === 'lead' && st.classical ? 'Lead instrument, interaction, meter and the role of each instrument' : SG.STEPS.find(x => x[0] === k)[2];
       const nav = el('nav', { class: 'sg-steps', 'aria-label': 'Steps' });
       const pane = el('div', { class: 'sg-pane', 'data-step': step });
       const head = el('div', { class: 'sg-step-head' });
@@ -2322,6 +2348,7 @@
     }
     // one-line summary of what each step has chosen (shown under the step name)
     function stepSummary(k, st, chordSolo) {
+      if(st.fingerstyle)return SDAW.fingerstyle.summary(k,o);
       try {
         if (k === 'style') {
           const kind = SDAW.STYLES[o.genre].types && st.typeName ? ' · ' + st.typeName : '';

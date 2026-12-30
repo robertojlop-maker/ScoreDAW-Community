@@ -78,11 +78,8 @@ window.CONFIG = {
      *              ('riff' = a guitar riff, 'solo' = a tapping / runs opening, 'melody' = a theme) */
     welcomeDefault: {
       kind: 'guitarist',
-      style: 'Yngwie Malmsteen',
-      // null = the style starts with its own presets. Example of custom start options (used before for Van Halen):
-      //   { leadPlan: 'showcase', melody: { fast: true, hero: 'vanhalen' }, vocals: 'instrumental',
-      //     intro: { riff: 0.65, solo: 0.2, melody: 0.15 } }
-      options: null
+      style: 'Joe Satriani',
+      options: { vocals: 'instrumental', melody: { hero: 'satriani' } }
     },
 
     /* Pixels per 16th-note tick in the arrange view (zoom) */

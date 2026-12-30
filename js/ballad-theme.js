@@ -8,7 +8,7 @@
  const note=(start,dur,pitch,vel,voice=0)=>({id:D.uid('n'),start,dur,pitch,vel:clamp(Math.round(vel),30,116),voice,tech:{}});
  // Find a singable two-bar cell. Prefer the refrain which preceded the break.
  // Work with copies of the sounding notes so linked patterns and lyric alignment stay intact.
- function theme(song,secs,sec,voice,lead,h){
+ function theme(song,secs,sec,voice,lead,h,refrain=false){
    const partner=song.tracks.find(t=>t.styleTrack==='vox2');
    for(const t of [voice,partner,lead]){
      if(!t)continue;
@@ -25,11 +25,13 @@
            for(const n of line){
              const at=Math.round(n.start-begin);
              if(at>=2*B||cells.at(-1)?.at===at)continue;
-             cells.push({at,p:n.pitch,d:n.dur});
+             cells.push({at,p:n.pitch+(refrain&&n.tech?.bend?Number(n.tech.bend)||0:0),d:n.dur});
+             if(refrain&&n.lyricLineEnd&&cells.length>=4&&at>=12)break;
            }
            if(cells.length<3||!cells.some(n=>n.p!==cells[0].p))continue;
            const distinct=new Set(cells.map(n=>n.p)).size;
-           const score=3*Math.min(4,distinct)+Math.min(6,cells.length)+(bar===s.start?3:0)
+           const focus=refrain?((bar===s.start?3:0)+(cells[0].at<=3?4:0)+(cells.at(-1).at>=16?4:0)-Math.max(0,cells.length-10)):0;
+           const score=focus+3*Math.min(4,distinct)+Math.min(6,cells.length)+(bar===s.start?3:0)
              +(cells[0].at<5?2:0)+(cells.at(-1).at>=B?2:0);
            if(!best||score>best.score)best={bar,score,cells,source:t.styleTrack};
          }
@@ -56,7 +58,9 @@
        let parent=null,score=previous.length?Infinity:own;
        for(const x of previous){
          const step=p-x.p,want=clamp(e.aim-lastAim,-7,7);
-         const cost=x.score+own+.72*Math.abs(step-want)+Math.max(0,Math.abs(step)-6)*2.2+
+         // A returning theme keeps the direction and size of its intervals.
+         const contour=e.echo?1.35*Math.abs(step-want)+(step*want<0?6:step===0&&!want?-2.9:0):0;
+         const cost=x.score+own+contour+.72*Math.abs(step-want)+Math.max(0,Math.abs(step)-6)*2.2+
            (step===0?(want||e.turn?4.5:2.9):step*want<0?2.4:0);
          if(cost<score){score=cost;parent=x}
        }
@@ -215,6 +219,55 @@
  }
  const P=D.phrasing;
  P.family=family;
+ // One subject per generated lead. Take a two-bar phrase from this song
+ // before changing any clips. Keep its anacrusis, accents and cadence.
+ P.guitarSubject=function(song,secs,lead){
+   const vocal=song.tracks.find(t=>t.styleTrack==='vox');
+   const motif=theme(song,secs,secs[0],vocal,lead,hash(song.gen.seed,41),true);
+   const cells=[];
+   for(const n of motif.cells){
+     // Thin a run to the accented line. Burst notes remain in the player's solo.
+     if(n.at>=31||n.at<0)continue;
+     const last=cells.at(-1),separation=motif.cells.length>12?3:2;
+     if(last&&n.at-last.at<separation){
+       if(n.at%4===0&&last.at%4&&last.at!==motif.cells[0].at)cells[cells.length-1]=n;
+     }else cells.push(n);
+   }
+   if(cells.length<3||cells[0].at>7||cells.at(-1).at<10||new Set(cells.map(n=>n.p)).size<2)return;
+   return {...motif,cells};
+ };
+ P.guitarStatement=function(song,o,secs,sec,t,subject,answer){
+   const start=sec.start*B,at=harmony(song,secs),h=hash(o.seed,sec.start+71);
+   const cells=subject.cells,solo=sec.type==='solo';
+   const nylon=/nylon|classical/i.test(t.instrument);
+   const lo=nylon?56:53,hi=nylon?79:83;
+   const move=at(start+cells[0].at).ch.root-at(subject.bar*B+cells[0].at).ch.root;
+   const mean=cells.reduce((sum,n)=>sum+n.p,0)/cells.length;
+   const higher=secs.some(s=>s.type==='solo'&&s.start+Math.min(s.length,4)<=sec.start);
+   const center=solo?(answer?73:higher?72:68):sec.type==='intro'?65:68;
+   const transpose=move+12*Math.round((center-mean-move)/12);
+   const events=cells.map((c,i)=>{
+     const tick=start+c.at,span=(cells[i+1]?.at??2*B)-c.at,last=i===cells.length-1;
+     const len=last?Math.min(span-1,Math.max(4,Math.min(10,Math.round(c.d)+2))):
+       span>6?Math.min(span-1,Math.max(4,Math.round(c.d))):span;
+     let aim=c.p+transpose;
+     if(answer&&last){
+       const target=at(tick).ch.core,shared=target.filter(p=>at(start+2*B).ch.pcs.includes(p));
+       aim=D.maestro.nearest(aim,shared.length?shared:target,lo,hi);
+     }
+     const vel=(solo?89:sec.type==='intro'?77:84)+(c.at%4===0?5:0)+
+       Math.round(7*Math.sin(Math.PI*i/cells.length))-(last?5:0);
+     return {tick,len,aim:clamp(aim,lo,hi),held:i===0||last,theme:true,echo:true,vel};
+   });
+   fit(events,lo,hi,at);
+   const line=events.map(e=>note(e.tick-start,e.len,e.pitch,e.vel));
+   let notes=articulate(line,t,'guitar',h,o,at,start);
+   if(o.genre==='Country'||o.genre==='Chuck Berry'){
+     notes=doubles(notes,t,at,start,h,true);
+     for(const n of notes)if(n.voice)n.vel-=6;
+   }
+   return notes;
+ };
  P.instrumentTheme=function(song,o,secs,sec,voice,lead,t,kind,seed,ordinal=0,calls=[]){
    const h=hash(seed,sec.start+41),soul=o.genre==='Romantic Soul Ballad',romance=o.genre==='Bolero';
    const opening=sec.type==='intro',solo=sec.type==='solo',wind=['sax','flute','brass','reed'].includes(kind);

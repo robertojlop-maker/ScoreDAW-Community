@@ -5,50 +5,6 @@
  'use strict';
  const originales=new Map(D.spanishLyrics.map(s=>[s.id,s]));
  const anexos={
- "bol-es-001": [
-  [
-   "Se va enfriando la sopa",
-   "y yo ensayando un perdón"
-  ],
-  [
-   "Tú desdoblaste la servilleta",
-   "y allí escribiste el tuyo y el mío"
-  ],
-  [
-   "Si nos tiemblan las palabras",
-   "que hable el pan que parto en dos"
-  ],
-  [
-   "El mozo aparta los cubiertos",
-   "y nos regala un minuto"
-  ],
-  [
-   "Señor, no retire esa silla",
-   "por fin llegó mi amor"
-  ]
- ],
- "bol-es-002": [
-  [
-   "Quise pagar al bajarme",
-   "me cobraste una sonrisa"
-  ],
-  [
-   "Ayer hallé entre las rosas",
-   "la moneda de aquel día"
-  ],
-  [
-   "Que no nos pidan boleto",
-   "para volver a ser dos"
-  ],
-  [
-   "Hay un jardín en la parada",
-   "donde besarte es llegar"
-  ],
-  [
-   "Hoy me toca a mí invitarte",
-   "otra vuelta, corazón"
-  ]
- ],
  "bol-es-003": [
   [
    "Tu risa hizo en la espuma",
@@ -69,50 +25,6 @@
   [
    "Si el beso sabe a sal todavía",
    "el mar no se ha ido de mí"
-  ]
- ],
- "bol-es-004": [
-  [
-   "Se le ha borrado la pintura",
-   "de darle vueltas en la mano"
-  ],
-  [
-   "La luz se apagó de golpe",
-   "yo seguí allí parado"
-  ],
-  [
-   "Qué hago con tanto regreso",
-   "guardado bajo este azul"
-  ],
-  [
-   "La cerradura era pequeña",
-   "cómo cabíamos los dos"
-  ],
-  [
-   "La dejo al fondo del bolsillo",
-   "por si regresas tú"
-  ]
- ],
- "bol-es-005": [
-  [
-   "Al exprimir la primera",
-   "sale el sol sobre el mantel"
-  ],
-  [
-   "Tú dibujaste en la harina",
-   "una cuna y un velero"
-  ],
-  [
-   "Que el lunes espere afuera",
-   "con los zapatos en la mano"
-  ],
-  [
-   "La casa huele a café",
-   "y a todo lo que vendrá"
-  ],
-  [
-   "Un domingo, nada más",
-   "y al otro vuelvo a empezar"
   ]
  ],
  "bol-es-006": [
@@ -137,138 +49,6 @@
    "cuidando tu lado vacío"
   ]
  ],
- "bol-es-007": [
-  [
-   "Le ato al pie una pregunta",
-   "y se me escapa a volar"
-  ],
-  [
-   "No le puse remitente",
-   "conoces bien mi manera"
-  ],
-  [
-   "Puse un balcón y una plaza",
-   "y me faltaste al final"
-  ],
-  [
-   "El sello tapa una esquina",
-   "donde escribí que te extraño"
-  ],
-  [
-   "Cuando regreses a San Juan",
-   "te cuento lo que no cupo"
-  ]
- ],
- "bol-es-008": [
-  [
-   "Preguntaste si me acordaba",
-   "de aquel paso para atrás"
-  ],
-  [
-   "Me faltó aire en la vuelta",
-   "me sobró para besarte"
-  ],
-  [
-   "Que cada punto en tu falda",
-   "sea una noche en mis brazos"
-  ],
-  [
-   "La aguja salta en el disco",
-   "y repetimos la vuelta"
-  ],
-  [
-   "Si vuelve a saltar la aguja",
-   "déjala vivir con nosotros"
-  ]
- ],
- "bol-es-009": [
-  [
-   "En cada carta caía",
-   "una hoja en el renglón"
-  ],
-  [
-   "Ni una pregunta en tus ojos",
-   "solo sitio para dos"
-  ],
-  [
-   "Que tengo los pies cansados",
-   "de rodear la misma ausencia"
-  ],
-  [
-   "Qué poco tarda un abrazo",
-   "en desandar tantos años"
-  ],
-  [
-   "Ya no enciendas la estrella",
-   "estoy debajo del árbol"
-  ]
- ],
- "bol-es-010": [
-  [
-   "Mi miedo bajó la escalera",
-   "sin encender la bombilla"
-  ],
-  [
-   "Arriba crujió una tabla",
-   "y nos mordimos la risa"
-  ],
-  [
-   "No vaya a ser que la casa",
-   "despierte de la emoción"
-  ],
-  [
-   "La niña se ríe en sueños",
-   "quizá también nos oyó"
-  ],
-  [
-   "Dímelo al oído otra vez",
-   "que ya se durmió el reloj"
-  ]
- ],
- "bol-es-011": [
-  [
-   "Borras mi nombre en la espuma",
-   "vuelves a escribirlo después"
-  ],
-  [
-   "Me preguntaste en voz baja",
-   "si cabía yo en tu viaje"
-  ],
-  [
-   "Dos tazas sobre la mesa",
-   "y un solo miedo a perder"
-  ],
-  [
-   "Corriendo junto a la ventana",
-   "mi sombra se fue contigo"
-  ],
-  [
-   "El tren partió con dos besos",
-   "y un café a medio beber"
-  ]
- ],
- "bol-es-012": [
-  [
-   "Guardabas todos los hilos",
-   "en una lata de anís"
-  ],
-  [
-   "Y aquella flor más pequeña",
-   "ya la señala mi hija"
-  ],
-  [
-   "Del lado que da en el pecho",
-   "donde no alcance la lluvia"
-  ],
-  [
-   "Tanta puntada escondida",
-   "por sostener una casa"
-  ],
-  [
-   "En el revés de la tela",
-   "también florece tu amor"
-  ]
- ],
  "bol-es-013": [
   [
    "Al apagarse la esquina",
@@ -291,226 +71,6 @@
    "ya sé cerrar los ojos"
   ]
  ],
- "bol-es-014": [
-  [
-   "Le di la espalda a la playa",
-   "y el cielo se puso igual"
-  ],
-  [
-   "Bebí de un trago el agua",
-   "y te sentí aquí dentro"
-  ],
-  [
-   "Qué lejos vine a buscarte",
-   "creyendo que estaba solo"
-  ],
-  [
-   "Llamé a recepción de noche",
-   "para pedir otra almohada"
-  ],
-  [
-   "Mañana vuelvo a mi casa",
-   "la vista es la misma allí"
-  ]
- ],
- "bol-es-015": [
-  [
-   "En una esquina del sobre",
-   "ella le contestó te adoro"
-  ],
-  [
-   "Empieza igual que la suya",
-   "me tiembla el mismo renglón"
-  ],
-  [
-   "Que un día encuentren mis hijos",
-   "otro lazo en un cajón"
-  ],
-  [
-   "Yo le creía tan serio",
-   "y aquí suplica otro beso"
-  ],
-  [
-   "Te dejo la carta abierta",
-   "para que escribas también"
-  ]
- ],
- "bol-es-016": [
-  [
-   "Me fui quedando en la deuda",
-   "por volverla a pagar"
-  ],
-  [
-   "Compré dos libras de besos",
-   "y ninguna supo a ti"
-  ],
-  [
-   "Ni la fruta más madura",
-   "aprendió tanto del sol"
-  ],
-  [
-   "El vendedor me pregunta",
-   "si quiero lo de los dos"
-  ],
-  [
-   "Partí la naranja a solas",
-   "la mitad se quedó intacta"
-  ]
- ],
- "bol-es-017": [
-  [
-   "La luna cruzó conmigo",
-   "temblando de orilla a orilla"
-  ],
-  [
-   "Dejé en el piso de tablas",
-   "dos huellas junto a tus pies"
-  ],
-  [
-   "Tu voz sabía mi nombre",
-   "antes de verme llegar"
-  ],
-  [
-   "Secándose en una silla",
-   "mi camisa amaneció"
-  ],
-  [
-   "Hoy cruza el puente la gente",
-   "yo sigo nadando hacia ti"
-  ]
- ],
- "bol-es-018": [
-  [
-   "Debíamos dos inviernos",
-   "y tú le pusiste agua"
-  ],
-  [
-   "Ya no se lee la cifra",
-   "pero se entiende el amor"
-  ],
-  [
-   "Si el sol se queda en tu pelo",
-   "para qué pagar la luz"
-  ],
-  [
-   "No tiene aroma y me trae",
-   "la casa que compartimos"
-  ],
-  [
-   "De tantas flores que compré",
-   "solo esa sabe mi nombre"
-  ]
- ],
- "bol-es-019": [
-  [
-   "Yo vi la luna en mi calle",
-   "y abrí de todos modos"
-  ],
-  [
-   "La calle seguía seca",
-   "yo ya iba por la mitad"
-  ],
-  [
-   "A mí me basta el silencio",
-   "si lo respiras conmigo"
-  ],
-  [
-   "Se oyó la llave en tu puerta",
-   "antes de oír el adiós"
-  ],
-  [
-   "Son las tres en punto, amor",
-   "y está lloviendo en tu sala"
-  ]
- ],
- "bol-es-020": [
-  [
-   "Las fui juntando en la mano",
-   "para que no te cortaras"
-  ],
-  [
-   "Si alguna vez te decides",
-   "me encontrarás aprendiendo"
-  ],
-  [
-   "Si la prefieres cerrada",
-   "yo sabré volver mañana"
-  ],
-  [
-   "Que nada de lo que diga",
-   "te obligue a decir que sí"
-  ],
-  [
-   "Me quedo al lado de afuera",
-   "hasta que quieras abrir"
-  ]
- ],
- "bol-es-021": [
-  [
-   "Le pedí otra al muchacho",
-   "tú no quisiste cambiarla"
-  ],
-  [
-   "Uno me tapa la cara",
-   "el otro tiene tu risa"
-  ],
-  [
-   "Qué suerte tuvo el verano",
-   "de sorprendernos de veras"
-  ],
-  [
-   "Alguien se mueve en la foto",
-   "soy yo volviendo a ese banco"
-  ],
-  [
-   "Dale la vuelta al retrato",
-   "tu letra dice por siempre"
-  ]
- ],
- "bol-es-022": [
-  [
-   "Con cada charco en la acera",
-   "te inventabas otro paso"
-  ],
-  [
-   "Dices que un par de zapatos",
-   "nunca te llevó tan lejos"
-  ],
-  [
-   "Yo aprenderé de la calle",
-   "a sostener tu alegría"
-  ],
-  [
-   "Llegamos tarde a la casa",
-   "temprano para el amor"
-  ],
-  [
-   "Descalza vino la aurora",
-   "siguiéndonos el compás"
-  ]
- ],
- "bol-es-023": [
-  [
-   "Para que nadie se fuera",
-   "cerraba tarde la puerta"
-  ],
-  [
-   "Me agaché a secar el suelo",
-   "para esconder la alegría"
-  ],
-  [
-   "Aunque me nombres tan bajo",
-   "que no me oigan en la barra"
-  ],
-  [
-   "Pasaron años y anoche",
-   "lo coreó la ciudad"
-  ],
-  [
-   "Hazme un lugar en la pausa",
-   "donde respiras tú"
-  ]
- ],
  "bol-es-024": [
   [
    "Lo primero que se fue",
@@ -531,42 +91,6 @@
   [
    "No quedó nada en mis manos",
    "y aquí te quedaste tú"
-  ]
- ],
- "bol-es-025": [
-  [
-   "Dormía oyendo dos pulsos",
-   "y no sabía cuál amar"
-  ],
-  [
-   "Antes de abrirte la puerta",
-   "supe que habías llegado"
-  ],
-  [
-   "Ni el péndulo más preciso",
-   "sabe lo que dura un beso"
-  ],
-  [
-   "El reloj perdió los días",
-   "yo no perdí la esperanza"
-  ],
-  [
-   "Que se nos haga de noche",
-   "dándole cuerda al amor"
-  ]
- ],
- "es-026": [
-  [
-   "Una gota en tu muñeca",
-   "Me decía lo que callas"
-  ],
-  [
-   "Aprendimos a ir más cerca",
-   "Al doblar cada esquina"
-  ],
-  [
-   "Ven, que bajo el mismo techo",
-   "También hay noches de agua"
   ]
  ],
  "es-027": [
@@ -681,34 +205,6 @@
    "Por si te hace falta a ti"
   ]
  ],
- "es-035": [
-  [
-   "Hasta el cobre de las llaves",
-   "Tuvo ganas de alumbrar"
-  ],
-  [
-   "Por detrás del sobre puse",
-   "Lo que sigue junto a ti"
-  ],
-  [
-   "Queda un hueco junto al nombre",
-   "Por si quieres dibujar"
-  ]
- ],
- "es-036": [
-  [
-   "De pequeño yo miraba",
-   "Si se movía el portal"
-  ],
-  [
-   "Nos encontró la mañana",
-   "Con dos tazas de café"
-  ],
-  [
-   "Por la silla sin un dueño",
-   "Que nos hizo conversar"
-  ]
- ],
  "es-037": [
   [
    "Me quedaron dos minutos",
@@ -751,18 +247,479 @@
    "Cuando el cielo va a llover"
   ]
  ],
- "es-040": [
+ "rom-es-001": [
   [
-   "Le inventé dos apellidos",
-   "Y una vida frente al tren"
+   "cerré los ojos despacio",
+   "por darte tiempo a volver"
   ],
   [
-   "Hasta el gesto de sorpresa",
-   "Lo aprendió de mí también"
+   "y descubrí que lloraba",
+   "cuando quise darte un beso"
+  ],
+  [],
+  [
+   "De ti me queda en la piel",
+   "lo que le falta a mis brazos"
   ],
   [
-   "A veces para que amanezca",
-   "Hay que bajar a la calle"
+   "No cambies nunca de aroma",
+   "si vuelves alguna vez"
+  ]
+ ],
+ "rom-es-002": [
+  [
+   "y al verme temblar tan cerca",
+   "te sonreíste por mí"
+  ],
+  [
+   "cada vez que te sonrojas",
+   "te vuelvo a descubrir"
+  ],
+  [],
+  [
+   "De todas tus maravillas",
+   "me enamoró la más breve"
+  ],
+  [
+   "Ese lunar que se esconde",
+   "cuando vuelves a reír"
+  ]
+ ],
+ "rom-es-003": [
+  [
+   "quizá sabía la pobre",
+   "con quién la iba a comparar"
+  ],
+  [
+   "que hasta la rosa lejana",
+   "se tuvo que estremecer"
+  ],
+  [],
+  [
+   "Hoy hay un poco de abril",
+   "donde me rozó tu boca"
+  ],
+  [
+   "Hoy floreció aquella rosa",
+   "donde te volví a besar"
+  ]
+ ],
+ "rom-es-004": [
+  [
+   "con un suspiro tan hondo",
+   "que llega dentro de mí"
+  ],
+  [
+   "me siento el hombre más rico",
+   "con tu mano entre mis manos"
+  ],
+  [],
+  [
+   "Si el tiempo inclina tu frente",
+   "la besaré donde estés"
+  ],
+  [
+   "Me queda toda la vida",
+   "para volverte a elegir"
+  ]
+ ],
+ "rom-es-005": [
+  [
+   "le di tu nombre a las olas",
+   "y al viento mi corazón"
+  ],
+  [
+   "qué cerca estamos entonces",
+   "si alzamos juntos la vista"
+  ],
+  [],
+  [
+   "Quién fuera un hilo de luz",
+   "para rozar tus mejillas"
+  ],
+  [
+   "De costa a costa mi amor",
+   "te beso por las orillas"
+  ]
+ ],
+ "rom-es-006": [
+  [
+   "y al despuntar la mañana",
+   "seguías diciendo adiós"
+  ],
+  [
+   "y mira si soy tan triste",
+   "que sólo me dice adiós"
+  ],
+  [],
+  [
+   "Hay besos que nunca acaban",
+   "aunque se aparten los labios"
+  ],
+  [
+   "El tuyo sigue en mi boca",
+   "despidiéndose despacio"
+  ]
+ ],
+ "rom-es-007": [
+  [
+   "si supieras que en silencio",
+   "te digo cosas más lindas"
+  ],
+  [
+   "que tuve que enamorarte",
+   "hablándote al corazón"
+  ],
+  [],
+  [
+   "Tú me leíste en los labios",
+   "lo que mi voz escondía"
+  ],
+  [
+   "Y al terminar de leerme",
+   "me diste la poesía"
+  ]
+ ],
+ "rom-es-008": [
+  [
+   "sólo cambió la manera",
+   "de pronunciarme el nombre"
+  ],
+  [
+   "y al ver que lo adivinabas",
+   "me despedí sin mirarte"
+  ],
+  [],
+  [
+   "Perdona si al alejarme",
+   "volví la cara una vez"
+  ],
+  [
+   "Quería llevarme tus ojos",
+   "por si no vuelvo a verte"
+  ]
+ ],
+ "rom-es-009": [
+  [
+   "qué fácil se vuelve el cielo",
+   "si estás aquí recostada"
+  ],
+  [
+   "ahora hasta mi silencio",
+   "se acompasa con el tuyo"
+  ],
+  [],
+  [
+   "Si alguna noche te asustas",
+   "duérmete sobre mi voz"
+  ],
+  [
+   "Yo velaré por tu sueño",
+   "respirando por los dos"
+  ]
+ ],
+ "rom-es-010": [
+  [
+   "por eso tardó aquel día",
+   "la claridad en llegar"
+  ],
+  [
+   "ahora hasta con los ojos",
+   "cerrados te siento aquí"
+  ],
+  [],
+  [
+   "Ya sé de dónde ha sacado",
+   "tanta dulzura el jardín"
+  ],
+  [
+   "El jazmín pasó la noche",
+   "aprendiendo de ti"
+  ]
+ ],
+ "rom-es-011": [
+  [
+   "y ya te asoma en el pelo",
+   "la plata de aquella noche"
+  ],
+  [
+   "y al fin bailamos los dos",
+   "sobre su cara de plata"
+  ],
+  [],
+  [
+   "Me preguntaste riendo",
+   "si había viaje de vuelta"
+  ],
+  [
+   "Si aún me tomas la mano",
+   "es que seguimos allá"
+  ]
+ ],
+ "rom-es-012": [
+  [
+   "dónde guardar tanto fuego",
+   "si con mis besos bastaba"
+  ],
+  [
+   "y me reclamas bajito",
+   "lo que te debo otra vez"
+  ],
+  [],
+  [
+   "A veces llueve y me dices",
+   "que hoy te lo debo dos veces"
+  ],
+  [
+   "Y yo bendigo la lluvia",
+   "que me deja darte el sol"
+  ]
+ ],
+ "rom-es-013": [
+  [
+   "cuando por fin te atreviste",
+   "a decirme yo te amo"
+  ],
+  [
+   "hasta dejar en tu cuello",
+   "sólo la luz de mis besos"
+  ],
+  [],
+  [
+   "Y si me pide la noche",
+   "que le devuelva su brillo"
+  ],
+  [
+   "Le bastará con mirarte",
+   "cuando te ríes conmigo"
+  ]
+ ],
+ "rom-es-014": [
+  [
+   "me falta el bien que me haces",
+   "cuando no creo en mí"
+  ],
+  [
+   "me enamoré de tus ojos",
+   "me quedé por tu alma"
+  ],
+  [],
+  [
+   "Si hay un nombre más hermoso",
+   "ven y dímelo al oído"
+  ],
+  [
+   "Mientras lo encuentro mi cielo",
+   "te llamaré mi todo"
+  ]
+ ],
+ "rom-es-015": [
+  [
+   "qué larga ha sido la vida",
+   "de aquel instante perdido"
+  ],
+  [
+   "y al despertar me dolía",
+   "la dicha de haber soñado"
+  ],
+  [],
+  [
+   "Si alguna vez me recuerdas",
+   "no me recuerdes tan frío"
+  ],
+  [
+   "Me ardía toda la sangre",
+   "cuando te dejé partir"
+  ]
+ ],
+ "rom-es-016": [
+  [
+   "con ese son de tu risa",
+   "te buscaré donde estés"
+  ],
+  [
+   "como la noche de abril",
+   "en que nos conocimos"
+  ],
+  [],
+  [
+   "Y a la pregunta de siempre",
+   "responderé como ayer"
+  ],
+  [
+   "Sí mi amor para siempre",
+   "y para después también"
+  ]
+ ],
+ "rom-es-017": [
+  [
+   "y yo me pierdo a propósito",
+   "por no llegar a la orilla"
+  ],
+  [
+   "yo creo que le enseñaste",
+   "el arte de enamorar"
+  ],
+  [],
+  [
+   "Ahora comprendo a la noche",
+   "su empeño en durar un poco"
+  ],
+  [
+   "También se queda prendida",
+   "en tu cabello de seda"
+  ]
+ ],
+ "rom-es-018": [
+  [
+   "tan sólo quiero pedirte",
+   "un último favor"
+  ],
+  [
+   "que aún me queda un poema",
+   "por aprenderme en la arena"
+  ],
+  [],
+  [
+   "A mí me puedes mentir",
+   "si dices que no me extrañas"
+  ],
+  [
+   "Pero a ese mar de los dos",
+   "se le conoce la pena"
+  ]
+ ],
+ "rom-es-019": [
+  [
+   "y en vez de hacerte aquel gusto",
+   "puse mis labios en ella"
+  ],
+  [
+   "pero jamás como ahora",
+   "en que envejeces conmigo"
+  ],
+  [],
+  [
+   "Por cada estrella que nazca",
+   "te prometo un beso más"
+  ],
+  [
+   "Se me hará corta la vida",
+   "y eso me gusta mi amor"
+  ]
+ ],
+ "rom-es-020": [
+  [
+   "pero el mar desde esa tarde",
+   "suena distinto al volver"
+  ],
+  [
+   "y te inclinabas despacio",
+   "para besarlo también"
+  ],
+  [],
+  [
+   "Si alguna vez llega a ti",
+   "un poco de sal con pena"
+  ],
+  [
+   "Yo soy el que está llorando",
+   "de este lado de la arena"
+  ]
+ ],
+ "rom-es-021": [
+  [
+   "como si en sus pocas letras",
+   "cupiera todo tu amor"
+  ],
+  [
+   "y me regalas el lujo",
+   "de ser pequeño otra vez"
+  ],
+  [],
+  [
+   "Déjame hacer por tu pena",
+   "lo que tú hiciste por mí"
+  ],
+  [
+   "Si un día te falta el canto",
+   "te cantaré hasta dormir"
+  ]
+ ],
+ "rom-es-022": [
+  [
+   "para aprender de memoria",
+   "tu modo de respirar"
+  ],
+  [
+   "y esa costumbre tan triste",
+   "de darte las buenas noches"
+  ],
+  [],
+  [
+   "Tengo en el alma un ayer",
+   "que no se deja morir"
+  ],
+  [
+   "Y el sueño que más me duele",
+   "me robó tu última mirada"
+  ]
+ ],
+ "rom-es-023": [
+  [
+   "pon las tuyas en las mías",
+   "y cierra los ojos amor"
+  ],
+  [
+   "aunque se olvide mi voz",
+   "mis manos te cantarán"
+  ],
+  [],
+  [
+   "Hay una vida escondida",
+   "en las líneas de tu palma"
+  ],
+  [
+   "Quiero vivirla contigo",
+   "hasta la última caricia"
+  ]
+ ],
+ "rom-es-024": [
+  [
+   "volví a ser aquel muchacho",
+   "que te enseñaba a bailar"
+  ],
+  [
+   "y si me dejas quedarme",
+   "que hable por mí lo que haga"
+  ],
+  [],
+  [
+   "Te prometí tantas veces",
+   "la luna que no te di"
+  ],
+  [
+   "Hoy sólo traigo mi mano",
+   "si quieres bailar conmigo"
+  ]
+ ],
+ "rom-es-025": [
+  [
+   "y hasta la sombra del cuarto",
+   "parece seguirte los pasos"
+  ],
+  [
+   "la niña que hay en tus ojos",
+   "todavía me enamora"
+  ],
+  [],
+  [
+   "Prometo ser tu reflejo",
+   "si alguna vez se te olvida"
+  ],
+  [
+   "Lo bella que eres por dentro",
+   "cuando me miras mi vida"
   ]
  ]
 };

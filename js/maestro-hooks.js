@@ -744,7 +744,13 @@
             M.forget(env,t);
           } else if (cell.role === 'style') {
             const run = () => (specOK ? M.realizeStyle(env, t, sec, cell) : M.realizeGenre(env, t, part, cell));
-            if (pc.full && specOK) run();
+            const fingerSource=specOK?song.style:cell.genre;
+            const fg={style:fingerSource,role:specOK?'auto':cell.agRole,play:specOK?'':cell.agPlay,
+              seed:env.seed,density:cell.speed,complexity:cell.complexity};
+            if(SDAW.fingerstyle?.canWrite(song,t,fg)){
+              SDAW.fingerstyle.rewrite(song,t,fg,[part]);M.forget(env,t);
+            }
+            else if (pc.full && specOK) run();
             else M.cropRun(env, t, part, run);              // the engines write whole sections: keep only these bars
             if (extras) M.realizeCell(env, t, part, Object.assign({}, cell, { role: 'auto' }));
           } else if (!pc.full && o.fit === 'section' && !['auto', 'rest'].includes(cell.role)) M.cropRun(env, t, part, () => M.realizeCell(env, t, sec, cell));

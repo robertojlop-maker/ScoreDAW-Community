@@ -2,6 +2,16 @@
 
 Compose, arrange, record, edit notation and mix in one web application. ScoreDAW combines a multitrack arrangement, drum patterns, piano roll, music score and guitar/bass tablature. A Windows host is also included.
 
+## ScoreDAW 0.1.99
+
+**ES** · En rock, los acentos de la letra siguen el pulso del grupo. En varios estilos la guitarra retoma el tema del estribillo durante la introducción y el solo. El soneo sigue reservado a la salsa. Guitar Rig muestra las seis guitarras de frente.
+
+Esta versión incorpora Fingerstyle Guitar, la selección inicial de Joe Satriani instrumental, los versos largos de Boston y la revisión del repertorio romántico de bolero. Genera una canción nueva para probar el fraseo. Los proyectos guardados mantienen sus notas. Las nuevas tomas de estudio requieren el motor vocal local.
+
+**EN** · Rock lyrics follow the band's pulse. In several styles the lead guitar revisits the refrain in the intro and solo. Soneo stays exclusive to salsa. Guitar Rig shows all six guitars in front view.
+
+This release adds Fingerstyle Guitar, an instrumental Joe Satriani startup preset, fuller Boston verses and a revised romantic bolero collection. Generate a new song to try the phrasing. Saved projects retain their notes. New studio takes require the local vocal engine.
+
 ## ScoreDAW 0.1.93
 
 **ES** · 27 presets en Guitar Rig y la pedalera. Los perfiles de guitarrista, rock y blues eligen sonidos por pista. En bolero, la idea elige uno de dos requintos y conserva la guitarra de acompañamiento. Las selecciones manuales tienen prioridad.

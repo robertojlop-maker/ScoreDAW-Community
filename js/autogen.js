@@ -265,6 +265,9 @@
   /** e. Form: the sections of the song (or detected ones) */
   AG.sectionType = function (name) {
     const n = (name || '').toLowerCase();
+    if(n==='variación')return 'verse';
+    if(n==='reexposición')return 'chorus';
+    if(n==='anacrusa')return 'intro';
     if (/intro|^theme/.test(n)) return 'intro';             // "Theme": the instrumental theme comes back (twin leads…)
     if (/mambo|jaleo|derecho|solo|instr|impro/.test(n)) return 'solo';
     if (/interlud|dub|break/.test(n)) return 'bridge';
@@ -354,8 +357,18 @@
    */
   AG.analyze = function (song, targetId) {
     let end = 0; song.tracks.forEach(t => t.clips.forEach(c => { end = Math.max(end, c.start + c.len); }));
-    const bars = Math.max(song.bars || 0, Math.ceil(end / BAR), 4);
+    // Analysis uses a 16-step grid. The fingerstyle score keeps its own
+    // real meter. Scale only the analysis copy, including all of beat four
+    // in 12/8, so the section list cannot grow fictitious bars.
+    const realBar=SDAW.STYLES[song.style]?.fingerstyle ? SDAW.barTicks(song) : BAR;
+    const bars = Math.max(song.bars || 0, Math.ceil(end / realBar), 4);
     const mat = collect(song, targetId);
+    if(realBar!==BAR){
+      const ratio=BAR/realBar;
+      song={...song,chords:(song.chords||[]).map(c=>({...c,tick:c.tick*ratio}))};
+      for(const n of mat.notes){n.start*=ratio;n.dur*=ratio}
+      for(const h of mat.drumHits)h.tick=Math.round(h.tick*ratio);
+    }
     const key = detectKey(song, mat);
     key.name = SDAW.NOTE_NAMES[key.root] + (key.mode === 'minor' ? ' minor' : ' major');
     const chords = detectChords(song, mat, key, bars);
@@ -1631,6 +1644,7 @@
    */
   AG.meterSupport = function (song) {
     const ts = SDAW.timeSig(song), B = SDAW.barTicks(song), name = ts.num + '/' + ts.den;
+    if (B===24 && SDAW.STYLES[song.style]?.fingerstyle) return {ok:true,B,exact:false,name,text:'Fingerstyle Guitar · 12/8'};
     if (B === BAR) return { ok: true, B, exact: true, name };
     if (B < BAR && B >= 4) return { ok: true, B, exact: false, name,
       text: 'In ' + name + ' the parts are written bar by bar in the real ' + name + ' bars, with the accents of ' + name +
@@ -1821,6 +1835,13 @@
         an.chords.forEach(c => { if (!last || last !== c.name) song.chords.push({ tick: c.tick, name: c.name }); last = c.name; });
       }
 
+      // Write fingerstyle in real song ticks, also when the analysis used a 4/4 copy.
+      if(SDAW.fingerstyle?.canWrite(song,track,opts)){
+        const dest=AG._out?.song||song, target=dest.tracks.find(t=>t.id===track.id);
+        const parts=an.sections.list.filter(x=>!opts.sections||opts.sections.includes(x.key));
+        SDAW.fingerstyle.rewrite(dest,target,opts,parts);
+        return;
+      }
       // generation context
       const rk = role === 'counter' || role === 'horn2' ? 'counter' : (role === 'melody' || role === 'horns' ? 'melody' : 'harmony');
       const range = role === 'bass' ? C.ranges.bass.slice() : (opts.range ? opts.range.slice() : (C.ranges[rk][track.type] || [55, 81]).slice());
@@ -1986,6 +2007,9 @@
     const o = Object.assign({}, AG.last, { complexity: 1, density: 1, trackId: s.sel.trackId || s.song.tracks[0].id, seed: SDAW.songgen ? SDAW.songgen.newSeed() : 1 + Math.floor(Math.random() * 999999) });
     delete o.singerPolicy;delete o.lyricsId;delete o.lyricLanguage;
     if (s.track(o.trackId)?.engine==='vozviva' && SDAW.rockVoices?.supports({genre:s.song.style})) o.style=s.song.style;
+    if(SDAW.STYLES[s.song.style]?.fingerstyle&&s.track(o.trackId)?.type==='guitar'){
+      Object.assign(o,{style:s.song.style,fingerProfile:s.song.gen?.opts?.songType,role:'auto',play:'',introRest:false,addIntro:false,addOutro:false});
+    }else if(SDAW.STYLES[o.style]?.fingerstyle){o.style='';delete o.fingerProfile}
     if (!o.style) o.style = s.song.style && SDAW.STYLES && SDAW.STYLES[s.song.style] ? s.song.style : 'Generic';
     o.melody = Object.assign({}, !AG.last.style && o.style === 'Jazz' ? SDAW.songgen.defaults('Jazz', o.seed).melody : o.melody);
     let an = null, chosen = null;
@@ -2072,6 +2096,12 @@
         o.style = genre; o.play = ''; renderRight();
       } },
         styles.map(g => el('option', { value: g, selected: o.style === g ? true : null }, g === 'Generic' ? 'Generic (no genre)' : g))), 'Genre: rhythm patterns, voicings, bass lines and scales of that style'));
+      if(t.type==='guitar'&&SDAW.STYLES[o.style]?.fingerstyle){
+        const types=SDAW.STYLES[o.style].types;
+        if(!types[o.fingerProfile])o.fingerProfile=Object.keys(types)[0];
+        right.appendChild(row('Fingerstyle',el('select',{'aria-label':'Fingerstyle track','data-order':'keep',onchange:e=>o.fingerProfile=e.target.value},
+          SDAW.fingerstyle.profileOptions(o.style,o.fingerProfile)),'Auto / Melody · solo guitar with independent bass'));
+      }
       const roleNow = o.role === 'auto' ? autoR : o.role;
       const PL = (SDAW.songgen && SDAW.songgen.PLAY_LABEL) || {};
       const playOpts = t.type === 'drums' ? [] : roleNow === 'bass' ? ['style', 'roots', '8ths', 'walking', 'boogie', 'tumbao']
@@ -2101,7 +2131,7 @@
             SDAW.legends.options(stH).map(([v, l]) => el('option', { value: v, selected: (o.melody.hero || 'auto') === v ? true : null }, l))), 'Scales, techniques and phrasing of a great guitarist (original phrases over your chords). ★ = guitarists of the chosen style'));
         }
       }
-      if (!meter.exact) right.appendChild(el('div', { class: 'st-note ag-meter-note' }, '⚠ ' + meter.text));
+      if (!meter.exact&&!SDAW.STYLES[o.style]?.fingerstyle) right.appendChild(el('div', { class: 'st-note ag-meter-note' }, '⚠ ' + meter.text));
       right.appendChild(el('div', { class: 'ag-sub' }, 'Options'));
       right.appendChild(el('div', { class: 'ag-opts' }, [
         el('label', { class: 'ag-check-opt' }, [el('input', { type: 'radio', name: 'agmode', checked: o.mode === 'replace' ? true : null, onchange: () => { o.mode = 'replace'; } }), 'Replace the blocks of the track in the chosen sections']),

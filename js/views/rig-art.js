@@ -36,13 +36,14 @@
   }
 
   // Bridge to nut is the model's scale length in mm. Neck joins and frets use that same axis.
+  // Front view with the nut at the right. Negative y is the bass side, positive y the treble side.
   const guitars={
     lespaul:{bridge:174,frets:22,half:21.5,colors:['#ffe494','#f9cb62','#e89a2e','#b55917','#70270e','#361309'],
-      body:'M12 0 C12 -103 77 -165 165 -165 C225 -165 245 -120 296 -120 C337 -120 385 -156 411 -127 C424 -111 370 -113 369 -71 C368 -43 391 -27 431 -27 L431 27 C425 101 383 142 330 130 C300 124 269 108 238 132 C208 155 187 165 147 165 C62 165 12 100 12 0Z'},
+      body:'M12 0 C12 103 77 165 165 165 C225 165 245 120 296 120 C337 120 385 156 411 127 C424 111 370 113 369 71 C368 43 391 27 431 27 L431 -27 C425 -101 383 -142 330 -130 C300 -124 269 -108 238 -132 C208 -155 187 -165 147 -165 C62 -165 12 -100 12 0Z'},
     strat:{bridge:166,frets:22,half:21,colors:['#ff6c4c','#ee4435','#da2c27','#c11620','#840e1b','#400c15'],
-      body:'M14 0 C14 -97 54 -155 136 -159 C197 -163 237 -107 297 -108 C343 -109 392 -154 419 -132 C435 -116 403 -115 381 -103 C338 -80 342 -34 393 -28 L410 -27 L410 27 C367 45 384 113 462 112 C502 112 491 142 446 150 C369 162 333 105 279 108 C215 111 215 161 133 161 C52 161 14 91 14 0Z'},
+      body:'M14 0 C14 97 54 155 136 159 C197 163 237 107 297 108 C343 109 392 154 419 132 C435 116 403 115 381 103 C338 80 342 34 393 28 L410 27 L410 -27 C367 -45 384 -113 462 -112 C502 -112 491 -142 446 -150 C369 -162 333 -105 279 -108 C215 -111 215 -161 133 -161 C52 -161 14 -91 14 0Z'},
     hollow:{bridge:199,frets:20,half:22,colors:['#ffcf79','#efa34e','#c66524','#9c3616','#661813','#270d0b'],
-      body:'M12 0 C12 -125 96 -201 186 -201 C275 -201 280 -147 343 -147 C395 -147 437 -188 476 -137 C497 -106 432 -135 416 -83 C403 -41 439 -27 479 -27 L479 27 C465 117 423 164 363 152 C298 138 297 145 251 179 C166 239 12 179 12 0Z'},
+      body:'M12 0 C12 125 96 201 186 201 C275 201 280 147 343 147 C395 147 437 188 476 137 C497 106 432 135 416 83 C403 41 439 27 479 27 L479 -27 C465 -117 423 -164 363 -152 C298 -138 297 -145 251 -179 C166 -239 12 -179 12 0Z'},
     nylon:{bridge:176,frets:19,half:26,hole:337,colors:['#ffdfa4','#efbc79','#e8b26e','#da9e5b','#d68c44','#a95928'],
       body:'M12 0 C12 -118 83 -182 163 -182 C245 -182 250 -116 302 -116 C349 -116 367 -143 408 -138 C467 -132 501 -73 501 0 C501 73 467 132 408 138 C367 143 349 116 302 116 C250 116 245 182 163 182 C83 182 12 118 12 0Z'},
     steel:{bridge:193,frets:20,half:22,hole:348,colors:['#ffe7a6','#f8ce82','#efbf74','#e5ae63','#d69445','#a35620'],
@@ -76,7 +77,7 @@
     g.append(clipped('top',body,...grain,rect(0,-210,520,420,shine)),path(body,'none',edge,strat?1:4));
     if(!elec) {
       const h=cfg.hole;
-      if(!nylon)g.append(path('M206 -106 Q266 -150 376 -80 Q391 -67 381 -50 Q305 -89 286 -15 Q259 -44 220 -56 Q191 -68 206 -106Z',board,'#431d17',2));
+      if(!nylon)g.append(path('M206 106 Q266 150 376 80 Q391 67 381 50 Q305 89 286 15 Q259 44 220 56 Q191 68 206 106Z',board,'#431d17',2));
       g.append(dot(h,0,nylon?61:58,'#382118'),dot(h,0,56,nylon?'#cb7833':pearl,'#ffdf94',2),
         svg('circle',{cx:h,cy:0,r:54,fill:'none',stroke:'#462318','stroke-width':5,'stroke-dasharray':nylon?'4 3':'1 1'}),
         dot(h,0,51,'#f3d598','#28150b',2),dot(h,0,nylon?43:48,black,'#371a0f',2),
@@ -87,23 +88,23 @@
       if(js){
         g.append(rect(b-28,-40,43,80,black,4),line(b-14,35,104,90,silver,5),line(104,90,76,91,black,7));
       }else if(strat) {
-        g.append(path('M116 -101 Q177 -155 250 -108 C299 -82 373 -127 381 -116 Q321 -91 357 -33 L399 -28 L399 30 Q357 50 384 99 C411 131 461 112 459 126 Q451 147 378 120 Q324 96 275 80 Q225 57 151 52 L151 -49 Q140 -68 116 -80Z',pearl,'#ede7d7',3));
-        [[138,-95],[236,-102],[334,-106],[340,-42],[377,79],[427,127],[313,86],[223,55],[162,45]].forEach(p=>g.append(screw(...p)));
-        g.append(group('translate(81 -76) rotate(32)',oval(0,0,39,15,silver,'#6a6164',2),oval(-1,0,23,9,'#5b5054'),dot(10,0,7,metal),dot(10,0,4,'#080811')));
+        g.append(path('M116 101 Q177 155 250 108 C299 82 373 127 381 116 Q321 91 357 33 L399 28 L399 -30 Q357 -50 384 -99 C411 -131 461 -112 459 -126 Q451 -147 378 -120 Q324 -96 275 -80 Q225 -57 151 -52 L151 49 Q140 68 116 80Z',pearl,'#ede7d7',3));
+        [[138,95],[236,102],[334,106],[350,42],[377,-79],[427,-127],[313,-86],[223,-55],[162,-45]].forEach(p=>g.append(screw(...p)));
+        g.append(group('translate(72 77) rotate(-50)',oval(0,0,39,15,silver,'#6a6164',2),oval(-1,0,23,9,'#5b5054'),dot(10,0,7,metal),dot(10,0,4,'#080811')));
         g.append(rect(b-29,-42,40,84,metal,3,'#484046'),line(b-18,37,90,95,silver,5),line(90,95,74,106,pearl,8));
-        g.append(line(222,-111,275,-76,'#4d4341',4),dot(253,-90,7,pearl,'#676368'));
+        g.append(line(222,111,275,76,'#4d4341',4),dot(253,90,7,pearl,'#676368'));
       } else {
         if(hollow) {
           for(const sign of [-1,1])g.append(group('translate(221 '+sign*115+') scale(1 '+sign+')',
             path('M-64 -12 C-81 -14 -82 7 -65 7 Q-54 6 -35 2 L-38 7 L-7 -2 L-12 6 Q4 -2 34 -6 Q75 -12 73 -28 C72 -42 50 -39 53 -25 Q52 -15 33 -12 L4 -11 L9 -17 L-23 -9 L-16 -17 Q-36 -5 -55 -3 Q-58 -12 -64 -12Z','#180d0c','#f8d793',1.6)));
           g.append(path('M17 -19L136 -38V38L17 19Z','none',rim,6),rect(128,-40,15,80,gold,3));
         } else g.append(rect(b-55,-42,17,84,metal,6,'#514044'),screw(b-46,-36,5),screw(b-46,36,5));
-        g.append(path(hollow?'M220 -50L349 -94Q394 -104 396 -52L367 -34L244 -34Z':'M228 -40L297 -86L370 -58L370 -24L355 -24L355 -41Z',hollow?board:pearl,'#efd6af',1.5));
-        g.append(dot(366,80,14,'#262028','#edce95',2),dot(366,80,7,chrome),line(366,80,376,86,'#eee3c3',6));
-        g.append(group('translate('+b+' 0) rotate(3)',rect(-7,-43,14,86,chrome,3,'#433538'),screw(0,-37,5),screw(0,37,5)));
+        g.append(path(hollow?'M220 50L349 94Q394 104 396 52L367 34L244 34Z':'M228 40L297 86L370 58L370 24L355 24L355 41Z',hollow?board:pearl,'#efd6af',1.5));
+        g.append(dot(366,-80,14,'#262028','#edce95',2),dot(366,-80,7,chrome),line(366,-80,376,-86,'#eee3c3',6));
+        g.append(group('translate('+b+' 0) rotate(-3)',rect(-7,-43,14,86,chrome,3,'#433538'),screw(0,-37,5),screw(0,37,5)));
       }
-      for(let i=0;i<6;i++)g.append(rect(b-6,10.4*i-30.5,12,9,cap,1,'#504548',.8));
-      const knobs=js?[[185,-88],[237,-73]]:strat?[[170,-95],[214,-81],[252,-63]]:hollow?[[98,-130],[146,-163],[142,-76],[184,-146]]:[[87,-101],[140,-119],[115,-60],[169,-79]];
+      for(let i=0;i<6;i++)g.append(rect(b-6+(strat?0:(i-2.5)*.55),10.4*i-30.5,12,9,cap,1,'#504548',.8));
+      const knobs=js?[[185,88],[237,73]]:strat?[[170,95],[214,81],[252,63]]:hollow?[[98,130],[146,163],[142,76],[184,146]]:[[87,101],[140,119],[115,60],[169,79]];
       knobs.forEach(([x,y])=>g.append(dot(x+2,y+3,14,'#210d1255'),dot(x,y,13,strat?pearl:rim,'#593921',1.2),dot(x,y,9,strat?'#f4eee1':'#843810','#fff1c9',1),line(x,y-6,x,y-11,strat?'#32231d':'#fff6cf',2)));
     }
     // The centre of fret 12 is half way from bridge to nut. The board tapers toward the head.
@@ -119,23 +120,24 @@
         g.append(group('translate('+center+' 0)',path('M'+(-w/2)+' '+(-h)+'L'+w/2+' '+(-h+3)+'V'+(h-3)+'L'+(-w/2)+' '+h+'Z',pearl)));
       } else (f===12?[-10,10]:[0]).forEach(y=>g.append(dot(center,y,3.4,pearl)));
     }
-    const head=strat?'M0 -21Q22 -18 38 -34L154 -45C197 -47 190 9 167 12Q147 16 137 3Q118 -11 101 -2Q45 -1 35 12Q21 23 0 21Z':
+    const head=strat?'M0 -21Q13 -21 19 -33Q23 -41 34 -38L158 -2C192 7 191 49 163 50Q147 51 139 39Q127 23 109 29C74 41 56 48 38 43Q29 19 0 21Z':
       nylon?'M0 -26L142 -37L161 -28L156 -14L166 0L156 14L161 28L142 37L0 26Z':
       'M0 -22Q19 -22 31 -39Q94 -30 145 -42L160 -26Q148 -12 166 0Q148 12 160 26L145 42Q94 30 31 39Q19 22 0 22Z';
     const h=group('translate('+nut+' 0)',path(head,strat?gradient('maple',['#f4d392','#d8a058','#ffe7ae']):nylon?board:black,strat?'#92562e':edge,2));
     if(nylon)for(const side of [-1,1])h.append(rect(24,side*17-9,113,18,'#0e0817',9,'#bc8657',2));
     if(!nylon&&!strat)h.append(path('M116 0L131 -9L147 0L131 9Z',pearl));
     g.append(h,rect(nut-2,-cfg.half,5,cfg.half*2,pearl,1));
-    const strings=svg('g',{'pointer-events':'none'});
+    // Draw from low E to high E. With six inline machines the bass string goes to the nearest post.
+    const strings=svg('g',{'pointer-events':'none',class:'rg-strings'});
     for(let i=0;i<6;i++){
-      const side=strat?-1:i<3?-1:1,j=strat?5-i:Math.min(i,5-i);
-      const x=strat?39+j*23:43+j*36,y=side*(strat?21+j*1.75:nylon?17:24),outer=side*(strat?34+j*1.8:36);
+      const side=strat||i<3?-1:1,j=strat?i:Math.min(i,5-i);
+      const x=strat?34+j*23.5:43+j*36,y=strat?-22+j*6.8:side*(nylon?20-j*3:24),outer=strat?y-16:side*36;
       h.append(rect(x-2,Math.min(outer,y)-7,4,Math.abs(y-outer)+14,metal,1),
         rect(x-8,outer+side*11-5,16,10,nylon?pearl:chrome,4,'#52453b'),
         dot(x,y,6,chrome,'#655449'),dot(x,y,3,'#68605d'));
       const ys=(i-2.5)*(elec?10.4:11),yn=(i-2.5)*(nylon?8.6:7.1);
       const tail=elec?strat?b-15:hollow?136:b-46:b-13;
-      strings.append(path('M'+tail+' '+ys+'H'+b+'L'+nut+' '+yn+'L'+(nut+x)+' '+y,'none',i>2?'#ffdf9c':'#f5f4f0',.78+i*.23));
+      strings.append(path('M'+tail+' '+ys+'H'+b+'L'+nut+' '+yn+'L'+(nut+x)+' '+y,'none',i<3?'#ffdf9c':'#f5f4f0',.78+(5-i)*.23));
     }
     
     function chip(x,y,w,name,active){

@@ -27,9 +27,15 @@
  L.theme=e=>e.language===ES?(D.lyricTopics?.categories?.find(c=>c.id===L.info(e.id)?.category)?.es||e.theme||e.genre||'Español'):e.theme;
  L.doc=entry=>({libraryId:entry.id,title:entry.title,language:L.norm(entry.language),category:L.info(entry.id)?.category,
    sections:D.deepCopy(entry.sections),text:D.lyrics.textOf(entry)});
+ L.boleros=()=>L.bank(ES).filter(e=>e.genre?.toLowerCase()==='bolero'&&!e.montuno);
  L.pick=(seed,genre,hash)=>{
    const pool=L.bank(ES).filter(e=>!e.montuno&&L.info(e.id)?.category!=='christmas');
    const n=hash(String(seed||1)+'|'+genre+'|es-419');
+   if(genre==='Bolero'){
+     const songs=L.boleros();
+     const mixed=Math.imul(n^(n>>>16),0x7feb352d);
+     return songs[((mixed^(mixed>>>15))>>>0)%songs.length];
+   }
    if(genre==='Salsa'){
      const salsa=L.bank(ES).filter(e=>e.montuno);
      // Mix neighboring numeric seeds before selecting a book.

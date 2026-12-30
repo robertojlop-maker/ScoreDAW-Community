@@ -152,6 +152,7 @@
         // climax within its original vocal window, never from the entire verse.
         const trade=song.gen?.bluesDialogue?.starts?.includes(section.start) && track.styleTrack==='vox';
         const release=trade && finale ? finale.start+finale.dur : Infinity;
+        const locked=finale&&aligned.get(clip.id+'|'+finale.id+'|0')?.rockPulse;
         const hasPeak=finale && clip.id+'|'+finale.id+'|0'===targetEnd;
         // 0.1.12 · the top notes of the range are kept for the climax: other rock sections stay below them
         let apex=cast?hi-ROCK_ARC.reserve:hi;
@@ -172,7 +173,9 @@
           // Give the lead-in words space. Keep the occasional multi-bar climax.
           const length=voice?.id==='arena04f' && !dramatic && !extended ?
             Math.min(sustain,2.15+.33*(Math.abs(song.gen?.opts?.seed||0)%5)) : sustain;
-          rockEnding(trade ? peakLine : list,peakLine,Math.min(end,release),length,tickSeconds,dramatic);
+          // A held climax may fill the breath, but never compress the preceding bars.
+          if(locked)finale.dur=Math.max(finale.dur,Math.min(Math.round(length/tickSeconds),Math.floor(end-finale.start-1)));
+          else rockEnding(trade ? peakLine : list,peakLine,Math.min(end,release),length,tickSeconds,dramatic);
           apex=rockPitch(finale,clip,offset,analysis,lo,hi);
         }
         const plainMean=cast ? list.reduce((sum,n)=>sum+(n._vocalArcBase?.pitch??n.pitch),0)/list.length : 0;
@@ -210,7 +213,7 @@
         }
         if(peakLine.length&&clip.id+'|'+peakLine.at(-1).id+'|0'===targetEnd) {
           const last=stressed||peakLine.at(-1), after=list.find(n=>n.start>last.start), localEnd=Math.min(pattern.length,offset+clip.len), limit=after?after.start:localEnd;
-          if(!stressed && !cast && !extended) holdLine(peakLine,Math.min(limit,release+2),mode==='dramatic'?1.85:1.30,tickSeconds);
+          if(!locked && !stressed && !cast && !extended) holdLine(peakLine,Math.min(limit,release+2),mode==='dramatic'?1.85:1.30,tickSeconds);
           const abs=clip.start+last.start-offset, pcs=analysis.chordAt(abs).pcs;
           last.pitch=!stressed&&(cast||extended)?apex:nearest(mode==='dramatic'?hi:range[1]-1,pcs,lo,hi);
           last.vel=cast?(mode==='dramatic'?126:120):(mode==='dramatic'?118:108);

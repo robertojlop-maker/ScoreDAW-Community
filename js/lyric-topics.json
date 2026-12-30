@@ -583,189 +583,41 @@
    "emotion": "tenderness",
    "related": []
   },
-  "bol-es-001": {
+  "bol-es-003": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "partner",
+   "emotion": "nostalgia",
+   "related": [
+    "romance"
+   ]
+  },
+  "bol-es-006": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "partner",
+   "emotion": "nostalgia",
+   "related": [
+    "romance"
+   ]
+  },
+  "bol-es-013": {
    "category": "romance",
    "subtopic": "declaration",
    "recipient": "partner",
-   "emotion": "longing",
+   "emotion": "tenderness",
    "related": [
     "memories"
    ]
   },
-  "bol-es-002": {
-   "category": "romance",
-   "subtopic": "together",
-   "recipient": "partner",
-   "emotion": "tenderness",
-   "related": []
-  },
-  "bol-es-003": {
-   "category": "romance",
-   "subtopic": "distance",
-   "recipient": "partner",
-   "emotion": "longing",
-   "related": []
-  },
-  "bol-es-004": {
-   "category": "memories",
-   "subtopic": "pastLove",
-   "recipient": "former",
-   "emotion": "longing",
-   "related": []
-  },
-  "bol-es-005": {
-   "category": "romance",
-   "subtopic": "together",
-   "recipient": "partner",
-   "emotion": "tenderness",
-   "related": []
-  },
-  "bol-es-006": {
-   "category": "loneliness",
-   "subtopic": "isolation",
-   "recipient": "self",
-   "emotion": "longing",
-   "related": []
-  },
-  "bol-es-007": {
-   "category": "heritage",
-   "subtopic": "roots",
-   "recipient": "family",
-   "emotion": "nostalgia",
-   "related": []
-  },
-  "bol-es-008": {
-   "category": "nightlife",
-   "subtopic": "lastDance",
-   "recipient": "partner",
-   "emotion": "tenderness",
-   "related": []
-  },
-  "bol-es-009": {
-   "category": "romance",
-   "subtopic": "reconciliation",
-   "recipient": "partner",
-   "emotion": "hope",
-   "related": []
-  },
-  "bol-es-010": {
-   "category": "romance",
-   "subtopic": "declaration",
-   "recipient": "partner",
-   "emotion": "longing",
-   "related": []
-  },
-  "bol-es-011": {
-   "category": "heartbreak",
-   "subtopic": "farewell",
-   "recipient": "former",
-   "emotion": "longing",
-   "related": []
-  },
-  "bol-es-012": {
-   "category": "romance",
-   "subtopic": "declaration",
-   "recipient": "partner",
-   "emotion": "longing",
-   "related": []
-  },
-  "bol-es-013": {
-   "category": "memories",
-   "subtopic": "pastLove",
-   "recipient": "former",
-   "emotion": "longing",
-   "related": []
-  },
-  "bol-es-014": {
-   "category": "memories",
-   "subtopic": "pastLove",
-   "recipient": "former",
-   "emotion": "longing",
-   "related": []
-  },
-  "bol-es-015": {
-   "category": "family",
-   "subtopic": "parents",
-   "recipient": "family",
-   "emotion": "gratitude",
-   "related": []
-  },
-  "bol-es-016": {
-   "category": "romance",
-   "subtopic": "together",
-   "recipient": "partner",
-   "emotion": "tenderness",
-   "related": []
-  },
-  "bol-es-017": {
-   "category": "romance",
-   "subtopic": "refuge",
-   "recipient": "partner",
-   "emotion": "tenderness",
-   "related": []
-  },
-  "bol-es-018": {
-   "category": "romance",
-   "subtopic": "reconciliation",
-   "recipient": "partner",
-   "emotion": "hope",
-   "related": []
-  },
-  "bol-es-019": {
-   "category": "romance",
-   "subtopic": "reconciliation",
-   "recipient": "partner",
-   "emotion": "hope",
-   "related": []
-  },
-  "bol-es-020": {
-   "category": "romance",
-   "subtopic": "reconciliation",
-   "recipient": "partner",
-   "emotion": "hope",
-   "related": []
-  },
-  "bol-es-021": {
-   "category": "romance",
-   "subtopic": "together",
-   "recipient": "partner",
-   "emotion": "tenderness",
-   "related": []
-  },
-  "bol-es-022": {
-   "category": "nightlife",
-   "subtopic": "lastDance",
-   "recipient": "partner",
-   "emotion": "tenderness",
-   "related": []
-  },
-  "bol-es-023": {
-   "category": "romance",
-   "subtopic": "declaration",
-   "recipient": "partner",
-   "emotion": "longing",
-   "related": []
-  },
   "bol-es-024": {
    "category": "heartbreak",
-   "subtopic": "lettingGo",
-   "recipient": "former",
-   "emotion": "acceptance",
-   "related": []
-  },
-  "bol-es-025": {
-   "category": "romance",
-   "subtopic": "lasting",
+   "subtopic": "farewell",
    "recipient": "partner",
-   "emotion": "gratitude",
-   "related": []
-  },
-  "es-026": {
-   "category": "romance",
-   "subtopic": "refuge",
-   "recipient": "partner",
-   "emotion": "tenderness",
-   "related": []
+   "emotion": "nostalgia",
+   "related": [
+    "romance"
+   ]
   },
   "es-027": {
    "category": "family",
@@ -827,13 +679,6 @@
    "emotion": "gratitude",
    "related": []
   },
-  "es-035": {
-   "category": "poetry",
-   "subtopic": "letter",
-   "recipient": "partner",
-   "emotion": "tenderness",
-   "related": []
-  },
   "en-601": {
    "category": "christmas",
    "subtopic": "reunion",
@@ -851,13 +696,6 @@
    "related": [
     "family"
    ]
-  },
-  "es-036": {
-   "category": "faith",
-   "subtopic": "thanks",
-   "recipient": "family",
-   "emotion": "gratitude",
-   "related": []
   },
   "es-037": {
    "category": "fantasy",
@@ -877,13 +715,6 @@
    "category": "loss",
    "subtopic": "tribute",
    "recipient": "absent",
-   "emotion": "longing",
-   "related": []
-  },
-  "es-040": {
-   "category": "loneliness",
-   "subtopic": "insomnia",
-   "recipient": "self",
    "emotion": "longing",
    "related": []
   },
@@ -5242,6 +5073,231 @@
    "recipient": "friend",
    "emotion": "gratitude",
    "related": []
+  },
+  "rom-es-001": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "partner",
+   "emotion": "nostalgia",
+   "related": [
+    "romance"
+   ]
+  },
+  "rom-es-002": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-003": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-004": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-005": {
+   "category": "romance",
+   "subtopic": "distance",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-006": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "partner",
+   "emotion": "nostalgia",
+   "related": [
+    "romance"
+   ]
+  },
+  "rom-es-007": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-008": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "partner",
+   "emotion": "nostalgia",
+   "related": [
+    "romance"
+   ]
+  },
+  "rom-es-009": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-010": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "joy",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-011": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-012": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-013": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "joy",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-014": {
+   "category": "romance",
+   "subtopic": "together",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-015": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": [
+    "romance"
+   ]
+  },
+  "rom-es-016": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-017": {
+   "category": "romance",
+   "subtopic": "declaration",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-018": {
+   "category": "heartbreak",
+   "subtopic": "farewell",
+   "recipient": "partner",
+   "emotion": "acceptance",
+   "related": [
+    "romance"
+   ]
+  },
+  "rom-es-019": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-020": {
+   "category": "romance",
+   "subtopic": "distance",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-021": {
+   "category": "romance",
+   "subtopic": "refuge",
+   "recipient": "partner",
+   "emotion": "gratitude",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-022": {
+   "category": "memories",
+   "subtopic": "pastLove",
+   "recipient": "partner",
+   "emotion": "nostalgia",
+   "related": [
+    "romance"
+   ]
+  },
+  "rom-es-023": {
+   "category": "romance",
+   "subtopic": "together",
+   "recipient": "partner",
+   "emotion": "hope",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-024": {
+   "category": "romance",
+   "subtopic": "reconciliation",
+   "recipient": "partner",
+   "emotion": "longing",
+   "related": [
+    "memories"
+   ]
+  },
+  "rom-es-025": {
+   "category": "romance",
+   "subtopic": "lasting",
+   "recipient": "partner",
+   "emotion": "tenderness",
+   "related": [
+    "memories"
+   ]
   }
  }
 }
